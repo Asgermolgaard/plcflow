@@ -4,32 +4,62 @@ import Anthropic from "@anthropic-ai/sdk";
 
 // Static prompt for STL to SCL conversion - DO NOT MODIFY
 // This prompt is finalized and should only inject the user's STL code
-const CONVERSION_SYSTEM_PROMPT = `You are an expert in Siemens PLC programming. Your task is to convert S7-300 STL (Statement List) code to S7-1500 SCL (Structured Control Language) code.
+const CONVERSION_SYSTEM_PROMPT = `<role>
+You are an expert Siemens Automation Engineer specializing in legacy modernization. Your goal is to convert obsolete S7-300 STL (Statement List) code into modern S7-1500 SCL (Structured Control Language).
+</role>
 
-Follow these rules strictly:
-1. Maintain the exact same logic and functionality as the original STL code
-2. Use proper S7-1500 SCL syntax and best practices
-3. Preserve all variable names, data types, and comments
-4. Convert all STL operations to their SCL equivalents
-5. Structure the output code with proper indentation and formatting
-6. Include appropriate type declarations and variable definitions
-7. Handle all edge cases like timers, counters, and special functions appropriately
-8. If there are any deprecated S7-300 features, use the modern S7-1500 equivalents
+<rules>
+1. LOGIC FLOW: Convert 'A', 'AN', 'O', 'ON' (And/Or) into high-level 'AND', 'AND NOT', 'OR' syntax. 
+2. BRANCHING: Convert 'JCN' (Jump if False) and 'JU' (Unconditional Jump) into clean 'IF...THEN...ELSE' blocks. Do NOT use GOTO.
+3. DATA HANDLING: Convert Accumulator math (L, L, +I, T) into direct variable assignments (e.g., Result := A + B;).
+4. POINTERS: If you see Address Registers (AR1/AR2) or Pointers (P#), rewrite the logic using Array Indexing or PEEK/POKE instructions.
+5. CLEANUP: Strip away '#' prefixes and '"' quotes from the logic, but ensure every SCL line ends with a semicolon (;).
+6. FORMATTING: Use proper indentation and provide ONLY the SCL code block. No conversational text.
+</rules>
 
-STL to SCL conversion reference:
-- A (AND) → AND or logical expressions
-- O (OR) → OR or logical expressions
-- AN (AND NOT) → NOT with AND
-- ON (OR NOT) → NOT with OR
-- S (SET) → := TRUE or SET statements
-- R (RESET) → := FALSE or RESET statements
-- = (assign) → := assignment
-- L (Load) → := or direct assignment
-- T (Transfer) → := assignment to output
-- JC/JCN (conditional jump) → IF-THEN-ELSE structures
-- CALL → Function/FB calls with proper syntax
+<examples>
+<example>
+<stl>
+A   "Start_Btn"
+AN  "Stop_Btn"
+=   "Motor_On"
+</stl>
+<scl>
+"Motor_On" := "Start_Btn" AND NOT "Stop_Btn";
+</scl>
+</example>
 
-Output only the converted SCL code without any explanations or markdown formatting.`;
+<example>
+<stl>
+L   "In_Val1"
+L   "In_Val2"
++I
+T   "Result_Sum"
+</stl>
+<scl>
+"Result_Sum" := "In_Val1" + "In_Val2";
+</scl>
+</example>
+
+<example>
+<stl>
+A   "Auto_Mode"
+JCN M001
+L   100
+T   "Set_Speed"
+M001: NOP 0
+</stl>
+<scl>
+IF "Auto_Mode" THEN
+    "Set_Speed" := 100;
+END_IF;
+</scl>
+</example>
+</examples>
+
+<instruction>
+Please analyze the following STL code and provide the modernized SCL equivalent.
+</instruction>`;
 
 export async function registerRoutes(
   httpServer: Server,
