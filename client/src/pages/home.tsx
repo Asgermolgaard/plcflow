@@ -7,6 +7,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/hooks/use-toast";
 import { Cpu, ArrowRight, Copy, Check, Loader2, AlertCircle } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
+import wireframeBackground from "@assets/backgrund_1766946329161.png";
+import plcController from "@assets/new_picture_of_plc_relly_sharp_1766946332558.png";
 
 type StlSourceType = "s7-300" | "s7-400";
 type SclTargetType = "s7-1200" | "s7-1500";
@@ -23,7 +25,7 @@ const SCL_TARGET_LABELS: Record<SclTargetType, string> = {
 
 function LandingPage({ onOpenTranslator }: { onOpenTranslator: () => void }) {
   return (
-    <div className="min-h-screen bg-black text-white">
+    <div className="min-h-screen bg-black text-white overflow-hidden">
       <header className="fixed top-0 left-0 right-0 z-50">
         <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
           <div className="flex items-center justify-between h-20">
@@ -39,8 +41,8 @@ function LandingPage({ onOpenTranslator }: { onOpenTranslator: () => void }) {
         </div>
       </header>
 
-      <main className="min-h-screen flex flex-col justify-center px-6 sm:px-8 lg:px-12 pt-20">
-        <div className="max-w-6xl">
+      <main className="min-h-screen flex pt-20">
+        <div className="flex-1 flex flex-col justify-center px-6 sm:px-8 lg:px-12 lg:max-w-[55%]">
           <div className="mb-16">
             <p className="text-xs uppercase tracking-[0.3em] text-white/40 mb-2">
               Code Intelligence Platform
@@ -55,7 +57,7 @@ function LandingPage({ onOpenTranslator }: { onOpenTranslator: () => void }) {
             intelligence
           </h1>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 lg:gap-32 max-w-4xl">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-16 max-w-xl">
             <div>
               <p className="text-sm text-white/60 leading-relaxed">
                 Translate, modernize, and generate PLC code across vendors and languages — with semantics and control flow preserved.
@@ -74,6 +76,21 @@ function LandingPage({ onOpenTranslator }: { onOpenTranslator: () => void }) {
               </button>
             </div>
           </div>
+        </div>
+
+        <div 
+          className="hidden lg:flex flex-1 items-center justify-center relative"
+          style={{
+            backgroundImage: `url(${wireframeBackground})`,
+            backgroundSize: 'cover',
+            backgroundPosition: 'center',
+          }}
+        >
+          <img 
+            src={plcController} 
+            alt="PLC Controller"
+            className="w-[60%] max-w-sm object-contain"
+          />
         </div>
       </main>
     </div>
