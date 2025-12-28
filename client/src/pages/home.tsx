@@ -42,16 +42,16 @@ function LandingPage({ onOpenTranslator }: { onOpenTranslator: () => void }) {
 
       <main className="min-h-screen flex pt-20 relative">
         <div 
-          className="absolute right-0 top-0 bottom-0 w-[70%] hidden lg:block pointer-events-none"
+          className="absolute inset-0 pointer-events-none"
           style={{
             backgroundImage: `url(${wireframeBackground})`,
-            backgroundSize: 'cover',
-            backgroundPosition: 'left center',
+            backgroundSize: 'contain',
+            backgroundPosition: 'center',
             backgroundRepeat: 'no-repeat',
           }}
         />
 
-        <div className="w-full lg:w-1/2 flex flex-col justify-center px-6 sm:px-8 lg:px-12 relative z-10">
+        <div className="w-full flex flex-col justify-center items-center text-center px-6 sm:px-8 lg:px-12 relative z-10">
           <div className="mb-16">
             <p className="text-xs uppercase tracking-[0.3em] text-white/40 mb-2">
               Code Intelligence Platform
@@ -66,24 +66,17 @@ function LandingPage({ onOpenTranslator }: { onOpenTranslator: () => void }) {
             intelligence
           </h1>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-16 max-w-xl">
-            <div>
-              <p className="text-sm text-white/60 leading-relaxed">
-                Translate, modernize, and generate PLC code across vendors and languages — with semantics and control flow preserved.
-              </p>
-            </div>
-            <div>
-              <p className="text-xs uppercase tracking-[0.2em] text-white/40 mb-6">
-                Starting with Siemens STL to SCL
-              </p>
-              <button
-                onClick={onOpenTranslator}
-                className="text-sm text-white border-b border-white/30 pb-1 hover:border-white transition-colors"
-                data-testid="button-open-translator"
-              >
-                Open Translator
-              </button>
-            </div>
+          <div className="max-w-xl">
+            <p className="text-sm text-white/60 leading-relaxed mb-8">
+              Translate, modernize, and generate PLC code across vendors and languages — with semantics and control flow preserved.
+            </p>
+            <button
+              onClick={onOpenTranslator}
+              className="text-sm text-white border-b border-white/30 pb-1 hover:border-white transition-colors"
+              data-testid="button-open-translator"
+            >
+              Open Translator
+            </button>
           </div>
         </div>
       </main>
