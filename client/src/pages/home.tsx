@@ -30,14 +30,11 @@ export default function Home() {
       </header>
 
       <section className="min-h-screen flex items-center justify-start border-b bg-gradient-radial hero-glow" data-testid="section-hero">
-        <div className="max-w-4xl px-4 sm:px-6 lg:px-8 text-left relative z-10 ml-8 lg:ml-16">
-          <h2 className="text-3xl lg:text-4xl font-semibold tracking-tight mb-6">
+        <div className="max-w-md px-4 sm:px-6 lg:px-8 text-left relative z-10 ml-8 lg:ml-16">
+          <h2 className="text-3xl lg:text-4xl font-semibold tracking-tight mb-3">
             AI-Powered PLC Development Platform
           </h2>
-          <p className="text-lg text-muted-foreground mb-8 max-w-2xl">
-            AI is revolutionizing PLC programming by eliminating manual translation and boilerplate, enabling engineers to deliver systems faster, safer, and at dramatically lower cost.
-          </p>
-          <div className="flex flex-wrap items-center justify-start gap-3">
+          <div className="flex flex-wrap items-center justify-start gap-3 mb-3">
             <Button size="lg" asChild data-testid="button-hero-cta">
               <Link href="/converter">
                 Try the Converter
@@ -45,6 +42,9 @@ export default function Home() {
               </Link>
             </Button>
           </div>
+          <p className="text-lg text-muted-foreground">
+            AI is revolutionizing PLC programming by eliminating manual translation and boilerplate, enabling engineers to deliver systems faster, safer, and at dramatically lower cost.
+          </p>
         </div>
       </section>
 
