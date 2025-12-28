@@ -29,7 +29,7 @@ export default function Home() {
         </div>
       </header>
 
-      <section className="py-16 lg:py-24 border-b" data-testid="section-hero">
+      <section className="min-h-screen flex items-center justify-center border-b" data-testid="section-hero">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <h2 className="text-3xl lg:text-4xl font-semibold tracking-tight mb-6">
             AI-Powered PLC Development Platform
@@ -49,7 +49,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="py-16 lg:py-20 border-b" data-testid="section-why-evolve">
+      <section className="min-h-screen flex items-center justify-center border-b" data-testid="section-why-evolve">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-3 mb-6">
             <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-muted">
@@ -74,7 +74,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="py-16 lg:py-20 border-b" data-testid="section-differentiators">
+      <section className="min-h-screen flex items-center justify-center border-b" data-testid="section-differentiators">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-3 mb-8">
             <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-muted">
@@ -105,7 +105,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="py-16 lg:py-20 border-b" data-testid="section-roadmap">
+      <section className="min-h-screen flex items-center justify-center border-b" data-testid="section-roadmap">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-3 mb-8">
             <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-muted">
@@ -141,7 +141,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="py-16 lg:py-20 border-b" data-testid="section-feedback">
+      <section className="min-h-screen flex items-center justify-center border-b" data-testid="section-feedback">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <div className="flex items-center justify-center gap-3 mb-6">
             <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-muted">
