@@ -303,15 +303,12 @@
     box-sizing: border-box;
     color: var(--animation-color);
     width: 0%;
-    top: 0;
-    bottom: 0;
-    left: -8px;
+    inset: 0;
     border-right: 4px solid var(--animation-color);
     overflow: hidden;
     transition: 0.5s;
     -webkit-text-stroke: 1px var(--animation-color);
     white-space: nowrap;
-    padding-left: 8px;
   }
 
   .text-reveal:hover .hover-text {
