@@ -32,22 +32,20 @@ export default function Home() {
 
       <section className="min-h-screen flex items-center border-b bg-gradient-radial hero-glow" data-testid="section-hero">
         <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-8">
-          <div className="text-center relative z-10">
-            <h2 className="text-4xl lg:text-5xl font-semibold tracking-tight mb-6 max-w-lg">
+          <div className="text-center relative z-10 max-w-md">
+            <h2 className="text-4xl lg:text-5xl font-semibold tracking-tight mb-6">
               AI-Powered PLC Development Platform
             </h2>
-            <div className="max-w-md">
-              <p className="text-2xl lg:text-3xl text-muted-foreground mb-10">
-                AI is revolutionizing PLC programming by eliminating manual translation and boilerplate, enabling engineers to deliver systems faster, safer, and at dramatically lower cost.
-              </p>
-              <div className="flex flex-wrap items-center justify-center gap-3">
-                <Button size="lg" asChild data-testid="button-hero-cta">
-                  <Link href="/converter">
-                    Try the Converter
-                    <ArrowRight className="w-4 h-4 ml-2" />
-                  </Link>
-                </Button>
-              </div>
+            <p className="text-2xl lg:text-3xl text-muted-foreground mb-10">
+              AI is revolutionizing PLC programming by eliminating manual translation and boilerplate, enabling engineers to deliver systems faster, safer, and at dramatically lower cost.
+            </p>
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              <Button size="lg" asChild data-testid="button-hero-cta">
+                <Link href="/converter">
+                  Try the Converter
+                  <ArrowRight className="w-4 h-4 ml-2" />
+                </Link>
+              </Button>
             </div>
           </div>
           <div className="hidden lg:flex items-center justify-center mr-8 scale-150">
