@@ -35,8 +35,7 @@ export default function Home() {
             AI-Powered PLC Development Platform
           </h2>
           <p className="text-lg text-muted-foreground mb-8 max-w-2xl mx-auto">
-            Import, translate, generate, and export PLC logic across vendors and languages. 
-            Built for automation engineers who need reliable code migration and generation.
+            AI is revolutionizing PLC programming by eliminating manual translation and boilerplate, enabling engineers to deliver systems faster, safer, and at dramatically lower cost.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-3">
             <Button size="lg" asChild data-testid="button-hero-cta">
