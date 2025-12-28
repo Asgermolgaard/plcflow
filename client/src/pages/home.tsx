@@ -30,15 +30,15 @@ export default function Home() {
       </header>
 
       <section className="min-h-screen flex items-center justify-start border-b bg-gradient-radial hero-glow" data-testid="section-hero">
-        <div className="max-w-xl px-4 sm:px-6 lg:px-8 text-center relative z-10 ml-12 lg:ml-24">
-          <h2 className="text-4xl lg:text-5xl font-semibold tracking-tight mb-5">
+        <div className="max-w-2xl px-4 sm:px-6 lg:px-8 text-center relative z-10 ml-16 lg:ml-32">
+          <h2 className="text-5xl lg:text-6xl font-semibold tracking-tight mb-6">
             AI-Powered PLC Development Platform
           </h2>
-          <p className="text-xl text-muted-foreground mb-8">
+          <p className="text-2xl text-muted-foreground mb-10">
             AI is revolutionizing PLC programming by eliminating manual translation and boilerplate, enabling engineers to deliver systems faster, safer, and at dramatically lower cost.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-3">
-            <Button size="lg" className="text-lg px-8 py-6" asChild data-testid="button-hero-cta">
+            <Button size="lg" asChild data-testid="button-hero-cta">
               <Link href="/converter">
                 Try the Converter
                 <ArrowRight className="w-4 h-4 ml-2" />
