@@ -32,11 +32,11 @@ export default function Home() {
 
       <section className="min-h-screen flex items-center border-b bg-gradient-radial hero-glow" data-testid="section-hero">
         <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-8">
-          <div className="text-center relative z-10 max-w-md">
-            <h2 className="text-3xl lg:text-4xl font-semibold tracking-tight mb-6">
+          <div className="text-center relative z-10 max-w-lg">
+            <h2 className="text-4xl lg:text-5xl font-semibold tracking-tight mb-6">
               AI-Powered PLC Development Platform
             </h2>
-            <p className="text-2xl lg:text-3xl text-muted-foreground mb-10">
+            <p className="text-xl lg:text-2xl text-muted-foreground mb-10">
               AI is revolutionizing PLC programming by eliminating manual translation and boilerplate, enabling engineers to deliver systems faster, safer, and at dramatically lower cost.
             </p>
             <div className="flex flex-wrap items-center justify-center gap-3">
