@@ -1,0 +1,115 @@
+I want to add a new landing page above the existing application.
+
+Please let the design system handle the layout and styling.
+Do NOT try to match any specific external design reference.
+
+Focus on adding the right CONTENT SECTIONS only.
+No new functionality.
+
+=====================
+LANDING PAGE GOAL
+=====================
+
+This product is an AI-powered PLC development platform.
+
+Today:
+- Import and translate existing PLC logic
+- Starting with Siemens STL → SCL
+
+Future:
+- Multi-vendor PLC development and migration
+- Code generation, translation, and export
+- Rockwell, Siemens, CODESYS, Beckhoff, and more
+- Native exports (L5X, PLCopen XML, vendor formats)
+- High correctness, compliance, and engineering quality
+
+=====================
+SECTIONS TO ADD
+=====================
+
+1) HERO / OVERVIEW SECTION
+
+Add a clear introductory section explaining what the product is.
+
+Include:
+- High-level description of the platform
+- Emphasize engineering-grade quality
+- Avoid marketing hype
+
+Suggested content direction:
+"AI-powered PLC development across vendors and languages.
+Import existing logic, translate across platforms, and export
+in native formats — without sacrificing correctness or compliance."
+
+Include a primary CTA:
+"Open Translator"
+
+---------------------
+
+2) SECTION: "Why PLC Programming Needs to Change"
+
+Explain the problem space clearly and calmly.
+
+Topics to cover:
+- PLC code lives for decades
+- Vendors, hardware, and teams change
+- Manual migration is slow and risky
+- Naive automation breaks logic
+- Modern systems demand structure, clarity, and safety
+
+Tone:
+- Engineering-focused
+- Matter-of-fact
+- No exaggeration
+
+---------------------
+
+3) SECTION: "Your Unfair Advantage Using This Tool"
+
+Explain *why this approach is different*.
+
+Ideas to include:
+- Code is treated as behavior, not text
+- Control flow and execution order are preserved
+- Writes are never invented or inferred
+- Output is native PLC code, not pseudocode
+- Designed for review, validation, and real deployment
+
+Avoid buzzwords.
+Focus on trust and correctness.
+
+---------------------
+
+4) SECTION: "What You Can Do Today — and What’s Coming Next"
+
+Split into two parts:
+
+Today:
+- Import existing PLC code
+- Translate across vendors (starting with Siemens)
+- Generate structured, readable logic
+- Export in native formats
+
+Coming next:
+- Rockwell, Beckhoff, CODESYS support
+- PLC code generation
+- Cross-vendor migration
+- Analysis, refactoring, and validation
+
+Make it clear the platform is growing,
+without overpromising timelines.
+
+---------------------
+
+5) SECTION: "What Should We Build Next?"
+
+Add a lightweight feedback-oriented section.
+
+Purpose:
+- Signal openness and iteration
+- Invite early users to influence direction
+
+Examples:
+- "What PLC platform should we support next?"
+- "What migration workflows matter most to you?"
+- "What’s missing in today’s PLC tooling?"
