@@ -106,58 +106,61 @@ export default function Home() {
       </section>
 
       <section className="min-h-screen flex items-center justify-center border-b" data-testid="section-roadmap">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-3 mb-8">
-            <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-muted">
-              <FileCode className="w-5 h-5 text-muted-foreground" />
-            </div>
-            <h3 className="text-xl font-semibold">Current Status</h3>
-          </div>
-          <div className="space-y-6">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
+          <div className="grid gap-12 lg:grid-cols-2 lg:gap-16">
             <div>
-              <h4 className="font-medium mb-3 flex items-center gap-2">
-                <ChevronRight className="w-4 h-4 text-primary" />
-                Available Now
-              </h4>
-              <ul className="space-y-2 text-sm text-muted-foreground ml-6">
-                <li>Siemens S7-300/S7-400 STL to S7-1200/S7-1500 SCL conversion</li>
-                <li>AI-powered translation with structure preservation</li>
-              </ul>
+              <div className="flex items-center gap-3 mb-8">
+                <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-muted">
+                  <FileCode className="w-5 h-5 text-muted-foreground" />
+                </div>
+                <h3 className="text-xl font-semibold">Current Status</h3>
+              </div>
+              <div className="space-y-6">
+                <div>
+                  <h4 className="font-medium mb-3 flex items-center gap-2">
+                    <ChevronRight className="w-4 h-4 text-primary" />
+                    Available Now
+                  </h4>
+                  <ul className="space-y-2 text-sm text-muted-foreground ml-6">
+                    <li>Siemens S7-300/S7-400 STL to S7-1200/S7-1500 SCL conversion</li>
+                    <li>AI-powered translation with structure preservation</li>
+                  </ul>
+                </div>
+                <div>
+                  <h4 className="font-medium mb-3 flex items-center gap-2">
+                    <ChevronRight className="w-4 h-4 text-muted-foreground" />
+                    Planned
+                  </h4>
+                  <ul className="space-y-2 text-sm text-muted-foreground ml-6">
+                    <li>Rockwell RSLogix 5000 / Studio 5000 support</li>
+                    <li>Beckhoff TwinCAT Structured Text</li>
+                    <li>CODESYS import/export</li>
+                    <li>L5X and PLCopen XML export</li>
+                    <li>Code generation from natural language specifications</li>
+                  </ul>
+                </div>
+              </div>
             </div>
-            <div>
-              <h4 className="font-medium mb-3 flex items-center gap-2">
-                <ChevronRight className="w-4 h-4 text-muted-foreground" />
-                Planned
-              </h4>
-              <ul className="space-y-2 text-sm text-muted-foreground ml-6">
-                <li>Rockwell RSLogix 5000 / Studio 5000 support</li>
-                <li>Beckhoff TwinCAT Structured Text</li>
-                <li>CODESYS import/export</li>
-                <li>L5X and PLCopen XML export</li>
-                <li>Code generation from natural language specifications</li>
-              </ul>
+            <div className="flex items-center">
+              <div className="w-full p-8 rounded-lg bg-muted/50 border border-border">
+                <div className="flex items-center gap-3 mb-4">
+                  <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-muted">
+                    <MessageSquare className="w-5 h-5 text-muted-foreground" />
+                  </div>
+                  <h4 className="text-lg font-semibold">We Want Your Input</h4>
+                </div>
+                <p className="text-sm text-muted-foreground mb-6">
+                  Which vendors, formats, or features would be most useful for your work? 
+                  Your input directly influences the roadmap.
+                </p>
+                <Button variant="outline" asChild>
+                  <a href="mailto:feedback@example.com" data-testid="link-feedback-roadmap">
+                    Share Feedback
+                  </a>
+                </Button>
+              </div>
             </div>
           </div>
-        </div>
-      </section>
-
-      <section className="min-h-screen flex items-center justify-center border-b" data-testid="section-feedback">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <div className="flex items-center justify-center gap-3 mb-6">
-            <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-muted">
-              <MessageSquare className="w-5 h-5 text-muted-foreground" />
-            </div>
-          </div>
-          <h3 className="text-xl font-semibold mb-4">Help Shape What's Next</h3>
-          <p className="text-muted-foreground mb-6 max-w-lg mx-auto">
-            Which vendors, formats, or features would be most useful for your work? 
-            Your input directly influences the roadmap.
-          </p>
-          <Button variant="outline" asChild>
-            <a href="mailto:feedback@example.com" data-testid="link-feedback">
-              Share Feedback
-            </a>
-          </Button>
         </div>
       </section>
 
