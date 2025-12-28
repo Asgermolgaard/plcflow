@@ -39,7 +39,7 @@ export default function Home() {
             <p className="text-xl lg:text-2xl text-muted-foreground mb-10">
               AI is revolutionizing PLC programming by eliminating manual translation and boilerplate, enabling engineers to deliver systems faster, safer, and at dramatically lower cost.
             </p>
-            <div className="flex flex-wrap items-center justify-center gap-3">
+            <div className="flex flex-wrap items-center justify-center gap-3 w-full">
               <Button size="lg" asChild data-testid="button-hero-cta">
                 <Link href="/converter">
                   Try the Converter
