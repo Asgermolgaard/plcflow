@@ -45,7 +45,7 @@ function LandingPage({ onOpenTranslator }: { onOpenTranslator: () => void }) {
           className="absolute inset-0 pointer-events-none"
           style={{
             backgroundImage: `url(${wireframeBackground})`,
-            backgroundSize: 'contain',
+            backgroundSize: 'cover',
             backgroundPosition: 'center',
             backgroundRepeat: 'no-repeat',
           }}
