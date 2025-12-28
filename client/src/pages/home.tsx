@@ -32,7 +32,7 @@ export default function Home() {
 
       <section className="min-h-screen flex items-center border-b bg-gradient-radial hero-glow" data-testid="section-hero">
         <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-8">
-          <div className="text-center relative z-10 max-w-xl ml-0 lg:-ml-8" style={{ transform: 'scale(1.15)', transformOrigin: 'left center' }}>
+          <div className="text-center relative z-10 max-w-xl ml-0 lg:-ml-20" style={{ transform: 'scale(1.15)', transformOrigin: 'left center' }}>
             <h2 className="text-4xl lg:text-5xl font-semibold tracking-tight mb-6">
               AI-Powered PLC Development Platform
             </h2>
