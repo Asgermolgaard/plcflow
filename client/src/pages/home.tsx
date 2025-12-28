@@ -8,7 +8,6 @@ import { useToast } from "@/hooks/use-toast";
 import { Cpu, ArrowRight, Copy, Check, Loader2, AlertCircle } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import wireframeBackground from "@assets/backgrund_1766946329161.png";
-import plcController from "@assets/new_picture_of_plc_relly_sharp_1766946332558.png";
 
 type StlSourceType = "s7-300" | "s7-400";
 type SclTargetType = "s7-1200" | "s7-1500";
@@ -51,14 +50,6 @@ function LandingPage({ onOpenTranslator }: { onOpenTranslator: () => void }) {
             backgroundRepeat: 'no-repeat',
           }}
         />
-
-        <div className="hidden lg:flex absolute right-[15%] top-1/2 -translate-y-1/2 pointer-events-none">
-          <img 
-            src={plcController} 
-            alt="PLC Controller"
-            className="w-80 object-contain"
-          />
-        </div>
 
         <div className="w-full lg:w-1/2 flex flex-col justify-center px-6 sm:px-8 lg:px-12 relative z-10">
           <div className="mb-16">
