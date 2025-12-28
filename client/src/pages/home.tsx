@@ -51,11 +51,11 @@ export default function Home() {
 
       <section className="min-h-screen flex items-center justify-center border-b" data-testid="section-why-evolve">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
-          <div className="flex items-center gap-3 mb-10">
+          <div className="flex flex-col items-center justify-center gap-3 mb-10">
             <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-muted">
               <Clock className="w-5 h-5 text-muted-foreground" />
             </div>
-            <h3 className="text-xl font-semibold text-reveal">
+            <h3 className="text-xl font-semibold text-reveal text-center">
                 <span className="actual-text">How AI Is Changing PLC Programming</span>
                 <span aria-hidden="true" className="hover-text">How AI Is Changing PLC Programming</span>
               </h3>
