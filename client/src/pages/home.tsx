@@ -7,7 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/hooks/use-toast";
 import { Cpu, ArrowRight, Copy, Check, Loader2, AlertCircle } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
-import wireframeBackground from "@assets/upscalemedia-transformed_(1)_1766950006239.png";
+import wireframeBackground from "@assets/wave_background.png";
 
 type StlSourceType = "s7-300" | "s7-400";
 type SclTargetType = "s7-1200" | "s7-1500";
