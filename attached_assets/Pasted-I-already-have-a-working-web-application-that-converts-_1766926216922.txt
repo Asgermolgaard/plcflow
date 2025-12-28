@@ -1,0 +1,83 @@
+I already have a working web application that converts
+Siemens S7-300 STL to Siemens S7-1500 SCL.
+
+DO NOT rebuild or refactor the existing conversion logic.
+
+Your task is ONLY to:
+1) Add two dropdown menus to the existing UI
+2) Route the existing conversion call to the correct prompt file
+   based on the dropdown selections
+
+=====================
+UI CHANGES ONLY
+=====================
+
+Add two dropdown menus:
+
+1) Above the STL input textarea
+   Label: "STL Source Type"
+   Options:
+   - Siemens S7-300 STL
+   - Siemens S7-400 STL
+
+2) Above the SCL output textarea
+   Label: "Target SCL Type"
+   Options:
+   - Siemens S7-1200 SCL
+   - Siemens S7-1500 SCL
+
+Defaults must match current behavior:
+- Siemens S7-300 STL
+- Siemens S7-1500 SCL
+
+The dropdowns must:
+- Match the existing UI style
+- Be responsive
+- Store selected values in state
+- NOT affect conversion when defaults are selected
+
+=====================
+PROMPT SELECTION ONLY
+=====================
+
+I have added these prompt files manually:
+
+- s7_300_to_1500.prompt   (already used today)
+- s7_300_to_1200.prompt
+- s7_400_to_1500.prompt
+- s7_400_to_1200.prompt
+
+Modify ONLY the part of the code where the prompt is selected.
+
+Use this exact mapping:
+
+S7-300 → S7-1500 → s7_300_to_1500.prompt  
+S7-300 → S7-1200 → s7_300_to_1200.prompt  
+S7-400 → S7-1500 → s7_400_to_1500.prompt  
+S7-400 → S7-1200 → s7_400_to_1200.prompt  
+
+Do NOT:
+- Modify prompt contents
+- Merge prompts
+- Generate prompt text dynamically
+- Change how the AI is called
+
+=====================
+CONVERSION BEHAVIOR
+=====================
+
+- The Convert button must behave exactly as before
+- The only difference is which prompt file is loaded
+- If no STL code is entered, disable the Convert button
+- Output handling remains unchanged
+
+=====================
+OPTIONAL (SAFE) UX
+=====================
+
+Optionally show a small label:
+"S7-300 STL → S7-1500 SCL"
+
+Do not add any other features.
+
+Implement this with minimal changes.
