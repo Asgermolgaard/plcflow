@@ -337,3 +337,19 @@
   }
 
 }
+
+@keyframes plc-ball {
+  0% {
+    transform: translateY(0em);
+  }
+  50% {
+    transform: translateY(12em);
+  }
+  100% {
+    transform: translateY(0em);
+  }
+}
+
+.animate-plc-ball {
+  animation: plc-ball 3.63s ease-in-out infinite;
+}

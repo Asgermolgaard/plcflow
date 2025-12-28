@@ -1,6 +1,7 @@
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Cpu, ArrowRight, Clock, Zap, FileCode, ChevronRight } from "lucide-react";
+import { PLCLoader } from "@/components/plc-loader";
 
 export default function Home() {
   return (
@@ -29,21 +30,26 @@ export default function Home() {
         </div>
       </header>
 
-      <section className="min-h-screen flex items-center justify-start border-b bg-gradient-radial hero-glow" data-testid="section-hero">
-        <div className="max-w-2xl px-4 sm:px-6 lg:px-8 text-center relative z-10 ml-16 lg:ml-32">
-          <h2 className="text-5xl lg:text-6xl font-semibold tracking-tight mb-6">
-            AI-Powered PLC Development Platform
-          </h2>
-          <p className="text-2xl text-muted-foreground mb-10">
-            AI is revolutionizing PLC programming by eliminating manual translation and boilerplate, enabling engineers to deliver systems faster, safer, and at dramatically lower cost.
-          </p>
-          <div className="flex flex-wrap items-center justify-center gap-3">
-            <Button size="lg" asChild data-testid="button-hero-cta">
-              <Link href="/converter">
-                Try the Converter
-                <ArrowRight className="w-4 h-4 ml-2" />
-              </Link>
-            </Button>
+      <section className="min-h-screen flex items-center border-b bg-gradient-radial hero-glow" data-testid="section-hero">
+        <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-8">
+          <div className="max-w-2xl text-center relative z-10 ml-8 lg:ml-16">
+            <h2 className="text-5xl lg:text-6xl font-semibold tracking-tight mb-6">
+              AI-Powered PLC Development Platform
+            </h2>
+            <p className="text-2xl text-muted-foreground mb-10">
+              AI is revolutionizing PLC programming by eliminating manual translation and boilerplate, enabling engineers to deliver systems faster, safer, and at dramatically lower cost.
+            </p>
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              <Button size="lg" asChild data-testid="button-hero-cta">
+                <Link href="/converter">
+                  Try the Converter
+                  <ArrowRight className="w-4 h-4 ml-2" />
+                </Link>
+              </Button>
+            </div>
+          </div>
+          <div className="hidden lg:flex items-center justify-center mr-16">
+            <PLCLoader />
           </div>
         </div>
       </section>
