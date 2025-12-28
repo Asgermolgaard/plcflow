@@ -285,4 +285,34 @@
   .border.hover-elevate:not(.no-hover-interaction-elevate)::after {
     inset: -1px;
   }
+
+  /* Text reveal animation */
+  .text-reveal {
+    --animation-color: #37FF8B;
+    --text-stroke-color: rgba(255,255,255,0.6);
+    position: relative;
+    text-transform: uppercase;
+    color: transparent;
+    -webkit-text-stroke: 1px var(--text-stroke-color);
+    letter-spacing: 2px;
+    cursor: default;
+  }
+
+  .text-reveal .hover-text {
+    position: absolute;
+    box-sizing: border-box;
+    color: var(--animation-color);
+    width: 0%;
+    inset: 0;
+    border-right: 4px solid var(--animation-color);
+    overflow: hidden;
+    transition: 0.5s;
+    -webkit-text-stroke: 1px var(--animation-color);
+    white-space: nowrap;
+  }
+
+  .text-reveal:hover .hover-text {
+    width: 100%;
+    filter: drop-shadow(0 0 23px var(--animation-color));
+  }
 }
