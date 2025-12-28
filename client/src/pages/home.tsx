@@ -42,7 +42,7 @@ function LandingPage({ onOpenTranslator }: { onOpenTranslator: () => void }) {
       </header>
 
       <main className="min-h-screen flex pt-20">
-        <div className="flex-1 flex flex-col justify-center px-6 sm:px-8 lg:px-12 lg:max-w-[55%]">
+        <div className="w-full lg:w-1/2 flex flex-col justify-center px-6 sm:px-8 lg:px-12">
           <div className="mb-16">
             <p className="text-xs uppercase tracking-[0.3em] text-white/40 mb-2">
               Code Intelligence Platform
@@ -79,10 +79,10 @@ function LandingPage({ onOpenTranslator }: { onOpenTranslator: () => void }) {
         </div>
 
         <div 
-          className="hidden lg:flex flex-1 items-center justify-center relative"
+          className="hidden lg:flex w-1/2 items-center justify-center relative"
           style={{
             backgroundImage: `url(${wireframeBackground})`,
-            backgroundSize: '140% auto',
+            backgroundSize: '100% auto',
             backgroundPosition: 'center',
             backgroundRepeat: 'no-repeat',
           }}
