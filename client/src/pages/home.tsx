@@ -1,6 +1,6 @@
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
-import { Cpu, ArrowRight, Clock, Shield, FileCode, MessageSquare, ChevronRight } from "lucide-react";
+import { Cpu, ArrowRight, Clock, Zap, FileCode, MessageSquare, ChevronRight } from "lucide-react";
 
 export default function Home() {
   return (
@@ -135,32 +135,29 @@ export default function Home() {
       </section>
 
       <section className="min-h-screen flex items-center justify-center border-b" data-testid="section-differentiators">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-3 mb-8">
+        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col items-center justify-center gap-3 mb-10">
             <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-muted">
-              <Shield className="w-5 h-5 text-muted-foreground" />
+              <Zap className="w-5 h-5 text-muted-foreground" />
             </div>
-            <h3 className="text-xl font-semibold">What Makes This Different</h3>
+            <h3 className="text-xl font-semibold text-center">Your Unfair Advantage</h3>
           </div>
-          <div className="grid gap-6 md:grid-cols-3">
-            <div className="space-y-2">
-              <h4 className="font-medium">Engineering Correctness</h4>
-              <p className="text-sm text-muted-foreground">
-                Preserves control flow, timing, and safety logic. Not just syntax translation.
-              </p>
-            </div>
-            <div className="space-y-2">
-              <h4 className="font-medium">Native Outputs</h4>
-              <p className="text-sm text-muted-foreground">
-                Exports formats your tools expect: SCL, Structured Text, L5X, PLCopen XML.
-              </p>
-            </div>
-            <div className="space-y-2">
-              <h4 className="font-medium">Multi-Vendor Architecture</h4>
-              <p className="text-sm text-muted-foreground">
-                Built to support Siemens, Rockwell, Beckhoff, CODESYS, and more.
-              </p>
-            </div>
+          <div className="space-y-6 text-muted-foreground">
+            <p>
+              Your unfair advantage comes from using AI to eliminate the slowest and most error-prone parts of PLC development.
+            </p>
+            <p>
+              By automating code generation, translation, and modernization, this platform removes large amounts of manual engineering work.
+            </p>
+            <p>
+              Tasks that previously required hours or days can be completed in minutes, allowing engineers to work up to 200% faster without sacrificing correctness, safety, or compliance.
+            </p>
+            <p>
+              Instead of rewriting logic, chasing regressions, or managing vendor-specific formats, engineers can focus on system design, validation, and innovation.
+            </p>
+            <p>
+              The result is higher-quality PLC code, faster delivery, and significantly less risk when building or modernizing industrial systems.
+            </p>
           </div>
         </div>
       </section>
