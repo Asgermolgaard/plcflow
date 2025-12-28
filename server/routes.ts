@@ -1,65 +1,34 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import Anthropic from "@anthropic-ai/sdk";
+import { readFileSync } from "fs";
+import { join, dirname } from "path";
+import { fileURLToPath } from "url";
 
-// Static prompt for STL to SCL conversion - DO NOT MODIFY
-// This prompt is finalized and should only inject the user's STL code
-const CONVERSION_SYSTEM_PROMPT = `<role>
-You are an expert Siemens Automation Engineer specializing in legacy modernization. Your goal is to convert obsolete S7-300 STL (Statement List) code into modern S7-1500 SCL (Structured Control Language).
-</role>
+// Get directory path for ES modules
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
 
-<rules>
-1. LOGIC FLOW: Convert 'A', 'AN', 'O', 'ON' (And/Or) into high-level 'AND', 'AND NOT', 'OR' syntax. 
-2. BRANCHING: Convert 'JCN' (Jump if False) and 'JU' (Unconditional Jump) into clean 'IF...THEN...ELSE' blocks. Do NOT use GOTO.
-3. DATA HANDLING: Convert Accumulator math (L, L, +I, T) into direct variable assignments (e.g., Result := A + B;).
-4. POINTERS: If you see Address Registers (AR1/AR2) or Pointers (P#), rewrite the logic using Array Indexing or PEEK/POKE instructions.
-5. CLEANUP: Strip away '#' prefixes and '"' quotes from the logic, but ensure every SCL line ends with a semicolon (;).
-6. FORMATTING: Use proper indentation and provide ONLY the SCL code block. No conversational text.
-</rules>
+// Prompt file mapping based on source and target selections
+const PROMPT_FILES: Record<string, string> = {
+  "s7-300_s7-1500": "s7_300_to_1500.prompt",
+  "s7-300_s7-1200": "s7_300_to_1200.prompt",
+  "s7-400_s7-1500": "s7_400_to_1500.prompt",
+  "s7-400_s7-1200": "s7_400_to_1200.prompt",
+};
 
-<examples>
-<example>
-<stl>
-A   "Start_Btn"
-AN  "Stop_Btn"
-=   "Motor_On"
-</stl>
-<scl>
-"Motor_On" := "Start_Btn" AND NOT "Stop_Btn";
-</scl>
-</example>
-
-<example>
-<stl>
-L   "In_Val1"
-L   "In_Val2"
-+I
-T   "Result_Sum"
-</stl>
-<scl>
-"Result_Sum" := "In_Val1" + "In_Val2";
-</scl>
-</example>
-
-<example>
-<stl>
-A   "Auto_Mode"
-JCN M001
-L   100
-T   "Set_Speed"
-M001: NOP 0
-</stl>
-<scl>
-IF "Auto_Mode" THEN
-    "Set_Speed" := 100;
-END_IF;
-</scl>
-</example>
-</examples>
-
-<instruction>
-Please analyze the following STL code and provide the modernized SCL equivalent.
-</instruction>`;
+// Load prompt from file
+function loadPrompt(stlSource: string, sclTarget: string): string {
+  const key = `${stlSource}_${sclTarget}`;
+  const filename = PROMPT_FILES[key];
+  
+  if (!filename) {
+    throw new Error(`No prompt file found for conversion: ${stlSource} → ${sclTarget}`);
+  }
+  
+  const promptPath = join(__dirname, "prompts", filename);
+  return readFileSync(promptPath, "utf-8");
+}
 
 export async function registerRoutes(
   httpServer: Server,
@@ -68,7 +37,7 @@ export async function registerRoutes(
   // POST /api/convert - Convert STL to SCL using Claude
   app.post("/api/convert", async (req, res) => {
     try {
-      const { stlCode } = req.body;
+      const { stlCode, stlSource = "s7-300", sclTarget = "s7-1500" } = req.body;
 
       if (!stlCode || typeof stlCode !== "string") {
         return res.status(400).json({
@@ -84,6 +53,24 @@ export async function registerRoutes(
         });
       }
 
+      // Validate source and target types
+      const validSources = ["s7-300", "s7-400"];
+      const validTargets = ["s7-1200", "s7-1500"];
+      
+      if (!validSources.includes(stlSource)) {
+        return res.status(400).json({
+          error: "Invalid request",
+          message: `Invalid STL source type. Must be one of: ${validSources.join(", ")}`,
+        });
+      }
+      
+      if (!validTargets.includes(sclTarget)) {
+        return res.status(400).json({
+          error: "Invalid request",
+          message: `Invalid SCL target type. Must be one of: ${validTargets.join(", ")}`,
+        });
+      }
+
       const apiKey = process.env.ANTHROPIC_API_KEY;
       if (!apiKey) {
         return res.status(500).json({
@@ -92,22 +79,36 @@ export async function registerRoutes(
         });
       }
 
+      // Load the appropriate prompt file based on selection
+      let systemPrompt: string;
+      try {
+        systemPrompt = loadPrompt(stlSource, sclTarget);
+      } catch (error) {
+        console.error("Failed to load prompt file:", error);
+        return res.status(500).json({
+          error: "Configuration error",
+          message: "Failed to load conversion prompt.",
+        });
+      }
+
       // Initialize Anthropic client
-      // Using Anthropic API key from environment variables
       const anthropic = new Anthropic({
         apiKey: apiKey,
       });
 
-      // Call Claude with the static prompt
-      // Using claude-sonnet-4-20250514 - the latest Claude Sonnet model
+      // Format source/target for user message
+      const sourceLabel = stlSource.toUpperCase().replace("-", "-");
+      const targetLabel = sclTarget.toUpperCase().replace("-", "-");
+
+      // Call Claude with the loaded prompt
       const message = await anthropic.messages.create({
         model: "claude-sonnet-4-20250514",
         max_tokens: 8192,
-        system: CONVERSION_SYSTEM_PROMPT,
+        system: systemPrompt,
         messages: [
           {
             role: "user",
-            content: `Convert the following S7-300 STL code to S7-1500 SCL code:\n\n${stlCode}`,
+            content: `Convert the following ${sourceLabel} STL code to ${targetLabel} SCL code:\n\n${stlCode}`,
           },
         ],
       });
