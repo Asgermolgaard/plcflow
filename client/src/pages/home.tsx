@@ -29,15 +29,15 @@ export default function Home() {
         </div>
       </header>
 
-      <section className="min-h-screen flex items-center justify-center border-b bg-gradient-radial hero-glow" data-testid="section-hero">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10">
+      <section className="min-h-screen flex items-center justify-end border-b bg-gradient-radial hero-glow" data-testid="section-hero">
+        <div className="max-w-4xl px-4 sm:px-6 lg:px-8 text-right relative z-10 mr-8 lg:mr-16">
           <h2 className="text-3xl lg:text-4xl font-semibold tracking-tight mb-6">
             AI-Powered PLC Development Platform
           </h2>
-          <p className="text-lg text-muted-foreground mb-8 max-w-2xl mx-auto">
+          <p className="text-lg text-muted-foreground mb-8 max-w-2xl ml-auto">
             AI is revolutionizing PLC programming by eliminating manual translation and boilerplate, enabling engineers to deliver systems faster, safer, and at dramatically lower cost.
           </p>
-          <div className="flex flex-wrap items-center justify-center gap-3">
+          <div className="flex flex-wrap items-center justify-end gap-3">
             <Button size="lg" asChild data-testid="button-hero-cta">
               <Link href="/converter">
                 Try the Converter
