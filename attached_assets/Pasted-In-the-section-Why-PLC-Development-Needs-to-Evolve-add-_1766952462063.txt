@@ -1,0 +1,59 @@
+In the section "Why PLC Development Needs to Evolve",
+add a two-column layout.
+
+LEFT COLUMN: "The Problems"
+RIGHT COLUMN: "The Solutions"
+
+The content below must be used IN FULL.
+Do NOT shorten, paraphrase, or remove any points.
+You may adjust formatting and typography only.
+
+=====================
+LEFT COLUMN — THE PROBLEMS
+=====================
+
+1. Manual development is slow and error-prone  
+PLC logic is still largely written, reviewed, and modified by hand.  
+This makes development time long and increases the risk of subtle logic errors that are hard to detect and expensive to fix.
+
+2. Vendor lock-in limits flexibility and innovation  
+Proprietary PLC languages, tools, and file formats make it difficult to move logic between vendors or platforms.  
+Upgrades and migrations often require partial or full rewrites.
+
+3. Legacy code is fragile and difficult to modernize  
+Many PLC projects run critical infrastructure but are poorly documented, tightly coupled to hardware, and risky to change.  
+Even small modifications can introduce unexpected behavior.
+
+4. Scaling and reuse are hard  
+PLC programs are often written as one-off solutions.  
+Reusing logic across projects, teams, or sites is difficult, leading to duplicated effort and inconsistent quality.
+
+5. Shortage of skilled PLC engineers  
+Demand for automation expertise is increasing, but experienced PLC engineers are scarce.  
+This slows projects, raises costs, and makes knowledge transfer a serious risk.
+
+=====================
+RIGHT COLUMN — THE SOLUTIONS
+=====================
+
+1. AI-assisted PLC code generation and transformation  
+AI systems understand execution semantics, control flow, and write behavior, handling repetitive logic while reducing human error.
+
+2. AI-powered cross-vendor translation  
+AI models trained on vendor-specific PLC languages translate logic across platforms and export native formats such as L5X and PLCopen XML without manual rewrites.
+
+3. AI-driven legacy code modernization  
+AI analyzes existing PLC logic to reconstruct intent and behavior, then modernizes it into structured, readable code while preserving exact runtime behavior.
+
+4. AI-assisted refactoring and normalization  
+AI transforms one-off PLC programs into consistent, reusable structures that scale across projects, teams, and installations.
+
+5. AI as a force multiplier for automation engineers  
+AI handles translation, code generation, and modernization so experienced engineers can focus on architecture, safety, and system design.
+
+=====================
+LAYOUT REQUIREMENTS
+=====================
+
+- Problems on the left, solutions on the right
+- Each problem must visually align with its corresponding solution

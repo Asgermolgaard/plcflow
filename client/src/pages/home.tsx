@@ -50,26 +50,86 @@ export default function Home() {
       </section>
 
       <section className="min-h-screen flex items-center justify-center border-b" data-testid="section-why-evolve">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-3 mb-6">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
+          <div className="flex items-center gap-3 mb-10">
             <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-muted">
               <Clock className="w-5 h-5 text-muted-foreground" />
             </div>
             <h3 className="text-xl font-semibold">Why PLC Development Needs to Evolve</h3>
           </div>
-          <div className="space-y-4 text-muted-foreground">
-            <p>
-              PLC code runs for decades. Hardware changes, vendors get acquired, platforms get deprecated. 
-              The logic survives, but migrating it is manual, error-prone, and expensive.
-            </p>
-            <p>
-              Legacy code is often undocumented. Control flow is implicit. 
-              Re-implementing from scratch risks breaking what already works.
-            </p>
-            <p>
-              Modern AI can understand code structure and intent. 
-              The right tooling can preserve correctness while translating across platforms.
-            </p>
+          
+          <div className="grid lg:grid-cols-2 gap-8 lg:gap-12">
+            <div>
+              <h4 className="text-lg font-semibold mb-6 text-destructive">The Problems</h4>
+              <div className="space-y-6">
+                <div className="space-y-1.5">
+                  <h5 className="font-medium">1. Manual development is slow and error-prone</h5>
+                  <p className="text-sm text-muted-foreground">
+                    PLC logic is still largely written, reviewed, and modified by hand. This makes development time long and increases the risk of subtle logic errors that are hard to detect and expensive to fix.
+                  </p>
+                </div>
+                <div className="space-y-1.5">
+                  <h5 className="font-medium">2. Vendor lock-in limits flexibility and innovation</h5>
+                  <p className="text-sm text-muted-foreground">
+                    Proprietary PLC languages, tools, and file formats make it difficult to move logic between vendors or platforms. Upgrades and migrations often require partial or full rewrites.
+                  </p>
+                </div>
+                <div className="space-y-1.5">
+                  <h5 className="font-medium">3. Legacy code is fragile and difficult to modernize</h5>
+                  <p className="text-sm text-muted-foreground">
+                    Many PLC projects run critical infrastructure but are poorly documented, tightly coupled to hardware, and risky to change. Even small modifications can introduce unexpected behavior.
+                  </p>
+                </div>
+                <div className="space-y-1.5">
+                  <h5 className="font-medium">4. Scaling and reuse are hard</h5>
+                  <p className="text-sm text-muted-foreground">
+                    PLC programs are often written as one-off solutions. Reusing logic across projects, teams, or sites is difficult, leading to duplicated effort and inconsistent quality.
+                  </p>
+                </div>
+                <div className="space-y-1.5">
+                  <h5 className="font-medium">5. Shortage of skilled PLC engineers</h5>
+                  <p className="text-sm text-muted-foreground">
+                    Demand for automation expertise is increasing, but experienced PLC engineers are scarce. This slows projects, raises costs, and makes knowledge transfer a serious risk.
+                  </p>
+                </div>
+              </div>
+            </div>
+            
+            <div>
+              <h4 className="text-lg font-semibold mb-6 text-primary">The Solutions</h4>
+              <div className="space-y-6">
+                <div className="space-y-1.5">
+                  <h5 className="font-medium">1. AI-assisted PLC code generation and transformation</h5>
+                  <p className="text-sm text-muted-foreground">
+                    AI systems understand execution semantics, control flow, and write behavior, handling repetitive logic while reducing human error.
+                  </p>
+                </div>
+                <div className="space-y-1.5">
+                  <h5 className="font-medium">2. AI-powered cross-vendor translation</h5>
+                  <p className="text-sm text-muted-foreground">
+                    AI models trained on vendor-specific PLC languages translate logic across platforms and export native formats such as L5X and PLCopen XML without manual rewrites.
+                  </p>
+                </div>
+                <div className="space-y-1.5">
+                  <h5 className="font-medium">3. AI-driven legacy code modernization</h5>
+                  <p className="text-sm text-muted-foreground">
+                    AI analyzes existing PLC logic to reconstruct intent and behavior, then modernizes it into structured, readable code while preserving exact runtime behavior.
+                  </p>
+                </div>
+                <div className="space-y-1.5">
+                  <h5 className="font-medium">4. AI-assisted refactoring and normalization</h5>
+                  <p className="text-sm text-muted-foreground">
+                    AI transforms one-off PLC programs into consistent, reusable structures that scale across projects, teams, and installations.
+                  </p>
+                </div>
+                <div className="space-y-1.5">
+                  <h5 className="font-medium">5. AI as a force multiplier for automation engineers</h5>
+                  <p className="text-sm text-muted-foreground">
+                    AI handles translation, code generation, and modernization so experienced engineers can focus on architecture, safety, and system design.
+                  </p>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </section>
