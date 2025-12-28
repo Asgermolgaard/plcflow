@@ -41,8 +41,26 @@ function LandingPage({ onOpenTranslator }: { onOpenTranslator: () => void }) {
         </div>
       </header>
 
-      <main className="min-h-screen flex pt-20">
-        <div className="w-full lg:w-1/2 flex flex-col justify-center px-6 sm:px-8 lg:px-12">
+      <main className="min-h-screen flex pt-20 relative">
+        <div 
+          className="absolute right-0 top-0 bottom-0 w-[70%] hidden lg:block pointer-events-none"
+          style={{
+            backgroundImage: `url(${wireframeBackground})`,
+            backgroundSize: 'cover',
+            backgroundPosition: 'left center',
+            backgroundRepeat: 'no-repeat',
+          }}
+        />
+
+        <div className="hidden lg:flex absolute right-[15%] top-1/2 -translate-y-1/2 pointer-events-none">
+          <img 
+            src={plcController} 
+            alt="PLC Controller"
+            className="w-80 object-contain"
+          />
+        </div>
+
+        <div className="w-full lg:w-1/2 flex flex-col justify-center px-6 sm:px-8 lg:px-12 relative z-10">
           <div className="mb-16">
             <p className="text-xs uppercase tracking-[0.3em] text-white/40 mb-2">
               Code Intelligence Platform
@@ -76,22 +94,6 @@ function LandingPage({ onOpenTranslator }: { onOpenTranslator: () => void }) {
               </button>
             </div>
           </div>
-        </div>
-
-        <div 
-          className="hidden lg:flex w-1/2 items-center justify-center relative"
-          style={{
-            backgroundImage: `url(${wireframeBackground})`,
-            backgroundSize: '100% auto',
-            backgroundPosition: 'center',
-            backgroundRepeat: 'no-repeat',
-          }}
-        >
-          <img 
-            src={plcController} 
-            alt="PLC Controller"
-            className="w-[60%] max-w-sm object-contain"
-          />
         </div>
       </main>
     </div>
