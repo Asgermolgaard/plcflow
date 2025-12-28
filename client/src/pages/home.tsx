@@ -55,7 +55,7 @@ export default function Home() {
             <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-muted">
               <Clock className="w-5 h-5 text-muted-foreground" />
             </div>
-            <h3 className="text-xl font-semibold">Why PLC Development Needs to Evolve</h3>
+            <h3 className="text-xl font-semibold">How AI Is Changing PLC Programming</h3>
           </div>
           
           <div className="grid lg:grid-cols-2 gap-8 lg:gap-12">
