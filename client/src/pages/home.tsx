@@ -4,7 +4,7 @@ import { Cpu, ArrowRight, Clock, Shield, FileCode, MessageSquare, ChevronRight }
 
 export default function Home() {
   return (
-    <div className="min-h-screen bg-background flex flex-col">
+    <div className="min-h-screen bg-background flex flex-col bg-grid-pattern">
       <header className="sticky top-0 z-50 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between gap-4 h-16">
@@ -29,8 +29,8 @@ export default function Home() {
         </div>
       </header>
 
-      <section className="min-h-screen flex items-center justify-center border-b" data-testid="section-hero">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+      <section className="min-h-screen flex items-center justify-center border-b bg-gradient-radial hero-glow" data-testid="section-hero">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10">
           <h2 className="text-3xl lg:text-4xl font-semibold tracking-tight mb-6">
             AI-Powered PLC Development Platform
           </h2>
@@ -49,7 +49,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="min-h-screen flex items-center justify-center border-b" data-testid="section-why-evolve">
+      <section className="min-h-screen flex items-center justify-center border-b bg-glow-accent" data-testid="section-why-evolve">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
           <div className="flex flex-col items-center justify-center gap-3 mb-10">
             <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-muted">
