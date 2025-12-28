@@ -36,7 +36,7 @@ export default function Home() {
             <h2 className="text-5xl lg:text-6xl font-semibold tracking-tight mb-6">
               AI-Powered PLC Development Platform
             </h2>
-            <p className="text-2xl text-muted-foreground mb-10 max-w-sm mx-auto">
+            <p className="text-2xl text-muted-foreground mb-10">
               AI is revolutionizing PLC programming by eliminating manual translation and boilerplate, enabling engineers to deliver systems faster, safer, and at dramatically lower cost.
             </p>
             <div className="flex flex-wrap items-center justify-center gap-3">
