@@ -5,38 +5,8 @@ import { Card } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { Cpu, ArrowRight, Copy, Check, Loader2, AlertCircle, Zap } from "lucide-react";
+import { Cpu, ArrowRight, Copy, Check, Loader2, AlertCircle } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
-
-const EXAMPLE_STL = `// Example S7-300 STL Code
-FUNCTION_BLOCK FB1
-TITLE = 'Motor Control'
-VERSION : '1.0'
-
-VAR_INPUT
-    Start : BOOL;
-    Stop : BOOL;
-END_VAR
-
-VAR_OUTPUT
-    Running : BOOL;
-END_VAR
-
-VAR
-    MotorOn : BOOL;
-END_VAR
-
-BEGIN
-    A     Start;
-    AN    Stop;
-    S     MotorOn;
-    
-    A     Stop;
-    R     MotorOn;
-    
-    A     MotorOn;
-    =     Running;
-END_FUNCTION_BLOCK`;
 
 type StlSourceType = "s7-300" | "s7-400";
 type SclTargetType = "s7-1200" | "s7-1500";
@@ -148,12 +118,6 @@ export default function Home() {
                 </p>
               </div>
             </div>
-            <div className="flex items-center gap-2">
-              <div className="hidden md:flex items-center gap-1 text-xs text-muted-foreground bg-muted px-3 py-1.5 rounded-md">
-                <Zap className="w-3 h-3" />
-                <span>Powered by Claude AI</span>
-              </div>
-            </div>
           </div>
         </div>
       </header>
@@ -179,20 +143,9 @@ export default function Home() {
               <label className="text-sm font-medium">
                 Input STL Code
               </label>
-              <div className="flex items-center gap-2">
-                <span className="text-xs text-muted-foreground">
-                  {stlInput.length} chars
-                </span>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setStlInput(EXAMPLE_STL)}
-                  className="text-xs"
-                  data-testid="button-load-example"
-                >
-                  Load Example
-                </Button>
-              </div>
+              <span className="text-xs text-muted-foreground">
+                {stlInput.length} chars
+              </span>
             </div>
             <Card className="flex-1 min-h-[55vh] p-0 overflow-hidden">
               <Textarea
@@ -204,16 +157,11 @@ export default function Home() {
                 data-testid="input-stl-code"
               />
             </Card>
-            <p className="text-xs text-muted-foreground">
-              Press <kbd className="px-1.5 py-0.5 bg-muted rounded text-xs font-mono">Ctrl</kbd> + <kbd className="px-1.5 py-0.5 bg-muted rounded text-xs font-mono">Enter</kbd> to convert
-            </p>
           </div>
 
           <div className="flex flex-col gap-3">
             <div className="flex flex-col gap-2">
-              <div className="flex items-center gap-2">
-                <label className="text-sm font-medium text-muted-foreground">Target SCL Type</label>
-              </div>
+              <label className="text-sm font-medium text-muted-foreground">Target SCL Type</label>
               <Select value={sclTarget} onValueChange={(v) => setSclTarget(v as SclTargetType)}>
                 <SelectTrigger className="w-full" data-testid="select-scl-target">
                   <SelectValue />
