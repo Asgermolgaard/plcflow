@@ -30,7 +30,7 @@ export default function Home() {
       </header>
 
       <section className="min-h-screen flex items-center justify-start border-b bg-gradient-radial hero-glow" data-testid="section-hero">
-        <div className="max-w-lg px-4 sm:px-6 lg:px-8 text-left relative z-10 ml-8 lg:ml-16">
+        <div className="max-w-lg px-4 sm:px-6 lg:px-8 text-center relative z-10 ml-8 lg:ml-16">
           <h2 className="text-3xl lg:text-4xl font-semibold tracking-tight mb-4">
             AI-Powered PLC Development Platform
           </h2>
