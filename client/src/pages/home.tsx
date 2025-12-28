@@ -217,7 +217,7 @@ export default function Home() {
               <div className="w-full rounded-[22px] bg-gradient-to-br from-primary to-primary/80 p-[2px] transition-all hover:shadow-[0_0_30px_1px_hsl(var(--primary)/0.3)]">
                 <div className="rounded-[20px] bg-background transition-all hover:scale-[0.98]">
                   <form className="flex flex-col gap-3 p-6 pb-4">
-                    <p className="text-center text-lg font-semibold text-primary my-4">Get In Touch</p>
+                    <p className="text-center text-lg font-semibold text-primary my-4">We Want Your Input</p>
                     <div className="rounded-lg p-3 bg-muted shadow-[inset_2px_5px_10px_rgb(5,5,5)]">
                       <input 
                         required 
