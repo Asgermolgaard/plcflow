@@ -5,7 +5,7 @@ import { Card } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { Cpu, ArrowRight, Copy, Check, Loader2, AlertCircle, Zap } from "lucide-react";
+import { Cpu, ArrowRight, Copy, Check, Loader2, AlertCircle, ChevronDown } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 
 type StlSourceType = "s7-300" | "s7-400";
@@ -21,7 +21,121 @@ const SCL_TARGET_LABELS: Record<SclTargetType, string> = {
   "s7-1500": "Siemens S7-1500 SCL",
 };
 
-export default function Home() {
+function LandingPage({ onOpenTranslator }: { onOpenTranslator: () => void }) {
+  return (
+    <div className="min-h-screen bg-background flex flex-col">
+      <section className="min-h-screen flex flex-col justify-center items-center px-4 sm:px-6 lg:px-8 relative">
+        <div className="absolute inset-0 overflow-hidden pointer-events-none">
+          <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-primary/5 rounded-full blur-3xl" />
+          <div className="absolute bottom-1/4 right-1/4 w-64 h-64 bg-primary/3 rounded-full blur-3xl" />
+        </div>
+        
+        <div className="max-w-4xl mx-auto text-center relative z-10">
+          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-semibold tracking-tight leading-tight mb-6">
+            PLC code intelligence,
+            <br />
+            <span className="text-muted-foreground">built for engineers</span>
+          </h1>
+          
+          <p className="text-lg sm:text-xl text-muted-foreground max-w-2xl mx-auto mb-4 leading-relaxed">
+            Translate, modernize, and generate PLC code across vendors and languages — with semantics and control flow preserved.
+          </p>
+          
+          <p className="text-sm text-muted-foreground/70 mb-10">
+            Starting with Siemens STL to SCL. Built to scale across the PLC ecosystem.
+          </p>
+          
+          <Button 
+            size="lg" 
+            onClick={onOpenTranslator}
+            className="px-8 gap-2"
+            data-testid="button-open-translator"
+          >
+            Open Translator
+            <ArrowRight className="w-4 h-4" />
+          </Button>
+        </div>
+        
+        <div className="absolute bottom-8 left-1/2 -translate-x-1/2 animate-bounce">
+          <ChevronDown className="w-6 h-6 text-muted-foreground/50" />
+        </div>
+      </section>
+
+      <section className="py-24 px-4 sm:px-6 lg:px-8 border-t border-border/50">
+        <div className="max-w-5xl mx-auto">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-12 md:gap-8">
+            <div className="text-center">
+              <p className="text-lg font-medium tracking-tight mb-2">Semantics-preserving</p>
+              <p className="text-sm text-muted-foreground">Logic integrity maintained through transformation</p>
+            </div>
+            <div className="text-center">
+              <p className="text-lg font-medium tracking-tight mb-2">Vendor-agnostic by design</p>
+              <p className="text-sm text-muted-foreground">Architecture ready for any PLC ecosystem</p>
+            </div>
+            <div className="text-center">
+              <p className="text-lg font-medium tracking-tight mb-2">Engineering-grade output</p>
+              <p className="text-sm text-muted-foreground">Production-ready code, not prototypes</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="py-24 px-4 sm:px-6 lg:px-8 bg-card/50">
+        <div className="max-w-3xl mx-auto">
+          <p className="text-lg leading-relaxed text-center text-muted-foreground">
+            PLC code exists across decades, vendors, and languages. Modern systems demand structure, safety, and clarity.
+          </p>
+          <p className="text-lg leading-relaxed text-center text-muted-foreground mt-6">
+            Manual migration is slow and risky. Naive automation breaks logic in subtle ways.
+          </p>
+          <p className="text-lg leading-relaxed text-center mt-8">
+            This platform exists to understand PLC code — and transform it without changing what it does.
+          </p>
+        </div>
+      </section>
+
+      <section className="py-24 px-4 sm:px-6 lg:px-8 border-t border-border/50">
+        <div className="max-w-4xl mx-auto">
+          <h2 className="text-2xl font-semibold tracking-tight text-center mb-16">How it works</h2>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-12">
+            <div className="text-center">
+              <div className="w-12 h-12 rounded-full bg-muted flex items-center justify-center mx-auto mb-4">
+                <span className="text-lg font-medium text-muted-foreground">1</span>
+              </div>
+              <p className="font-medium">Paste PLC code</p>
+            </div>
+            <div className="text-center">
+              <div className="w-12 h-12 rounded-full bg-muted flex items-center justify-center mx-auto mb-4">
+                <span className="text-lg font-medium text-muted-foreground">2</span>
+              </div>
+              <p className="font-medium">Select source and target</p>
+            </div>
+            <div className="text-center">
+              <div className="w-12 h-12 rounded-full bg-muted flex items-center justify-center mx-auto mb-4">
+                <span className="text-lg font-medium text-muted-foreground">3</span>
+              </div>
+              <p className="font-medium">Generate modern logic</p>
+            </div>
+          </div>
+          
+          <div className="text-center mt-16">
+            <Button 
+              size="lg" 
+              onClick={onOpenTranslator}
+              className="px-8 gap-2"
+              data-testid="button-open-translator-bottom"
+            >
+              Open Translator
+              <ArrowRight className="w-4 h-4" />
+            </Button>
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function TranslatorApp({ onBackToLanding }: { onBackToLanding: () => void }) {
   const [stlInput, setStlInput] = useState("");
   const [sclOutput, setSclOutput] = useState("");
   const [copied, setCopied] = useState(false);
@@ -108,21 +222,21 @@ export default function Home() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between gap-4 h-16">
             <div className="flex items-center gap-3">
-              <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-primary">
-                <Cpu className="w-5 h-5 text-primary-foreground" />
-              </div>
-              <div>
-                <h1 className="text-lg font-semibold tracking-tight">PLC Unblocker</h1>
-                <p className="text-xs text-muted-foreground hidden sm:block">
-                  {conversionLabel}
-                </p>
-              </div>
-            </div>
-            <div className="flex items-center gap-2">
-              <div className="hidden md:flex items-center gap-1 text-xs text-muted-foreground bg-muted px-3 py-1.5 rounded-md">
-                <Zap className="w-3 h-3" />
-                <span>Powered by Claude AI</span>
-              </div>
+              <button 
+                onClick={onBackToLanding}
+                className="flex items-center gap-3 hover-elevate active-elevate-2 rounded-lg p-1 -m-1"
+                data-testid="button-back-to-landing"
+              >
+                <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-primary">
+                  <Cpu className="w-5 h-5 text-primary-foreground" />
+                </div>
+                <div className="text-left">
+                  <h1 className="text-lg font-semibold tracking-tight">PLC Unblocker</h1>
+                  <p className="text-xs text-muted-foreground hidden sm:block">
+                    {conversionLabel}
+                  </p>
+                </div>
+              </button>
             </div>
           </div>
         </div>
@@ -301,4 +415,14 @@ export default function Home() {
       </footer>
     </div>
   );
+}
+
+export default function Home() {
+  const [showTranslator, setShowTranslator] = useState(false);
+
+  if (showTranslator) {
+    return <TranslatorApp onBackToLanding={() => setShowTranslator(false)} />;
+  }
+
+  return <LandingPage onOpenTranslator={() => setShowTranslator(true)} />;
 }
