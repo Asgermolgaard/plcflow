@@ -32,8 +32,8 @@ export default function Home() {
 
       <section className="min-h-screen flex items-center border-b bg-gradient-radial hero-glow" data-testid="section-hero">
         <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-8">
-          <div className="max-w-3xl text-center relative z-10">
-            <h2 className="text-6xl lg:text-7xl font-semibold tracking-tight mb-6">
+          <div className="max-w-xl text-center relative z-10">
+            <h2 className="text-5xl lg:text-6xl font-semibold tracking-tight mb-6">
               AI-Powered PLC Development Platform
             </h2>
             <p className="text-2xl lg:text-3xl text-muted-foreground mb-10">
