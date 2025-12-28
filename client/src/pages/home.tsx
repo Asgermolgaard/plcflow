@@ -1,6 +1,6 @@
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
-import { Cpu, ArrowRight, Clock, Zap, FileCode, MessageSquare, ChevronRight } from "lucide-react";
+import { Cpu, ArrowRight, Clock, Zap, FileCode, ChevronRight } from "lucide-react";
 
 export default function Home() {
   return (
@@ -214,22 +214,56 @@ export default function Home() {
               </div>
             </div>
             <div className="flex items-center">
-              <div className="w-full p-8 rounded-lg bg-muted/50 border border-border">
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-muted">
-                    <MessageSquare className="w-5 h-5 text-muted-foreground" />
-                  </div>
-                  <h4 className="text-lg font-semibold">We Want Your Input</h4>
+              <div className="w-full rounded-[22px] bg-gradient-to-br from-primary to-primary/80 p-[2px] transition-all hover:shadow-[0_0_30px_1px_hsl(var(--primary)/0.3)]">
+                <div className="rounded-[20px] bg-background transition-all hover:scale-[0.98]">
+                  <form className="flex flex-col gap-3 p-6 pb-4">
+                    <p className="text-center text-lg font-semibold text-primary my-4">Get In Touch</p>
+                    <div className="rounded-lg p-3 bg-muted shadow-[inset_2px_5px_10px_rgb(5,5,5)]">
+                      <input 
+                        required 
+                        placeholder="Name" 
+                        className="w-full bg-transparent border-none outline-none text-foreground px-3"
+                        type="text"
+                        data-testid="input-contact-name"
+                      />
+                    </div>
+                    <div className="rounded-lg p-3 bg-muted shadow-[inset_2px_5px_10px_rgb(5,5,5)]">
+                      <input 
+                        required 
+                        placeholder="Email" 
+                        className="w-full bg-transparent border-none outline-none text-foreground px-3"
+                        type="email"
+                        data-testid="input-contact-email"
+                      />
+                    </div>
+                    <div className="rounded-lg p-3 bg-muted shadow-[inset_2px_5px_10px_rgb(5,5,5)]">
+                      <input 
+                        required 
+                        placeholder="Subject" 
+                        className="w-full bg-transparent border-none outline-none text-foreground px-3"
+                        type="text"
+                        data-testid="input-contact-subject"
+                      />
+                    </div>
+                    <div className="rounded-lg p-3 bg-muted shadow-[inset_2px_5px_10px_rgb(5,5,5)]">
+                      <textarea 
+                        required 
+                        placeholder="Message" 
+                        cols={30} 
+                        rows={3} 
+                        className="w-full bg-transparent border-none outline-none text-foreground px-3 resize-none"
+                        data-testid="input-contact-message"
+                      />
+                    </div>
+                    <button 
+                      type="submit"
+                      className="mt-2 mb-4 p-3 rounded-lg border border-primary bg-transparent text-primary font-bold transition-all hover:bg-primary hover:text-primary-foreground hover:shadow-[inset_2px_5px_10px_rgb(5,5,5)]"
+                      data-testid="button-contact-submit"
+                    >
+                      Send Message
+                    </button>
+                  </form>
                 </div>
-                <p className="text-sm text-muted-foreground mb-6">
-                  Which vendors, formats, or features would be most useful for your work? 
-                  Your input directly influences the roadmap.
-                </p>
-                <Button variant="outline" asChild>
-                  <a href="mailto:feedback@example.com" data-testid="link-feedback-roadmap">
-                    Share Feedback
-                  </a>
-                </Button>
               </div>
             </div>
           </div>
