@@ -188,13 +188,28 @@ export default function Home() {
                     <ChevronRight className="w-4 h-4 text-muted-foreground" />
                     Planned
                   </h4>
-                  <ul className="space-y-2 text-sm text-muted-foreground ml-6">
-                    <li>Rockwell RSLogix 5000 / Studio 5000 support</li>
-                    <li>Beckhoff TwinCAT Structured Text</li>
-                    <li>CODESYS import/export</li>
-                    <li>L5X and PLCopen XML export</li>
-                    <li>Code generation from natural language specifications</li>
-                  </ul>
+                  <div className="space-y-4 text-sm ml-6">
+                    <div>
+                      <p className="font-medium">AI Translation Across PLC Vendors</p>
+                      <p className="text-muted-foreground">AI-powered translation between PLC vendors, enabling seamless migration without rewrites or loss of logic.</p>
+                    </div>
+                    <div>
+                      <p className="font-medium">AI Translation Across PLC Generations</p>
+                      <p className="text-muted-foreground">AI-driven conversion from legacy PLC versions to modern platforms while preserving behavior and execution semantics.</p>
+                    </div>
+                    <div>
+                      <p className="font-medium">AI Assistant for PLC Engineering</p>
+                      <p className="text-muted-foreground">An AI assistant that supports engineers with analysis, generation, troubleshooting, and modernization of PLC logic.</p>
+                    </div>
+                    <div>
+                      <p className="font-medium">Automated Documentation</p>
+                      <p className="text-muted-foreground">Automatically generate clear code comments and technical documentation, eliminating manual work engineers consistently dislike.</p>
+                    </div>
+                    <div>
+                      <p className="font-medium">AI-Based Code Optimization</p>
+                      <p className="text-muted-foreground">AI identifies redundant or inefficient logic and optimizes PLC programs for performance, clarity, and maintainability.</p>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
