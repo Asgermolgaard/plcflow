@@ -213,7 +213,13 @@ export default function Home() {
                 </div>
               </div>
             </div>
-            <div className="flex items-center">
+            <div className="flex flex-col justify-center">
+              <div className="mb-6">
+                <h4 className="text-lg font-semibold mb-3">We Want Your Input</h4>
+                <p className="text-sm text-muted-foreground">
+                  We continuously improve this platform based on user feedback. Share the features, PLC platforms, or workflows you'd like us to support next.
+                </p>
+              </div>
               <div className="w-full rounded-[22px] bg-gradient-to-br from-primary to-primary/80 p-[2px] transition-all hover:shadow-[0_0_30px_1px_hsl(var(--primary)/0.3)]">
                 <div className="rounded-[20px] bg-background transition-all hover:scale-[0.98]">
                   <form className="flex flex-col gap-3 p-6 pb-4">
