@@ -82,8 +82,9 @@ function LandingPage({ onOpenTranslator }: { onOpenTranslator: () => void }) {
           className="hidden lg:flex flex-1 items-center justify-center relative"
           style={{
             backgroundImage: `url(${wireframeBackground})`,
-            backgroundSize: 'cover',
+            backgroundSize: 'contain',
             backgroundPosition: 'center',
+            backgroundRepeat: 'no-repeat',
           }}
         >
           <img 
