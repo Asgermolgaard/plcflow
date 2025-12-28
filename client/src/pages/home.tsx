@@ -48,8 +48,10 @@ export default function Home() {
               </Button>
             </div>
           </div>
-          <div className="hidden lg:flex items-center justify-center -ml-96 mr-16 scale-[2]">
-            <PLCLoader />
+          <div className="hidden lg:flex items-center justify-center" style={{ marginLeft: '-180px' }}>
+            <div className="scale-[2]">
+              <PLCLoader />
+            </div>
           </div>
         </div>
       </section>
