@@ -181,7 +181,7 @@ export default function Home() {
       </section>
 
       <section className="min-h-[75vh] flex items-center justify-center border-b" data-testid="section-developers">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col items-center justify-center gap-3 mb-10">
             <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-muted">
               <Users className="w-5 h-5 text-muted-foreground" />
@@ -189,18 +189,22 @@ export default function Home() {
             <h3 className="text-xl font-semibold">Built for Every PLC Developer</h3>
           </div>
           
-          <div className="flex justify-center mb-8">
-            <div className="inline-flex bg-black p-1 rounded-lg gap-0.5">
-              {(["engineer", "industry", "hobbyists"] as const).map((type, index) => (
+          <div className="flex flex-col md:flex-row items-center justify-center gap-12">
+            <div className="flex-1 max-w-xl">
+              <p className="text-lg text-muted-foreground whitespace-pre-line">
+                {developerContent[selectedDeveloper]}
+              </p>
+            </div>
+            
+            <div className="flex flex-col gap-2.5">
+              {(["engineer", "industry", "hobbyists"] as const).map((type) => (
                 <label
                   key={type}
                   className={`
-                    relative flex items-center justify-center px-6 py-3 cursor-pointer
-                    ${index === 0 ? "rounded-l-md" : ""} 
-                    ${index === 2 ? "rounded-r-md" : ""}
+                    relative flex items-center gap-4 px-5 w-56 h-12 cursor-pointer rounded-lg border-2
                     ${selectedDeveloper === type 
-                      ? "bg-zinc-900" 
-                      : "bg-gradient-to-b from-zinc-700 to-zinc-800 border-t border-zinc-600 shadow-[0_17px_5px_1px_rgba(0,0,0,0.2)]"
+                      ? "bg-[#2d3750] border-[#435dd8]" 
+                      : "bg-transparent border-transparent hover:bg-[#2a2e3c]"
                     }
                   `}
                   data-testid={`radio-developer-${type}`}
@@ -211,39 +215,28 @@ export default function Home() {
                     value={type}
                     checked={selectedDeveloper === type}
                     onChange={() => setSelectedDeveloper(type)}
-                    className="sr-only"
+                    className={`
+                      appearance-none w-4 h-4 rounded-full flex items-center justify-center
+                      ${selectedDeveloper === type ? "bg-[#435dd8]" : "bg-[#202030]"}
+                    `}
+                    style={{
+                      boxShadow: selectedDeveloper === type ? "0 0 0 0 rgba(255,255,255,0)" : undefined
+                    }}
                   />
                   <span
                     className={`
-                      text-sm font-bold uppercase tracking-wide
-                      ${selectedDeveloper === type 
-                        ? "text-sky-200 drop-shadow-[0_0_12px_rgba(202,226,253,0.8)]" 
-                        : "text-zinc-900"
-                      }
+                      text-sm font-medium text-white
+                      before:content-[''] before:absolute before:w-1.5 before:h-1.5 before:rounded-full before:bg-white
+                      before:left-[26px] before:top-1/2 before:-translate-y-1/2
+                      ${selectedDeveloper === type ? "before:scale-100" : "before:scale-0"}
                     `}
-                    style={{
-                      textShadow: selectedDeveloper !== type 
-                        ? "-1px -1px 1px rgba(224,224,224,0.1), 0px 2px 3px rgba(0,0,0,0.3)" 
-                        : undefined
-                    }}
                   >
                     {type === "engineer" ? "Engineer" : type === "industry" ? "Industry" : "Hobbyists"}
                   </span>
-                  {selectedDeveloper === type && (
-                    <div className="absolute inset-0 rounded-md pointer-events-none" 
-                      style={{
-                        background: "linear-gradient(to bottom, transparent 10%, rgba(202,226,253,0.39), transparent 90%)"
-                      }}
-                    />
-                  )}
                 </label>
               ))}
             </div>
           </div>
-
-          <p className="text-lg text-muted-foreground max-w-2xl mx-auto whitespace-pre-line">
-            {developerContent[selectedDeveloper]}
-          </p>
         </div>
       </section>
 
