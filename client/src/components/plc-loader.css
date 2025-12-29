@@ -1,0 +1,58 @@
+.plc-main-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100%;
+  width: 100%;
+}
+
+.plc-loader {
+  width: 100%;
+}
+
+.plc-trace-bg {
+  stroke: #252525;
+  stroke-width: 1.8;
+  fill: none;
+}
+
+.plc-trace-flow {
+  stroke-width: 1.8;
+  fill: none;
+  stroke-dasharray: 40 400;
+  stroke-dashoffset: 438;
+  filter: drop-shadow(0 0 6px currentColor);
+  animation: plc-flow 3s cubic-bezier(0.5, 0, 0.9, 1) infinite;
+}
+
+.plc-blue2 {
+  stroke: #399fff;
+  color: #399fff;
+}
+
+.plc-blue {
+  stroke: #399fff;
+  color: #399fff;
+}
+
+@keyframes plc-flow {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.plc-chip-body {
+  rx: 20;
+  ry: 20;
+}
+
+.plc-chip-text {
+  font-weight: bold;
+  letter-spacing: 1px;
+}
+
+.plc-chip-pin {
+  stroke: #444;
+  stroke-width: 0.5;
+  filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.6));
+}
