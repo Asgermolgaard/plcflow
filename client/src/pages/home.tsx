@@ -28,9 +28,18 @@ const advantages = [
 ];
 
 const developerContent = {
-  engineer: "Built for engineers learning PLC development or broadening their experience across vendors and platforms.\nExplore real industrial PLC logic, understand how control behavior translates between systems, and gain confidence working with modern automation workflows—while spending less time on syntax, tooling friction, and repetitive refactoring.",
-  industry: "For PLC engineering companies and organizations with many PLC systems, this translates into higher profit margins and better use of engineering talent. By minimizing manual PLC work, projects are completed faster, more work can be delivered with the same team, and fewer engineers are needed per project. Reduced rework and fewer errors reaching production lead to more predictable timelines, lower engineering and support costs, higher utilization, and increased overall profitability.",
-  hobbyists: "Work on PLC projects using real industrial logic, without needing complex or expensive professional tools. The platform helps you understand and fix problems on your own, instead of having to spend time and money hiring an engineer for help. This makes it easier to learn, move forward faster, and build more advanced projects without needing expert support for every issue.",
+  engineer: {
+    lead: "Built for engineers learning PLC development or broadening their experience across vendors and platforms.",
+    body: "Explore real industrial PLC logic, understand how control behavior translates between systems, and gain confidence working with modern automation workflows—while spending less time on syntax, tooling friction, and repetitive refactoring."
+  },
+  industry: {
+    lead: "For PLC engineering companies and organizations with many PLC systems, this translates into higher profit margins and better use of engineering talent.",
+    body: "By minimizing manual PLC work, projects are completed faster, more work can be delivered with the same team, and fewer engineers are needed per project. Reduced rework and fewer errors reaching production lead to more predictable timelines, lower engineering and support costs, higher utilization, and increased overall profitability."
+  },
+  hobbyists: {
+    lead: "Work on PLC projects using real industrial logic, without needing complex or expensive professional tools.",
+    body: "The platform helps you understand and fix problems on your own, instead of having to spend time and money hiring an engineer for help. This makes it easier to learn, move forward faster, and build more advanced projects without needing expert support for every issue."
+  },
 } as const;
 
 type DeveloperType = keyof typeof developerContent;
@@ -186,19 +195,20 @@ export default function Home() {
             <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-muted">
               <Users className="w-5 h-5 text-muted-foreground" />
             </div>
-            <h3 className="text-xl font-semibold">Built for Every PLC Developer</h3>
+            <h3 className="text-2xl font-semibold">Built for Every PLC Developer</h3>
           </div>
           
-          <div className="flex flex-col md:flex-row items-start justify-center gap-12">
-            <div className="flex flex-col gap-2.5">
+          <div className="flex flex-col md:flex-row items-start justify-center gap-8">
+            <div className="flex flex-col gap-2.5 -mt-4">
+              <span className="text-xs text-muted-foreground mb-1 ml-1">Choose your role</span>
               {(["engineer", "industry", "hobbyists"] as const).map((type) => (
                 <label
                   key={type}
                   className={`
                     relative flex items-center gap-4 px-5 w-56 h-12 cursor-pointer rounded-lg border-2
                     ${selectedDeveloper === type 
-                      ? "bg-[#2d3750] border-[#435dd8]" 
-                      : "bg-transparent border-transparent hover:bg-[#2a2e3c]"
+                      ? "bg-[#2d3750] border-[#5b7ef0] shadow-[0_0_12px_rgba(67,93,216,0.4)]" 
+                      : "bg-transparent border-transparent hover:bg-[#2a2e3c] opacity-60"
                     }
                   `}
                   data-testid={`radio-developer-${type}`}
@@ -213,9 +223,6 @@ export default function Home() {
                       appearance-none w-4 h-4 rounded-full flex items-center justify-center
                       ${selectedDeveloper === type ? "bg-[#435dd8]" : "bg-[#202030]"}
                     `}
-                    style={{
-                      boxShadow: selectedDeveloper === type ? "0 0 0 0 rgba(255,255,255,0)" : undefined
-                    }}
                   />
                   <span
                     className={`
@@ -231,10 +238,23 @@ export default function Home() {
               ))}
             </div>
             
-            <div className="flex-1 max-w-xl h-[180px]">
-              <p className="text-lg text-muted-foreground whitespace-pre-line">
-                {developerContent[selectedDeveloper]}
+            <div className="hidden md:block w-px h-40 bg-gradient-to-b from-transparent via-muted-foreground/30 to-transparent self-center" />
+            
+            <div className="flex-1 max-w-xl h-[200px] flex flex-col">
+              <p className="text-lg font-medium text-foreground/90 mb-3">
+                {developerContent[selectedDeveloper].lead}
               </p>
+              <p className="text-base text-muted-foreground">
+                {developerContent[selectedDeveloper].body}
+              </p>
+              <a 
+                href="/converter" 
+                className="mt-auto text-sm text-muted-foreground hover:text-foreground inline-flex items-center gap-1"
+                data-testid="link-workflow-cta"
+              >
+                See how this applies to your workflow
+                <ArrowRight className="w-3 h-3" />
+              </a>
             </div>
           </div>
         </div>
