@@ -197,7 +197,7 @@ export default function Home() {
               className="inline-flex items-center gap-1 mt-4 text-sm text-muted-foreground hover:text-foreground"
               data-testid="link-try-plc-code"
             >
-              Try it on real PLC code
+              Try one of our features
               <ArrowRight className="w-3 h-3" />
             </a>
           </div>
