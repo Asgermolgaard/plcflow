@@ -172,31 +172,31 @@ export default function Home() {
       </section>
 
       <section className="min-h-screen flex items-center justify-center border-b" data-testid="section-differentiators">
-        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col items-center justify-center gap-3 mb-10">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col items-center justify-center gap-3 mb-14">
             <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-muted">
               <Zap className="w-5 h-5 text-muted-foreground" />
             </div>
             <h3 className="text-xl font-semibold text-center">Your Unfair Advantage</h3>
           </div>
-          <div className="grid gap-6 md:grid-cols-2">
+          <div className="grid gap-12 md:gap-16 md:grid-cols-2">
             {advantages.map((advantage) => {
               const isExpanded = expandedAdvantages.includes(advantage.id);
               return (
-                <div key={advantage.id} className="space-y-2">
-                  <p className="font-semibold">{advantage.headline}</p>
+                <div key={advantage.id} className="space-y-3">
+                  <p className="text-xl font-semibold">{advantage.headline}</p>
                   <button
                     onClick={() => toggleAdvantage(advantage.id)}
-                    className="flex items-center gap-1 text-sm text-primary hover:underline"
+                    className="flex items-center gap-1.5 text-base text-primary hover:underline"
                     data-testid={`button-advantage-toggle-${advantage.id}`}
                   >
                     {isExpanded ? "See less" : "See more"}
                     <ChevronDown
-                      className={`w-3.5 h-3.5 transition-transform ${isExpanded ? "rotate-180" : ""}`}
+                      className={`w-4 h-4 transition-transform ${isExpanded ? "rotate-180" : ""}`}
                     />
                   </button>
                   {isExpanded && (
-                    <p className="text-sm text-muted-foreground">{advantage.text}</p>
+                    <p className="text-base text-muted-foreground">{advantage.text}</p>
                   )}
                 </div>
               );
