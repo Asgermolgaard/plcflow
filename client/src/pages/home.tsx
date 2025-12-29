@@ -283,12 +283,12 @@ export default function Home() {
             </div>
             <h3 className="text-xl font-semibold text-center">Your Unfair Advantage</h3>
           </div>
-          <div className="grid gap-12 md:gap-16 md:grid-cols-2">
+          <div className="grid gap-6 md:gap-8 md:grid-cols-2">
             {advantages.map((advantage) => {
               const isExpanded = expandedAdvantages.includes(advantage.id);
               return (
-                <div key={advantage.id} className="space-y-3">
-                  <p className="text-xl font-semibold">{advantage.headline}</p>
+                <div key={advantage.id} className="p-5 rounded-lg border border-border/50 bg-muted/30 space-y-3">
+                  <p className="text-2xl font-bold">{advantage.headline}</p>
                   <button
                     onClick={() => toggleAdvantage(advantage.id)}
                     className="flex items-center gap-1.5 text-base text-primary hover:underline"
@@ -305,6 +305,14 @@ export default function Home() {
                 </div>
               );
             })}
+          </div>
+          <div className="flex justify-center mt-10">
+            <Button variant="outline" asChild data-testid="button-advantage-cta">
+              <Link href="/converter">
+                Try the converter
+                <ArrowRight className="w-4 h-4 ml-2" />
+              </Link>
+            </Button>
           </div>
         </div>
       </section>
