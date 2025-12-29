@@ -186,6 +186,21 @@ export default function Home() {
               </div>
             </div>
           </div>
+          
+          <div className="mt-12 text-center">
+            <h4 className="text-sm font-medium text-muted-foreground mb-2">What this means in practice</h4>
+            <p className="text-base text-muted-foreground max-w-2xl mx-auto">
+              PLC development shifts from manual, vendor-bound work to fast, predictable, AI-assisted engineering — with fewer errors, preserved behavior, and dramatically lower effort.
+            </p>
+            <a 
+              href="/converter" 
+              className="inline-flex items-center gap-1 mt-4 text-sm text-muted-foreground hover:text-foreground"
+              data-testid="link-try-plc-code"
+            >
+              Try it on real PLC code
+              <ArrowRight className="w-3 h-3" />
+            </a>
+          </div>
         </div>
       </section>
 
