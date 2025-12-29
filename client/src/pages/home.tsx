@@ -1,7 +1,7 @@
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Cpu, ArrowRight, Clock, Zap, FileCode, ChevronRight } from "lucide-react";
-import EvaLoader from "@/components/eva-loader";
+import { PLCLoader } from "@/components/plc-loader";
 
 export default function Home() {
   return (
@@ -50,7 +50,7 @@ export default function Home() {
           </div>
           <div className="hidden lg:flex items-center justify-center absolute right-1/4">
             <div className="scale-[2.75]">
-              <EvaLoader />
+              <PLCLoader />
             </div>
           </div>
         </div>
