@@ -2,13 +2,13 @@
   display: flex;
   justify-content: center;
   align-items: center;
-  width: 1000px;
-  height: 625px;
+  width: 850px;
+  height: 530px;
 }
 
 .plc-loader {
-  width: 1000px;
-  height: 625px;
+  width: 850px;
+  height: 530px;
 }
 
 .plc-loader svg {
