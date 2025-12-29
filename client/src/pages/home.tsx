@@ -147,22 +147,31 @@ export default function Home() {
             </div>
             <h3 className="text-xl font-semibold text-center">Your Unfair Advantage</h3>
           </div>
-          <div className="space-y-6 text-muted-foreground">
-            <p>
-              Speed changes everything. When development cycles shrink from weeks to days, projects that were once too expensive become viable. Teams deliver more with the same headcount.
-            </p>
-            <p>
-              Risk drops when manual rework disappears. Fewer touch points mean fewer regressions. Systems go live with confidence instead of crossed fingers.
-            </p>
-            <p>
-              Your best engineers stop spending time on tedious conversions and start spending it on architecture, safety logic, and the problems only humans can solve.
-            </p>
-            <p>
-              Deadlines become realistic. Budgets hold. Scope creep loses its teeth because the work that used to blow timelines is no longer the bottleneck.
-            </p>
-            <p>
-              This is how you outpace competitors, win more contracts, and build a reputation for delivering industrial systems on time and under budget.
-            </p>
+          <div className="grid gap-8 md:grid-cols-2">
+            <div className="space-y-2">
+              <p className="font-semibold">Speed changes everything.</p>
+              <p className="text-sm text-muted-foreground">
+                When development cycles shrink from weeks to days, projects that were once too expensive become viable. Teams deliver more with the same headcount.
+              </p>
+            </div>
+            <div className="space-y-2">
+              <p className="font-semibold">Risk drops when manual rework disappears.</p>
+              <p className="text-sm text-muted-foreground">
+                Fewer touch points mean fewer regressions. Systems go live with confidence instead of crossed fingers.
+              </p>
+            </div>
+            <div className="space-y-2">
+              <p className="font-semibold">Your best engineers stop spending time on tedious conversions.</p>
+              <p className="text-sm text-muted-foreground">
+                They start spending it on architecture, safety logic, and the problems only humans can solve.
+              </p>
+            </div>
+            <div className="space-y-2">
+              <p className="font-semibold">Deadlines become realistic. Budgets hold.</p>
+              <p className="text-sm text-muted-foreground">
+                Scope creep loses its teeth because the work that used to blow timelines is no longer the bottleneck. This is how you outpace competitors, win more contracts, and build a reputation for delivering industrial systems on time and under budget.
+              </p>
+            </div>
           </div>
         </div>
       </section>
