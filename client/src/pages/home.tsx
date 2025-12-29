@@ -372,7 +372,7 @@ export default function Home() {
               <div className="mb-6">
                 <h4 className="text-lg font-semibold mb-3">We Want Your Input</h4>
                 <p className="text-sm text-muted-foreground">
-                  We continuously improve this platform based on user feedback. Share the features, PLC platforms, or workflows you'd like us to support next.
+                  We continuously improve this platform based on user feedback. Share the features, PLC platforms, or workflows you'd like us to add next.
                 </p>
               </div>
               <div className="w-full rounded-[22px] bg-gradient-to-br from-primary to-primary/80 p-[2px] transition-all hover:shadow-[0_0_30px_1px_hsl(var(--primary)/0.3)]">
