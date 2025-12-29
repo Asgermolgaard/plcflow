@@ -231,7 +231,7 @@ export default function Home() {
               ))}
             </div>
             
-            <div className="flex-1 max-w-xl">
+            <div className="flex-1 max-w-xl min-h-[200px]">
               <p className="text-lg text-muted-foreground whitespace-pre-line">
                 {developerContent[selectedDeveloper]}
               </p>
