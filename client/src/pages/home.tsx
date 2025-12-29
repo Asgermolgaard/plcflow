@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
-import { Cpu, ArrowRight, Clock, Zap, FileCode, ChevronRight, ChevronDown } from "lucide-react";
+import { Cpu, ArrowRight, Clock, Zap, FileCode, ChevronRight, ChevronDown, Users } from "lucide-react";
 import { PLCLoader } from "@/components/plc-loader";
 
 const advantages = [
@@ -171,7 +171,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="min-h-screen flex items-center justify-center border-b" data-testid="section-differentiators">
+      <section className="min-h-[75vh] flex items-center justify-center border-b" data-testid="section-differentiators">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col items-center justify-center gap-3 mb-14">
             <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-muted">
@@ -202,6 +202,20 @@ export default function Home() {
               );
             })}
           </div>
+        </div>
+      </section>
+
+      <section className="min-h-[75vh] flex items-center justify-center border-b" data-testid="section-developers">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+          <div className="flex flex-col items-center justify-center gap-3 mb-10">
+            <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-muted">
+              <Users className="w-5 h-5 text-muted-foreground" />
+            </div>
+            <h3 className="text-xl font-semibold">Built for Every PLC Developer</h3>
+          </div>
+          <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
+            Whether you're modernizing legacy systems, migrating across vendors, or building from scratch, plcflow adapts to your workflow and accelerates your delivery.
+          </p>
         </div>
       </section>
 
