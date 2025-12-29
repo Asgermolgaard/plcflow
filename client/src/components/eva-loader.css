@@ -1,4 +1,4 @@
-.chip-main-container {
+.main-container {
   display: flex;
   justify-content: center;
   align-items: center;
@@ -6,7 +6,7 @@
   width: 100%;
 }
 
-.chip-loader {
+.loader {
   width: 100%;
 }
 
@@ -22,20 +22,19 @@
   stroke-dasharray: 40 400;
   stroke-dashoffset: 438;
   filter: drop-shadow(0 0 6px currentColor);
-  animation: chip-flow 3s cubic-bezier(0.5, 0, 0.9, 1) infinite;
+  animation: flow 3s cubic-bezier(0.5, 0, 0.9, 1) infinite;
 }
 
 .blue2 {
   stroke: #399fff;
   color: #399fff;
 }
-
 .blue {
   stroke: #399fff;
   color: #399fff;
 }
 
-@keyframes chip-flow {
+@keyframes flow {
   to {
     stroke-dashoffset: 0;
   }
