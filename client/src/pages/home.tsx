@@ -190,12 +190,6 @@ export default function Home() {
           </div>
           
           <div className="flex flex-col md:flex-row items-center justify-center gap-12">
-            <div className="flex-1 max-w-xl">
-              <p className="text-lg text-muted-foreground whitespace-pre-line">
-                {developerContent[selectedDeveloper]}
-              </p>
-            </div>
-            
             <div className="flex flex-col gap-2.5">
               {(["engineer", "industry", "hobbyists"] as const).map((type) => (
                 <label
@@ -235,6 +229,12 @@ export default function Home() {
                   </span>
                 </label>
               ))}
+            </div>
+            
+            <div className="flex-1 max-w-xl">
+              <p className="text-lg text-muted-foreground whitespace-pre-line">
+                {developerContent[selectedDeveloper]}
+              </p>
             </div>
           </div>
         </div>
