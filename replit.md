@@ -1,8 +1,8 @@
-# PLC Unblocker
+# plcflow
 
 ## Overview
 
-PLC Unblocker is a web-based tool that converts Siemens S7-300 STL (Statement List) PLC code to S7-1500 SCL (Structured Control Language) using AI-powered conversion via the Anthropic Claude API. The application provides a clean, developer-tool-inspired interface optimized for automation engineers who need to migrate legacy PLC code to modern formats.
+plcflow is a web-based tool that converts Siemens S7-300 STL (Statement List) PLC code to S7-1500 SCL (Structured Control Language) using AI-powered conversion via the Anthropic Claude API. The application provides a clean, developer-tool-inspired interface optimized for automation engineers who need to migrate legacy PLC code to modern formats.
 
 ## User Preferences
 

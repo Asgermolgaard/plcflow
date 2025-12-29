@@ -1,4 +1,4 @@
-# PLC Unblocker Design Guidelines
+# plcflow Design Guidelines
 
 ## Design Approach
 
@@ -46,7 +46,7 @@
 
 ### Header
 - Sticky top bar (h-16)
-- Logo/title: "PLC Unblocker" with icon (gear or circuit symbol from Heroicons)
+- Logo/title: "plcflow" with icon (gear or circuit symbol from Heroicons)
 - Subtitle: "S7-300 STL → S7-1500 SCL Converter"
 - Clean, minimal chrome
 

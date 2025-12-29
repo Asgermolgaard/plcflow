@@ -113,7 +113,7 @@ export default function Converter() {
                 <Cpu className="w-5 h-5 text-primary-foreground" />
               </div>
               <div>
-                <h1 className="text-lg font-semibold tracking-tight">PLC Unblocker</h1>
+                <h1 className="text-lg font-semibold tracking-tight">plcflow</h1>
                 <p className="text-xs text-muted-foreground hidden sm:block">
                   {conversionLabel}
                 </p>
@@ -286,7 +286,7 @@ export default function Converter() {
       <footer className="border-t py-4">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <p className="text-xs text-muted-foreground text-center">
-            PLC Unblocker - {conversionLabel}
+            plcflow - {conversionLabel}
           </p>
         </div>
       </footer>

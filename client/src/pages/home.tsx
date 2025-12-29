@@ -14,7 +14,7 @@ export default function Home() {
                 <Cpu className="w-5 h-5 text-primary-foreground" />
               </div>
               <div>
-                <h1 className="text-lg font-semibold tracking-tight">PLC Unblocker</h1>
+                <h1 className="text-lg font-semibold tracking-tight">plcflow</h1>
                 <p className="text-xs text-muted-foreground hidden sm:block">
                   AI-Powered PLC Development Platform
                 </p>
@@ -300,7 +300,7 @@ export default function Home() {
               </span>
             </button>
             <p className="text-xs text-muted-foreground text-center">
-              PLC Unblocker - AI-Powered PLC Development Platform
+              plcflow - AI-Powered PLC Development Platform
             </p>
           </div>
         </div>
