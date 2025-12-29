@@ -1,0 +1,58 @@
+.chip-main-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100%;
+  width: 100%;
+}
+
+.chip-loader {
+  width: 100%;
+}
+
+.trace-bg {
+  stroke: #252525;
+  stroke-width: 1.8;
+  fill: none;
+}
+
+.trace-flow {
+  stroke-width: 1.8;
+  fill: none;
+  stroke-dasharray: 40 400;
+  stroke-dashoffset: 438;
+  filter: drop-shadow(0 0 6px currentColor);
+  animation: chip-flow 3s cubic-bezier(0.5, 0, 0.9, 1) infinite;
+}
+
+.blue2 {
+  stroke: #399fff;
+  color: #399fff;
+}
+
+.blue {
+  stroke: #399fff;
+  color: #399fff;
+}
+
+@keyframes chip-flow {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.chip-body {
+  rx: 20;
+  ry: 20;
+}
+
+.chip-text {
+  font-weight: bold;
+  letter-spacing: 1px;
+}
+
+.chip-pin {
+  stroke: #444;
+  stroke-width: 0.5;
+  filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.6));
+}
