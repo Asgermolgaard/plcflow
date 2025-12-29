@@ -3,6 +3,7 @@ import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Cpu, ArrowRight, Clock, Zap, FileCode, ChevronRight, ChevronDown, Users } from "lucide-react";
 import { PLCLoader } from "@/components/plc-loader";
+import { FadeIn } from "@/components/fade-in";
 
 const advantages = [
   {
@@ -82,7 +83,7 @@ export default function Home() {
 
       <section className="min-h-screen flex items-center border-b bg-gradient-radial hero-glow" data-testid="section-hero">
         <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-8">
-          <div className="text-center relative z-10 max-w-xl ml-0 lg:-ml-44" style={{ transform: 'scale(1.35)', transformOrigin: 'left center' }}>
+          <FadeIn direction="left" className="text-center relative z-10 max-w-xl ml-0 lg:-ml-44" style={{ transform: 'scale(1.35)', transformOrigin: 'left center' }}>
             <h2 className="text-4xl lg:text-5xl font-semibold tracking-tight mb-6">
               AI-Powered PLC Development Platform
             </h2>
@@ -97,7 +98,7 @@ export default function Home() {
                 </Link>
               </Button>
             </div>
-          </div>
+          </FadeIn>
           <div className="hidden lg:flex items-center justify-center absolute right-[1%]">
             <PLCLoader />
           </div>
@@ -106,15 +107,15 @@ export default function Home() {
 
       <section className="min-h-screen flex items-center justify-center border-b bg-glow-accent" data-testid="section-why-evolve">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
-          <div className="flex flex-col items-center justify-center gap-3 mb-10">
+          <FadeIn className="flex flex-col items-center justify-center gap-3 mb-10">
             <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-muted">
               <Clock className="w-5 h-5 text-muted-foreground" />
             </div>
             <h3 className="text-xl font-semibold text-center">How AI Is Changing PLC Programming</h3>
-          </div>
+          </FadeIn>
           
           <div className="grid lg:grid-cols-2 gap-8 lg:gap-12">
-            <div>
+            <FadeIn direction="left">
               <h4 className="text-lg font-semibold mb-6 text-destructive">The Problems</h4>
               <div className="space-y-6">
                 <div className="space-y-1.5">
@@ -148,9 +149,9 @@ export default function Home() {
                   </p>
                 </div>
               </div>
-            </div>
+            </FadeIn>
             
-            <div>
+            <FadeIn direction="right" delay={0.1}>
               <h4 className="text-lg font-semibold mb-6 text-primary">The Solutions</h4>
               <div className="space-y-6">
                 <div className="space-y-1.5">
@@ -184,10 +185,10 @@ export default function Home() {
                   </p>
                 </div>
               </div>
-            </div>
+            </FadeIn>
           </div>
           
-          <div className="mt-12 text-center">
+          <FadeIn delay={0.2} className="mt-12 text-center">
             <h4 className="text-sm font-medium text-muted-foreground mb-2">What this means in practice</h4>
             <p className="text-base text-muted-foreground max-w-2xl mx-auto">
               PLC development shifts from manual, vendor-bound work to fast, predictable, AI-assisted engineering — with fewer errors, preserved behavior, and dramatically lower effort.
@@ -200,21 +201,21 @@ export default function Home() {
               Try one of our features
               <ArrowRight className="w-3 h-3" />
             </a>
-          </div>
+          </FadeIn>
         </div>
       </section>
 
       <section className="h-[75vh] flex flex-col justify-center border-b" data-testid="section-developers">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col items-center justify-center gap-3 mb-10">
+          <FadeIn className="flex flex-col items-center justify-center gap-3 mb-10">
             <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-muted">
               <Users className="w-5 h-5 text-muted-foreground" />
             </div>
             <h3 className="text-2xl font-semibold">Built for Every PLC Developer</h3>
-          </div>
+          </FadeIn>
           
           <div className="flex flex-col md:flex-row items-start justify-center gap-8">
-            <div className="flex flex-col gap-2.5 -mt-4">
+            <FadeIn direction="left" delay={0.1} className="flex flex-col gap-2.5 -mt-4">
               <span className="text-xs text-muted-foreground mb-1 ml-1">Choose your role</span>
               {(["engineer", "industry", "hobbyists"] as const).map((type) => (
                 <label
@@ -251,11 +252,11 @@ export default function Home() {
                   </span>
                 </label>
               ))}
-            </div>
+            </FadeIn>
             
             <div className="hidden md:block w-px h-40 bg-gradient-to-b from-transparent via-muted-foreground/30 to-transparent self-center" />
             
-            <div className="flex-1 max-w-xl h-[200px] flex flex-col">
+            <FadeIn direction="right" delay={0.15} className="flex-1 max-w-xl h-[200px] flex flex-col">
               <p className="text-lg font-medium text-foreground/90 mb-3">
                 {developerContent[selectedDeveloper].lead}
               </p>
@@ -270,57 +271,60 @@ export default function Home() {
                 Try one of our features
                 <ArrowRight className="w-3 h-3" />
               </a>
-            </div>
+            </FadeIn>
           </div>
         </div>
       </section>
 
       <section className="min-h-[75vh] flex items-center justify-center border-b" data-testid="section-differentiators">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col items-center justify-center gap-3 mb-14">
+          <FadeIn className="flex flex-col items-center justify-center gap-3 mb-14">
             <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-muted">
               <Zap className="w-5 h-5 text-muted-foreground" />
             </div>
             <h3 className="text-xl font-semibold text-center">Your Unfair Advantage</h3>
-          </div>
+          </FadeIn>
           <div className="grid gap-6 md:gap-8 md:grid-cols-2">
-            {advantages.map((advantage) => {
+            {advantages.map((advantage, index) => {
               const isExpanded = expandedAdvantages.includes(advantage.id);
+              const direction = index % 2 === 0 ? "left" : "right";
               return (
-                <div key={advantage.id} className="p-5 rounded-lg border border-border/50 bg-muted/30 space-y-3">
-                  <p className="text-2xl font-bold">{advantage.headline}</p>
-                  <button
-                    onClick={() => toggleAdvantage(advantage.id)}
-                    className="flex items-center gap-1.5 text-base text-primary hover:underline"
-                    data-testid={`button-advantage-toggle-${advantage.id}`}
-                  >
-                    {isExpanded ? "See less" : "See more"}
-                    <ChevronDown
-                      className={`w-4 h-4 transition-transform ${isExpanded ? "rotate-180" : ""}`}
-                    />
-                  </button>
-                  {isExpanded && (
-                    <p className="text-base text-muted-foreground">{advantage.text}</p>
-                  )}
-                </div>
+                <FadeIn key={advantage.id} direction={direction} delay={0.1 + index * 0.05}>
+                  <div className="p-5 rounded-lg border border-border/50 bg-muted/30 space-y-3">
+                    <p className="text-2xl font-bold">{advantage.headline}</p>
+                    <button
+                      onClick={() => toggleAdvantage(advantage.id)}
+                      className="flex items-center gap-1.5 text-base text-primary hover:underline"
+                      data-testid={`button-advantage-toggle-${advantage.id}`}
+                    >
+                      {isExpanded ? "See less" : "See more"}
+                      <ChevronDown
+                        className={`w-4 h-4 transition-transform ${isExpanded ? "rotate-180" : ""}`}
+                      />
+                    </button>
+                    {isExpanded && (
+                      <p className="text-base text-muted-foreground">{advantage.text}</p>
+                    )}
+                  </div>
+                </FadeIn>
               );
             })}
           </div>
-          <div className="flex justify-center mt-10">
+          <FadeIn delay={0.3} className="flex justify-center mt-10">
             <Button variant="outline" asChild data-testid="button-advantage-cta">
               <Link href="/converter">
                 Try the converter
                 <ArrowRight className="w-4 h-4 ml-2" />
               </Link>
             </Button>
-          </div>
+          </FadeIn>
         </div>
       </section>
 
       <section className="min-h-screen flex items-center justify-center border-b" data-testid="section-roadmap">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
           <div className="grid gap-12 lg:grid-cols-2 lg:gap-16">
-            <div>
+            <FadeIn direction="left">
               <div className="flex items-center gap-3 mb-8">
                 <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-muted">
                   <FileCode className="w-5 h-5 text-muted-foreground" />
@@ -367,8 +371,8 @@ export default function Home() {
                   </div>
                 </div>
               </div>
-            </div>
-            <div className="flex flex-col justify-center">
+            </FadeIn>
+            <FadeIn direction="right" delay={0.1} className="flex flex-col justify-center">
               <div className="mb-6">
                 <h4 className="text-lg font-semibold mb-3">We Want Your Input</h4>
                 <p className="text-sm text-muted-foreground">
@@ -426,7 +430,7 @@ export default function Home() {
                   </form>
                 </div>
               </div>
-            </div>
+            </FadeIn>
           </div>
         </div>
       </section>
