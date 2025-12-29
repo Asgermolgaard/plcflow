@@ -149,19 +149,19 @@ export default function Home() {
           </div>
           <div className="space-y-6 text-muted-foreground">
             <p>
-              Your unfair advantage comes from using AI to eliminate the slowest and most error-prone parts of PLC development.
+              Speed changes everything. When development cycles shrink from weeks to days, projects that were once too expensive become viable. Teams deliver more with the same headcount.
             </p>
             <p>
-              By automating code generation, translation, and modernization, this platform removes large amounts of manual engineering work.
+              Risk drops when manual rework disappears. Fewer touch points mean fewer regressions. Systems go live with confidence instead of crossed fingers.
             </p>
             <p>
-              Tasks that previously required hours or days can be completed in minutes, allowing engineers to work up to 200% faster without sacrificing correctness, safety, or compliance.
+              Your best engineers stop spending time on tedious conversions and start spending it on architecture, safety logic, and the problems only humans can solve.
             </p>
             <p>
-              Instead of rewriting logic, chasing regressions, or managing vendor-specific formats, engineers can focus on system design, validation, and innovation.
+              Deadlines become realistic. Budgets hold. Scope creep loses its teeth because the work that used to blow timelines is no longer the bottleneck.
             </p>
             <p>
-              The result is higher-quality PLC code, faster delivery, and significantly less risk when building or modernizing industrial systems.
+              This is how you outpace competitors, win more contracts, and build a reputation for delivering industrial systems on time and under budget.
             </p>
           </div>
         </div>
