@@ -180,7 +180,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="min-h-[75vh] flex items-center justify-center border-b" data-testid="section-developers">
+      <section className="h-[75vh] flex flex-col justify-center border-b" data-testid="section-developers">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col items-center justify-center gap-3 mb-10">
             <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-muted">
@@ -189,7 +189,7 @@ export default function Home() {
             <h3 className="text-xl font-semibold">Built for Every PLC Developer</h3>
           </div>
           
-          <div className="flex flex-col md:flex-row items-center justify-center gap-12">
+          <div className="flex flex-col md:flex-row items-start justify-center gap-12">
             <div className="flex flex-col gap-2.5">
               {(["engineer", "industry", "hobbyists"] as const).map((type) => (
                 <label
@@ -231,7 +231,7 @@ export default function Home() {
               ))}
             </div>
             
-            <div className="flex-1 max-w-xl min-h-[200px]">
+            <div className="flex-1 max-w-xl h-[180px]">
               <p className="text-lg text-muted-foreground whitespace-pre-line">
                 {developerContent[selectedDeveloper]}
               </p>
