@@ -1,0 +1,40 @@
+In the section titled “Built for Every PLC Developer”:
+
+Replace the existing text content with a segmented selector using the following
+styled radio-button component as the base interaction and visual style.
+
+Use this component as reference and adapt it to the existing design system
+(dark theme, fonts, spacing), but keep the interaction and layout behavior.
+
+[PASTE THE RADIO COMPONENT CODE HERE EXACTLY AS PROVIDED]
+
+Rename the three options to:
+- Engineer
+- Industry
+- Hobbyists
+
+Behavior requirements:
+- Only ONE option can be active at a time
+- Selecting an option updates the text content shown below the selector
+- Default selection should be “Industry”
+
+Text content to show per selection (use EXACT text, no rewriting):
+
+When “Engineer” is selected, show:
+“Built for engineers learning PLC development or broadening their experience across vendors and platforms.
+Explore real industrial PLC logic, understand how control behavior translates between systems, and gain confidence working with modern automation workflows—while spending less time on syntax, tooling friction, and repetitive refactoring.”
+
+When “Industry” is selected, show:
+“For PLC engineering companies and organizations with many PLC systems, this translates into higher profit margins and better use of engineering talent. By minimizing manual PLC work, projects are completed faster, more work can be delivered with the same team, and fewer engineers are needed per project. Reduced rework and fewer errors reaching production lead to more predictable timelines, lower engineering and support costs, higher utilization, and increased overall profitability.”
+
+When “Hobbyists” is selected, show:
+“Work on PLC projects using real industrial logic, without needing complex or expensive professional tools. The platform helps you understand and fix problems on your own, instead of having to spend time and money hiring an engineer for help. This makes it easier to learn, move forward faster, and build more advanced projects without needing expert support for every issue.”
+
+Constraints:
+- Do NOT change the section title
+- Do NOT add animations
+- Do NOT rewrite any text
+- Keep the section height consistent with nearby sections (~75vh)
+- Keep the layout clean, calm, and professional
+
+This change replaces content only, not the overall page structure.
