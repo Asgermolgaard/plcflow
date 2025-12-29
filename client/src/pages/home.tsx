@@ -1,9 +1,41 @@
+import { useState } from "react";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
-import { Cpu, ArrowRight, Clock, Zap, FileCode, ChevronRight } from "lucide-react";
+import { Cpu, ArrowRight, Clock, Zap, FileCode, ChevronRight, ChevronDown } from "lucide-react";
 import { PLCLoader } from "@/components/plc-loader";
 
+const advantages = [
+  {
+    id: 1,
+    headline: "Dramatically faster delivery",
+    text: "AI removes the slowest parts of PLC development, turning weeks of manual work into days or even minutes.",
+  },
+  {
+    id: 2,
+    headline: "Lower risk, fewer regressions",
+    text: "By reducing manual rewrites and repetitive edits, systems go live with far fewer errors and unexpected behavior.",
+  },
+  {
+    id: 3,
+    headline: "Engineers focus on real engineering",
+    text: "Your best engineers spend less time translating and refactoring code, and more time on system design, safety, and validation.",
+  },
+  {
+    id: 4,
+    headline: "Predictable timelines and costs",
+    text: "Projects stop slipping because legacy conversions and vendor migrations are no longer the bottleneck.",
+  },
+];
+
 export default function Home() {
+  const [expandedAdvantages, setExpandedAdvantages] = useState<number[]>([]);
+
+  const toggleAdvantage = (id: number) => {
+    setExpandedAdvantages((prev) =>
+      prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id]
+    );
+  };
+
   return (
     <div className="min-h-screen bg-background flex flex-col bg-grid-pattern">
       <header className="sticky top-0 z-50 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -147,31 +179,28 @@ export default function Home() {
             </div>
             <h3 className="text-xl font-semibold text-center">Your Unfair Advantage</h3>
           </div>
-          <div className="grid gap-8 md:grid-cols-2">
-            <div className="space-y-2">
-              <p className="font-semibold">Speed changes everything.</p>
-              <p className="text-sm text-muted-foreground">
-                When development cycles shrink from weeks to days, projects that were once too expensive become viable. Teams deliver more with the same headcount.
-              </p>
-            </div>
-            <div className="space-y-2">
-              <p className="font-semibold">Risk drops when manual rework disappears.</p>
-              <p className="text-sm text-muted-foreground">
-                Fewer touch points mean fewer regressions. Systems go live with confidence instead of crossed fingers.
-              </p>
-            </div>
-            <div className="space-y-2">
-              <p className="font-semibold">Your best engineers stop spending time on tedious conversions.</p>
-              <p className="text-sm text-muted-foreground">
-                They start spending it on architecture, safety logic, and the problems only humans can solve.
-              </p>
-            </div>
-            <div className="space-y-2">
-              <p className="font-semibold">Deadlines become realistic. Budgets hold.</p>
-              <p className="text-sm text-muted-foreground">
-                Scope creep loses its teeth because the work that used to blow timelines is no longer the bottleneck. This is how you outpace competitors, win more contracts, and build a reputation for delivering industrial systems on time and under budget.
-              </p>
-            </div>
+          <div className="grid gap-6 md:grid-cols-2">
+            {advantages.map((advantage) => {
+              const isExpanded = expandedAdvantages.includes(advantage.id);
+              return (
+                <div key={advantage.id} className="space-y-2">
+                  <p className="font-semibold">{advantage.headline}</p>
+                  <button
+                    onClick={() => toggleAdvantage(advantage.id)}
+                    className="flex items-center gap-1 text-sm text-primary hover:underline"
+                    data-testid={`button-advantage-toggle-${advantage.id}`}
+                  >
+                    {isExpanded ? "See less" : "See more"}
+                    <ChevronDown
+                      className={`w-3.5 h-3.5 transition-transform ${isExpanded ? "rotate-180" : ""}`}
+                    />
+                  </button>
+                  {isExpanded && (
+                    <p className="text-sm text-muted-foreground">{advantage.text}</p>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </div>
       </section>
