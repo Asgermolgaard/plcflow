@@ -27,8 +27,17 @@ const advantages = [
   },
 ];
 
+const developerContent = {
+  engineer: "Built for engineers learning PLC development or broadening their experience across vendors and platforms.\nExplore real industrial PLC logic, understand how control behavior translates between systems, and gain confidence working with modern automation workflows—while spending less time on syntax, tooling friction, and repetitive refactoring.",
+  industry: "For PLC engineering companies and organizations with many PLC systems, this translates into higher profit margins and better use of engineering talent. By minimizing manual PLC work, projects are completed faster, more work can be delivered with the same team, and fewer engineers are needed per project. Reduced rework and fewer errors reaching production lead to more predictable timelines, lower engineering and support costs, higher utilization, and increased overall profitability.",
+  hobbyists: "Work on PLC projects using real industrial logic, without needing complex or expensive professional tools. The platform helps you understand and fix problems on your own, instead of having to spend time and money hiring an engineer for help. This makes it easier to learn, move forward faster, and build more advanced projects without needing expert support for every issue.",
+} as const;
+
+type DeveloperType = keyof typeof developerContent;
+
 export default function Home() {
   const [expandedAdvantages, setExpandedAdvantages] = useState<number[]>([]);
+  const [selectedDeveloper, setSelectedDeveloper] = useState<DeveloperType>("industry");
 
   const toggleAdvantage = (id: number) => {
     setExpandedAdvantages((prev) =>
@@ -179,8 +188,61 @@ export default function Home() {
             </div>
             <h3 className="text-xl font-semibold">Built for Every PLC Developer</h3>
           </div>
-          <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-            Whether you're modernizing legacy systems, migrating across vendors, or building from scratch, plcflow adapts to your workflow and accelerates your delivery.
+          
+          <div className="flex justify-center mb-8">
+            <div className="inline-flex bg-black p-1 rounded-lg gap-0.5">
+              {(["engineer", "industry", "hobbyists"] as const).map((type, index) => (
+                <label
+                  key={type}
+                  className={`
+                    relative flex items-center justify-center px-6 py-3 cursor-pointer
+                    ${index === 0 ? "rounded-l-md" : ""} 
+                    ${index === 2 ? "rounded-r-md" : ""}
+                    ${selectedDeveloper === type 
+                      ? "bg-zinc-900" 
+                      : "bg-gradient-to-b from-zinc-700 to-zinc-800 border-t border-zinc-600 shadow-[0_17px_5px_1px_rgba(0,0,0,0.2)]"
+                    }
+                  `}
+                  data-testid={`radio-developer-${type}`}
+                >
+                  <input
+                    type="radio"
+                    name="developer-type"
+                    value={type}
+                    checked={selectedDeveloper === type}
+                    onChange={() => setSelectedDeveloper(type)}
+                    className="sr-only"
+                  />
+                  <span
+                    className={`
+                      text-sm font-bold uppercase tracking-wide
+                      ${selectedDeveloper === type 
+                        ? "text-sky-200 drop-shadow-[0_0_12px_rgba(202,226,253,0.8)]" 
+                        : "text-zinc-900"
+                      }
+                    `}
+                    style={{
+                      textShadow: selectedDeveloper !== type 
+                        ? "-1px -1px 1px rgba(224,224,224,0.1), 0px 2px 3px rgba(0,0,0,0.3)" 
+                        : undefined
+                    }}
+                  >
+                    {type === "engineer" ? "Engineer" : type === "industry" ? "Industry" : "Hobbyists"}
+                  </span>
+                  {selectedDeveloper === type && (
+                    <div className="absolute inset-0 rounded-md pointer-events-none" 
+                      style={{
+                        background: "linear-gradient(to bottom, transparent 10%, rgba(202,226,253,0.39), transparent 90%)"
+                      }}
+                    />
+                  )}
+                </label>
+              ))}
+            </div>
+          </div>
+
+          <p className="text-lg text-muted-foreground max-w-2xl mx-auto whitespace-pre-line">
+            {developerContent[selectedDeveloper]}
           </p>
         </div>
       </section>
