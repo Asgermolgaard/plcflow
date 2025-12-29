@@ -3,22 +3,67 @@ import styled from 'styled-components';
 const EvaLoader = () => {
   return (
     <StyledWrapper>
-      <div className="loader">
-        <div className="modelViewPort">
-          <div className="eva">
-            <div className="head">
-              <div className="eyeChamber">
-                <div className="eye" />
-                <div className="eye" />
-              </div>
-            </div>
-            <div className="body">
-              <div className="hand" />
-              <div className="hand" />
-              <div className="scannerThing" />
-              <div className="scannerOrigin" />
-            </div>
-          </div>
+      <div className="main-container">
+        <div className="loader">
+          <svg viewBox="0 0 800 500" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="chipGradient" x1={0} y1={0} x2={0} y2={1}>
+                <stop offset="0%" stopColor="#2d2d2d" />
+                <stop offset="100%" stopColor="#0f0f0f" />
+              </linearGradient>
+              <linearGradient id="textGradient" x1={0} y1={0} x2={0} y2={1}>
+                <stop offset="0%" stopColor="#eeeeee" />
+                <stop offset="100%" stopColor="#888888" />
+              </linearGradient>
+              <linearGradient id="pinGradient" x1={1} y1={0} x2={0} y2={0}>
+                <stop offset="0%" stopColor="#bbbbbb" />
+                <stop offset="50%" stopColor="#888888" />
+                <stop offset="100%" stopColor="#555555" />
+              </linearGradient>
+            </defs>
+            <g id="traces">
+              <path d="M100 100 H200 V210 H326" className="trace-bg" />
+              <path d="M100 100 H200 V210 H326" className="trace-flow blue2" />
+              <path d="M80 180 H180 V230 H326" className="trace-bg" />
+              <path d="M80 180 H180 V230 H326" className="trace-flow blue" />
+              <path d="M60 260 H150 V250 H326" className="trace-bg" />
+              <path d="M60 260 H150 V250 H326" className="trace-flow blue2" />
+              <path d="M100 350 H200 V270 H326" className="trace-bg" />
+              <path d="M100 350 H200 V270 H326" className="trace-flow blue" />
+              <path d="M700 90 H560 V210 H474" className="trace-bg" />
+              <path d="M700 90 H560 V210 H474" className="trace-flow blue" />
+              <path d="M740 160 H580 V230 H474" className="trace-bg" />
+              <path d="M740 160 H580 V230 H474" className="trace-flow blue2" />
+              <path d="M720 250 H590 V250 H474" className="trace-bg" />
+              <path d="M720 250 H590 V250 H474" className="trace-flow blue" />
+              <path d="M680 340 H570 V270 H474" className="trace-bg" />
+              <path d="M680 340 H570 V270 H474" className="trace-flow blue2" />
+            </g>
+            <rect x={330} y={190} width={140} height={100} rx={20} ry={20} fill="url(#chipGradient)" stroke="#222" strokeWidth={3} filter="drop-shadow(0 0 6px rgba(0,0,0,0.8))" />
+            <g>
+              <rect x={322} y={205} width={8} height={10} fill="url(#pinGradient)" rx={2} />
+              <rect x={322} y={225} width={8} height={10} fill="url(#pinGradient)" rx={2} />
+              <rect x={322} y={245} width={8} height={10} fill="url(#pinGradient)" rx={2} />
+              <rect x={322} y={265} width={8} height={10} fill="url(#pinGradient)" rx={2} />
+            </g>
+            <g>
+              <rect x={470} y={205} width={8} height={10} fill="url(#pinGradient)" rx={2} />
+              <rect x={470} y={225} width={8} height={10} fill="url(#pinGradient)" rx={2} />
+              <rect x={470} y={245} width={8} height={10} fill="url(#pinGradient)" rx={2} />
+              <rect x={470} y={265} width={8} height={10} fill="url(#pinGradient)" rx={2} />
+            </g>
+            <text x={400} y={240} fontFamily="Arial, sans-serif" fontSize={22} fill="url(#textGradient)" textAnchor="middle" alignmentBaseline="middle">
+              Loading
+            </text>
+            <circle cx={100} cy={100} r={5} fill="black" />
+            <circle cx={80} cy={180} r={5} fill="black" />
+            <circle cx={60} cy={260} r={5} fill="black" />
+            <circle cx={100} cy={350} r={5} fill="black" />
+            <circle cx={700} cy={90} r={5} fill="black" />
+            <circle cx={740} cy={160} r={5} fill="black" />
+            <circle cx={720} cy={250} r={5} fill="black" />
+            <circle cx={680} cy={340} r={5} fill="black" />
+          </svg>
         </div>
       </div>
     </StyledWrapper>
@@ -26,173 +71,62 @@ const EvaLoader = () => {
 }
 
 const StyledWrapper = styled.div`
-  .modelViewPort {
-    perspective: 1000px;
-    width: 20rem;
-    aspect-ratio: 1;
-    border-radius: 50%;
+  .main-container {
     display: flex;
     justify-content: center;
     align-items: center;
-    background: #000;
-    overflow: hidden;
+    height: 100%;
+    width: 100%;
   }
-  .eva {
-    --EVA-ROTATION-DURATION: 4s;
-    transform-style: preserve-3d;
-    animation: rotateRight var(--EVA-ROTATION-DURATION) linear infinite alternate;
+
+  .loader {
+    width: 100%;
   }
-  .head {
-    position: relative;
-    width: 6rem;
-    height: 4rem;
-    border-radius: 48% 53% 45% 55% / 79% 79% 20% 22%;
-    background: linear-gradient(to right, white 45%, gray);
+
+  .trace-bg {
+    stroke: #252525;
+    stroke-width: 1.8;
+    fill: none;
   }
-  .eyeChamber {
-    width: 4.5rem;
-    height: 2.75rem;
-    position: relative;
-    left: 50%;
-    top: 55%;
-    border-radius: 45% 53% 45% 48% / 62% 59% 35% 34%;
-    background-color: #0c203c;
-    box-shadow: 0px 0px 2px 2px white, inset 0px 0px 0px 2px black;
-    transform: translate(-50%, -50%);
-    animation: moveRight var(--EVA-ROTATION-DURATION) linear infinite alternate;
+
+  .trace-flow {
+    stroke-width: 1.8;
+    fill: none;
+    stroke-dasharray: 40 400;
+    stroke-dashoffset: 438;
+    filter: drop-shadow(0 0 6px currentColor);
+    animation: flow 3s cubic-bezier(0.5, 0, 0.9, 1) infinite;
   }
-  .eye {
-    width: 1.2rem;
-    height: 1.5rem;
-    position: absolute;
-    border-radius: 50%;
+
+  .blue2 {
+    stroke: #399fff;
+    color: #399fff;
   }
-  .eye:first-child {
-    left: 12px;
-    top: 50%;
-    background: repeating-linear-gradient(
-      65deg,
-      #9bdaeb 0px,
-      #9bdaeb 1px,
-      white 2px
-    );
-    box-shadow: inset 0px 0px 5px #04b8d5, 0px 0px 15px 1px #0bdaeb;
-    transform: translate(0, -50%) rotate(-65deg);
+  .blue {
+    stroke: #399fff;
+    color: #399fff;
   }
-  .eye:nth-child(2) {
-    right: 12px;
-    top: 50%;
-    background: repeating-linear-gradient(
-      -65deg,
-      #9bdaeb 0px,
-      #9bdaeb 1px,
-      white 2px
-    );
-    box-shadow: inset 0px 0px 5px #04b8d5, 0px 0px 15px 1px #0bdaeb;
-    transform: translate(0, -50%) rotate(65deg);
-  }
-  .body {
-    width: 6rem;
-    height: 8rem;
-    position: relative;
-    margin-block-start: 0.25rem;
-    border-radius: 47% 53% 45% 55% / 12% 9% 90% 88%;
-    background: linear-gradient(to right, white 35%, gray);
-  }
-  .hand {
-    position: absolute;
-    left: -1.5rem;
-    top: 0.75rem;
-    width: 2rem;
-    height: 5.5rem;
-    border-radius: 40%;
-    background: linear-gradient(to left, white 15%, gray);
-    box-shadow: 5px 0px 5px rgba(0, 0, 0, 0.25);
-    transform: rotateY(55deg) rotateZ(10deg);
-  }
-  .hand:first-child {
-    animation: compensateRotation var(--EVA-ROTATION-DURATION) linear infinite
-      alternate;
-  }
-  .hand:nth-child(2) {
-    left: 92%;
-    background: linear-gradient(to right, white 15%, gray);
-    transform: rotateY(55deg) rotateZ(-10deg);
-    animation: compensateRotationRight var(--EVA-ROTATION-DURATION) linear
-      infinite alternate;
-  }
-  .scannerThing {
-    width: 0;
-    height: 0;
-    position: absolute;
-    left: 60%;
-    top: 10%;
-    border-top: 180px solid #9bdaeb;
-    border-left: 250px solid transparent;
-    border-right: 250px solid transparent;
-    transform-origin: top left;
-    mask: linear-gradient(to right, white, transparent 35%);
-    animation: glow 2s cubic-bezier(0.86, 0, 0.07, 1) infinite;
-  }
-  .scannerOrigin {
-    position: absolute;
-    width: 8px;
-    aspect-ratio: 1;
-    border-radius: 50%;
-    left: 60%;
-    top: 10%;
-    background: #9bdaeb;
-    box-shadow: inset 0px 0px 5px rgba(0, 0, 0, 0.5);
-    animation: moveRight var(--EVA-ROTATION-DURATION) linear infinite;
-  }
-  @keyframes rotateRight {
-    from {
-      transform: rotateY(0deg);
-    }
+
+  @keyframes flow {
     to {
-      transform: rotateY(25deg);
+      stroke-dashoffset: 0;
     }
   }
-  @keyframes moveRight {
-    from {
-      transform: translate(-50%, -50%);
-    }
-    to {
-      transform: translate(-40%, -50%);
-    }
+
+  .chip-body {
+    rx: 20;
+    ry: 20;
   }
-  @keyframes compensateRotation {
-    from {
-      transform: rotateY(55deg) rotateZ(10deg);
-    }
-    to {
-      transform: rotatey(30deg) rotateZ(10deg);
-    }
+
+  .chip-text {
+    font-weight: bold;
+    letter-spacing: 1px;
   }
-  @keyframes compensateRotationRight {
-    from {
-      transform: rotateY(55deg) rotateZ(-10deg);
-    }
-    to {
-      transform: rotateY(70deg) rotateZ(-10deg);
-    }
-  }
-  @keyframes glow {
-    from {
-      opacity: 0;
-    }
-    20% {
-      opacity: 1;
-    }
-    45% {
-      transform: rotate(-25deg);
-    }
-    75% {
-      transform: rotate(5deg);
-    }
-    100% {
-      opacity: 0;
-    }
+
+  .chip-pin {
+    stroke: #444;
+    stroke-width: 0.5;
+    filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.6));
   }
 `;
 
