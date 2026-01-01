@@ -60,3 +60,17 @@ export const sclRenameRequestSchema = z.object({
 });
 
 export type SclRenameRequest = z.infer<typeof sclRenameRequestSchema>;
+
+// Chat message schema for PLCflow Assistant
+export const chatMessageSchema = z.object({
+  role: z.enum(["user", "assistant"]),
+  content: z.string(),
+});
+
+export type ChatMessage = z.infer<typeof chatMessageSchema>;
+
+export const chatRequestSchema = z.object({
+  messages: z.array(chatMessageSchema),
+});
+
+export type ChatRequest = z.infer<typeof chatRequestSchema>;
