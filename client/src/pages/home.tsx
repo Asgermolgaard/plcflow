@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
-import { Cpu, ArrowRight, Clock, Zap, FileCode, ChevronRight, ChevronDown, Users } from "lucide-react";
+import { Cpu, ArrowRight, Clock, Zap, FileCode, ChevronRight, ChevronDown, Users, Sparkles } from "lucide-react";
 import { PLCLoader } from "@/components/plc-loader";
 import { FadeIn } from "@/components/fade-in";
 
@@ -71,12 +71,20 @@ export default function Home() {
                 </p>
               </div>
             </div>
-            <Button variant="outline" size="sm" asChild data-testid="button-nav-converter">
-              <Link href="/converter">
-                Converter
-                <ArrowRight className="w-3.5 h-3.5 ml-1.5" />
-              </Link>
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button variant="outline" size="sm" asChild data-testid="button-nav-generator">
+                <Link href="/scl-generator">
+                  <Sparkles className="w-3.5 h-3.5 mr-1.5" />
+                  Generator
+                </Link>
+              </Button>
+              <Button variant="outline" size="sm" asChild data-testid="button-nav-converter">
+                <Link href="/converter">
+                  Converter
+                  <ArrowRight className="w-3.5 h-3.5 ml-1.5" />
+                </Link>
+              </Button>
+            </div>
           </div>
         </div>
       </header>
