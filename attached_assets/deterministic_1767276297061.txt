@@ -1,0 +1,184 @@
+// renameSclIdentifiers.ts
+type RenameResult = {
+  ok: boolean;
+  scl: string;
+  errors: string[];
+  warnings: string[];
+};
+
+const RESERVED = new Set([
+  // common SCL / IEC keywords (not exhaustive)
+  "IF","THEN","ELSE","ELSIF","END_IF",
+  "CASE","OF","END_CASE",
+  "FOR","TO","BY","DO","END_FOR",
+  "WHILE","END_WHILE",
+  "REPEAT","UNTIL","END_REPEAT",
+  "VAR","VAR_INPUT","VAR_OUTPUT","VAR_IN_OUT","VAR_TEMP","VAR_STAT","END_VAR",
+  "FUNCTION","END_FUNCTION","FUNCTION_BLOCK","END_FUNCTION_BLOCK",
+  "BEGIN","END",
+  "TRUE","FALSE","AND","OR","NOT","MOD","DIV",
+]);
+
+function isValidSiemensIdent(name: string): boolean {
+  // Conservative: start letter, then letters/digits/underscore
+  return /^[A-Za-z][A-Za-z0-9_]*$/.test(name) && !RESERVED.has(name.toUpperCase());
+}
+
+/**
+ * Rename identifiers in S7-1500 SCL safely:
+ * - Renames whole identifiers only (no substrings)
+ * - Avoids comments: // ... and (* ... *)
+ * - Avoids string literals: '...'
+ * - Supports Siemens quoted identifiers: "Name" (will rename if content matches a key exactly)
+ */
+export function renameSclIdentifiers(
+  sourceScl: string,
+  map: Record<string, string>
+): RenameResult {
+  const errors: string[] = [];
+  const warnings: string[] = [];
+
+  // Allow partial maps (user may rename only some tags)
+  const entries = Object.entries(map).filter(([k, v]) => k && v && k !== v);
+
+  // Validate new names + collisions
+  const seenNew = new Map<string, string>();
+  for (const [oldName, newName] of entries) {
+    if (!isValidSiemensIdent(oldName)) {
+      // oldName came from your generator; if it fails here, generator is wrong
+      warnings.push(`Old name "${oldName}" is not a standard Siemens identifier (still attempting rename).`);
+    }
+    if (!isValidSiemensIdent(newName)) {
+      errors.push(`Invalid new tag name "${newName}" (must be A-Za-z then A-Za-z0-9_ and not a reserved keyword).`);
+      continue;
+    }
+    const key = newName.toUpperCase();
+    if (seenNew.has(key)) {
+      errors.push(`Collision: "${newName}" is used for both "${seenNew.get(key)}" and "${oldName}".`);
+    } else {
+      seenNew.set(key, oldName);
+    }
+  }
+
+  if (errors.length) return { ok: false, scl: "", errors, warnings };
+
+  const lookup = new Map(entries.map(([o, n]) => [o, n]));
+
+  let i = 0;
+  const s = sourceScl;
+  let out = "";
+
+  enum State { Normal, LineComment, BlockComment, SingleQuoteString, DoubleQuoteIdent }
+  let state = State.Normal;
+
+  while (i < s.length) {
+    const ch = s[i];
+    const next = i + 1 < s.length ? s[i + 1] : "";
+
+    // State transitions
+    if (state === State.Normal) {
+      // line comment //
+      if (ch === "/" && next === "/") {
+        state = State.LineComment;
+        out += ch + next;
+        i += 2;
+        continue;
+      }
+      // block comment (*
+      if (ch === "(" && next === "*") {
+        state = State.BlockComment;
+        out += ch + next;
+        i += 2;
+        continue;
+      }
+      // single-quoted string '
+      if (ch === "'") {
+        state = State.SingleQuoteString;
+        out += ch;
+        i += 1;
+        continue;
+      }
+      // double-quoted identifier "
+      if (ch === '"') {
+        state = State.DoubleQuoteIdent;
+        out += ch;
+        i += 1;
+        continue;
+      }
+
+      // identifier token (IEC-ish): starts with letter or underscore
+      if (/[A-Za-z_]/.test(ch)) {
+        let j = i + 1;
+        while (j < s.length && /[A-Za-z0-9_]/.test(s[j])) j++;
+        const ident = s.slice(i, j);
+        const renamed = lookup.get(ident);
+        out += renamed ?? ident;
+        i = j;
+        continue;
+      }
+
+      // default copy
+      out += ch;
+      i += 1;
+      continue;
+    }
+
+    if (state === State.LineComment) {
+      out += ch;
+      i += 1;
+      if (ch === "\n") state = State.Normal;
+      continue;
+    }
+
+    if (state === State.BlockComment) {
+      out += ch;
+      i += 1;
+      if (ch === "*" && next === ")") {
+        out += next;
+        i += 1;
+        state = State.Normal;
+      }
+      continue;
+    }
+
+    if (state === State.SingleQuoteString) {
+      out += ch;
+      i += 1;
+
+      // Siemens/IEC escaping: '' inside strings
+      if (ch === "'" && i < s.length && s[i] === "'") {
+        out += s[i];
+        i += 1;
+        continue;
+      }
+      if (ch === "'") state = State.Normal;
+      continue;
+    }
+
+    if (state === State.DoubleQuoteIdent) {
+      // capture content until next "
+      const start = i;
+      while (i < s.length && s[i] !== '"') i++;
+      const content = s.slice(start, i);
+      // Rename only if the quoted content matches a key exactly
+      const renamed = lookup.get(content);
+      out += renamed ?? content;
+
+      if (i < s.length && s[i] === '"') {
+        out += '"';
+        i += 1;
+      }
+      state = State.Normal;
+      continue;
+    }
+  }
+
+  // Optional: warn if some old keys were never found
+  for (const [oldName] of entries) {
+    if (!sourceScl.includes(oldName) && !sourceScl.includes(`"${oldName}"`)) {
+      warnings.push(`Old tag "${oldName}" not found in SCL (no changes applied for it).`);
+    }
+  }
+
+  return { ok: true, scl: out, errors, warnings };
+}

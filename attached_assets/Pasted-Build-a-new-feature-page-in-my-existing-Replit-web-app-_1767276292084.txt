@@ -1,0 +1,88 @@
+Build a new feature page in my existing Replit web app: “SCL Generator (S7-1500)”.
+
+Goal
+Users type a natural-language description of desired PLC logic, click Generate, and the app returns Siemens S7-1500 SCL code they can copy into TIA Portal. After generation, show an optional “Tag Renaming” modal/panel listing the semantic tags the AI created. Users can rename tags; when they click Apply, the app updates the code by renaming identifiers ONLY (no logic changes).
+
+Important
+- I have addet the final Anthropic prompt file in this message file name SCL Generator (Description → S7-1500 SCL).txt
+- I have addet the final deterministic file in this message file name deterministic 
+- You MUST implement the wiring, UI flow, and safe data handling; don’t invent business logic beyond what’s described.
+- You can handle all design/styling yourself.
+
+Core UX
+1) Page layout
+- Textarea: “Describe what you want”
+- Button: “Generate SCL”
+- Output code editor/viewer for SCL (monospace, copy button)
+- Secondary panel/tab: “Assumptions” and “Questions” (if any)
+- After successful generation, automatically open an optional modal/panel titled “Tags (Optional)”.
+
+2) Generator API call (server-side)
+- Create a backend endpoint: POST /api/scl-generate
+- Request body: { description: string }
+- The endpoint calls the LLM (Anthropic/OpenAI SDK already used elsewhere in the app) using MY generator prompt.
+- The LLM MUST be instructed to return strict JSON only with this shape:
+  {
+    "pou": { "type": "FUNCTION_BLOCK"|"FUNCTION", "name": string, "s7_target": "S7-1500" },
+    "semantic_tags": [{ "key": string, "direction": "INPUT"|"OUTPUT"|"IN_OUT", "type": string, "meaning": string }],
+    "scl_code_template": string,
+    "assumptions": string[],
+    "questions": [{ "id": string, "question": string, "options": string[] }]
+  }
+- Backend must parse JSON strictly. If parsing fails, return a friendly error message to the UI.
+- Return response to frontend: the parsed object.
+
+3) Frontend state
+Store:
+- description
+- generatorResult (the parsed JSON)
+- currentSclCode (string) initially = generatorResult.scl_code_template
+- tagEdits: map semanticTag.key -> newName (default empty)
+- showTagModal boolean
+
+4) Tag Renaming UI (no AI)
+- Modal/panel lists each semantic_tags row:
+  - key (read-only)
+  - direction + type + meaning
+  - input field: “Rename to” (optional)
+- User can leave blank (meaning keep original)
+- Buttons:
+  - “Apply Renames” (updates code)
+  - “Close” (no changes)
+
+5) Deterministic rename application
+- When user clicks Apply:
+  - Build renameMap = { oldKey: newName } only for rows where newName is non-empty and different from oldKey.
+  - Call a backend endpoint POST /api/scl-rename OR do it client-side (prefer backend if code is already there). Your choice; keep it simple.
+  - If backend: request body { scl: currentSclCode, renameMap }
+  - Use my provided deterministic rename function to produce updated SCL (identifier-only replacement, no logic changes).
+  - Return updated code + any validation errors/warnings.
+- Frontend:
+  - If errors: show inline and do not update code
+  - If ok: set currentSclCode to updated result, close modal
+
+6) Safety / validation (light)
+- Do NOT use an LLM for renaming.
+- Validate rename inputs as Siemens-like identifiers: starts with letter, only letters/digits/underscore. Block invalid names and duplicates.
+- Do not allow two semantic tags to map to the same new tag name (collision) unless I change it later.
+- Replacement must be “whole identifier only” (no substring bugs). My function handles this.
+
+7) Copy/export
+- Add a “Copy SCL” button that copies currentSclCode.
+- Optional: “Download .txt” button.
+
+8) Error handling
+- If generator JSON parse fails: show “The AI returned an invalid response. Try again.” and log the raw response server-side for debugging.
+- If LLM call fails: show a friendly error.
+
+Deliverables
+- New page/route: /scl-generator
+- Backend endpoints:
+  - POST /api/scl-generate
+  - POST /api/scl-rename (or client-side rename if you prefer, but still add validation)
+- Clean component structure.
+- No need to implement auth/subscriptions.
+
+Notes
+- Do not add placeholder comments into the SCL code for missing tags; the tag mapping happens purely in the UI.
+- I will paste the actual generator prompt and the deterministic rename function into the appropriate files after you scaffold everything.
