@@ -193,7 +193,7 @@ export default function SclGenerator() {
               <div>
                 <h1 className="text-lg font-semibold tracking-tight">plcflow</h1>
                 <p className="text-xs text-muted-foreground hidden sm:block">
-                  SCL Generator (S7-1500)
+                  description → S7-1500 SCL
                 </p>
               </div>
             </Link>
