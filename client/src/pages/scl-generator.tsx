@@ -30,10 +30,10 @@ export default function SclGenerator() {
       return response.json();
     },
     onSuccess: (data) => {
-      setGeneratorResult(data.result);
-      setCurrentSclCode(data.result.scl_code_template);
       setTagEdits({});
       setRenameErrors([]);
+      setGeneratorResult(data.result);
+      setCurrentSclCode(data.result.scl_code_template);
       setShowTagModal(true);
       toast({
         title: "Generation Complete",
