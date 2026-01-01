@@ -16,3 +16,47 @@ export const insertUserSchema = createInsertSchema(users).pick({
 
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
+
+export const sclGenerateRequestSchema = z.object({
+  description: z.string().min(1, "Description is required"),
+});
+
+export type SclGenerateRequest = z.infer<typeof sclGenerateRequestSchema>;
+
+export const semanticTagSchema = z.object({
+  key: z.string(),
+  direction: z.enum(["INPUT", "OUTPUT", "IN_OUT"]),
+  type: z.string(),
+  meaning: z.string(),
+});
+
+export type SemanticTag = z.infer<typeof semanticTagSchema>;
+
+export const sclQuestionSchema = z.object({
+  id: z.string(),
+  question: z.string(),
+  options: z.array(z.string()),
+});
+
+export type SclQuestion = z.infer<typeof sclQuestionSchema>;
+
+export const sclGenerateResultSchema = z.object({
+  pou: z.object({
+    type: z.enum(["FUNCTION_BLOCK", "FUNCTION"]),
+    name: z.string(),
+    s7_target: z.string(),
+  }),
+  semantic_tags: z.array(semanticTagSchema),
+  scl_code_template: z.string(),
+  assumptions: z.array(z.string()),
+  questions: z.array(sclQuestionSchema),
+});
+
+export type SclGenerateResult = z.infer<typeof sclGenerateResultSchema>;
+
+export const sclRenameRequestSchema = z.object({
+  scl: z.string(),
+  renameMap: z.record(z.string(), z.string()),
+});
+
+export type SclRenameRequest = z.infer<typeof sclRenameRequestSchema>;
