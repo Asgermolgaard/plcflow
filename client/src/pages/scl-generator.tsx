@@ -224,28 +224,6 @@ export default function SclGenerator() {
                   className="flex-1 font-mono text-sm resize-none"
                   data-testid="input-description"
                 />
-                <div className="flex items-center justify-between gap-4 mt-4">
-                  <p className="text-xs text-muted-foreground">
-                    Press Ctrl+Enter to generate
-                  </p>
-                  <Button
-                    onClick={handleGenerate}
-                    disabled={generateMutation.isPending || !description.trim()}
-                    data-testid="button-generate"
-                  >
-                    {generateMutation.isPending ? (
-                      <>
-                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                        Generating...
-                      </>
-                    ) : (
-                      <>
-                        <Sparkles className="w-4 h-4 mr-2" />
-                        Generate SCL
-                      </>
-                    )}
-                  </Button>
-                </div>
               </Card>
 
               {generatorResult && (generatorResult.assumptions.length > 0 || generatorResult.questions.length > 0) && (
@@ -365,6 +343,27 @@ export default function SclGenerator() {
                 </div>
               </Card>
             </div>
+          </div>
+
+          <div className="flex justify-center mt-6">
+            <Button
+              size="lg"
+              onClick={handleGenerate}
+              disabled={generateMutation.isPending || !description.trim()}
+              data-testid="button-generate"
+            >
+              {generateMutation.isPending ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  Generating...
+                </>
+              ) : (
+                <>
+                  <Sparkles className="w-4 h-4 mr-2" />
+                  Generate SCL
+                </>
+              )}
+            </Button>
           </div>
         </div>
       </main>
