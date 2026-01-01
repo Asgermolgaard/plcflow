@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
-import { Cpu, ArrowRight, Clock, Zap, FileCode, ChevronRight, ChevronDown, Users, Sparkles } from "lucide-react";
+import { Cpu, ArrowRight, Clock, Zap, FileCode, ChevronRight, ChevronDown, Users, Sparkles, MessageCircle } from "lucide-react";
 import { PLCLoader } from "@/components/plc-loader";
 import { FadeIn } from "@/components/fade-in";
 
@@ -82,6 +82,12 @@ export default function Home() {
                 <Link href="/converter">
                   Converter
                   <ArrowRight className="w-3.5 h-3.5 ml-1.5" />
+                </Link>
+              </Button>
+              <Button variant="outline" size="sm" asChild data-testid="button-nav-chat">
+                <Link href="/chat">
+                  <MessageCircle className="w-3.5 h-3.5 mr-1.5" />
+                  Chat
                 </Link>
               </Button>
             </div>

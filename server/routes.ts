@@ -4,7 +4,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { readFileSync } from "fs";
 import { join, dirname } from "path";
 import { fileURLToPath } from "url";
-import { sclGenerateRequestSchema, sclGenerateResultSchema, sclRenameRequestSchema } from "@shared/schema";
+import { sclGenerateRequestSchema, sclGenerateResultSchema, sclRenameRequestSchema, chatRequestSchema } from "@shared/schema";
 import { renameSclIdentifiers } from "./utils/renameSclIdentifiers";
 
 // Get directory path for ES modules
@@ -296,6 +296,97 @@ export async function registerRoutes(
       return res.status(500).json({
         error: "Server error",
         message: "An unexpected error occurred during renaming.",
+      });
+    }
+  });
+
+  // POST /api/chat - PLCflow Assistant chat endpoint
+  app.post("/api/chat", async (req, res) => {
+    try {
+      const parseResult = chatRequestSchema.safeParse(req.body);
+      if (!parseResult.success) {
+        return res.status(400).json({
+          error: "Invalid request",
+          message: parseResult.error.errors[0]?.message || "Invalid request body",
+        });
+      }
+
+      const { messages } = parseResult.data;
+
+      if (messages.length === 0) {
+        return res.status(400).json({
+          error: "Invalid request",
+          message: "At least one message is required",
+        });
+      }
+
+      const apiKey = process.env.ANTHROPIC_API_KEY;
+      if (!apiKey) {
+        return res.status(500).json({
+          error: "Configuration error",
+          message: "API key not configured. Please contact the administrator.",
+        });
+      }
+
+      // Load the PLCflow Assistant prompt
+      let systemPrompt: string;
+      try {
+        const promptPath = join(__dirname, "prompts", "plcflow_assistant.prompt");
+        systemPrompt = readFileSync(promptPath, "utf-8");
+      } catch (error) {
+        console.error("Failed to load PLCflow Assistant prompt:", error);
+        return res.status(500).json({
+          error: "Configuration error",
+          message: "Failed to load assistant prompt.",
+        });
+      }
+
+      const anthropic = new Anthropic({ apiKey });
+
+      // Convert messages to Anthropic format
+      const anthropicMessages = messages.map((msg) => ({
+        role: msg.role as "user" | "assistant",
+        content: msg.content,
+      }));
+
+      const message = await anthropic.messages.create({
+        model: "claude-sonnet-4-20250514",
+        max_tokens: 4096,
+        system: systemPrompt,
+        messages: anthropicMessages,
+      });
+
+      const textContent = message.content.find((block) => block.type === "text");
+      if (!textContent || textContent.type !== "text") {
+        return res.status(500).json({
+          error: "Chat error",
+          message: "Failed to get a valid response from the AI model.",
+        });
+      }
+
+      return res.json({
+        message: {
+          role: "assistant",
+          content: textContent.text,
+        },
+        usage: {
+          inputTokens: message.usage.input_tokens,
+          outputTokens: message.usage.output_tokens,
+        },
+      });
+    } catch (error: unknown) {
+      console.error("Chat error:", error);
+
+      if (error instanceof Anthropic.APIError) {
+        return res.status(error.status || 500).json({
+          error: "API error",
+          message: error.message || "An error occurred while calling the AI model.",
+        });
+      }
+
+      return res.status(500).json({
+        error: "Server error",
+        message: "An unexpected error occurred during chat.",
       });
     }
   });
