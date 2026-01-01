@@ -221,7 +221,7 @@ export default function SclGenerator() {
                   onChange={(e) => setDescription(e.target.value)}
                   onKeyDown={handleKeyDown}
                   placeholder="Describe the PLC logic you need. For example: 'A motor control function block that starts on a start button, stops on a stop button, and has emergency stop. Include interlocks for overtemperature and overcurrent.'"
-                  className="min-h-[200px] font-mono text-sm resize-none"
+                  className="min-h-[450px] font-mono text-sm resize-none"
                   data-testid="input-description"
                 />
                 <div className="flex items-center justify-between gap-4 mt-4">
@@ -348,7 +348,7 @@ export default function SclGenerator() {
                   </div>
                 </div>
                 <div className="relative">
-                  <ScrollArea className="h-[400px] rounded-md border bg-muted/30">
+                  <ScrollArea className="h-[450px] rounded-md border bg-muted/30">
                     <pre className="p-4 text-sm font-mono whitespace-pre-wrap" data-testid="output-scl">
                       {currentSclCode || (
                         <span className="text-muted-foreground">
