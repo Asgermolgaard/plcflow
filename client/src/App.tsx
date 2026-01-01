@@ -5,6 +5,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import Home from "@/pages/home";
 import Converter from "@/pages/converter";
+import SclGenerator from "@/pages/scl-generator";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -12,6 +13,7 @@ function Router() {
     <Switch>
       <Route path="/" component={Home} />
       <Route path="/converter" component={Converter} />
+      <Route path="/scl-generator" component={SclGenerator} />
       <Route component={NotFound} />
     </Switch>
   );
