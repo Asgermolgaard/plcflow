@@ -10,7 +10,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useToast } from "@/hooks/use-toast";
-import { Cpu, Sparkles, Copy, Check, Loader2, AlertCircle, Download, Tag, X, ArrowLeft } from "lucide-react";
+import { Cpu, Sparkles, Copy, Check, Loader2, AlertCircle, Download, Tag, ArrowLeft } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import type { SclGenerateResult, SemanticTag } from "@shared/schema";
 
@@ -51,8 +51,19 @@ export default function SclGenerator() {
 
   const renameMutation = useMutation({
     mutationFn: async (params: { scl: string; renameMap: Record<string, string> }) => {
-      const response = await apiRequest("POST", "/api/scl-rename", params);
-      return response.json();
+      const response = await fetch("/api/scl-rename", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(params),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        const error = new Error(data.message || "Rename failed") as any;
+        error.errors = data.errors || [];
+        error.warnings = data.warnings || [];
+        throw error;
+      }
+      return data;
     },
     onSuccess: (data) => {
       setCurrentSclCode(data.scl);
@@ -72,7 +83,7 @@ export default function SclGenerator() {
       }
     },
     onError: (error: any) => {
-      if (error.errors) {
+      if (error.errors && error.errors.length > 0) {
         setRenameErrors(error.errors);
       } else {
         toast({
