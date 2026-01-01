@@ -6,7 +6,7 @@ import { Card } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { Cpu, ArrowRight, Copy, Check, Loader2, AlertCircle } from "lucide-react";
+import { Cpu, ArrowRight, Copy, Check, Loader2, AlertCircle, Sparkles } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 
 type StlSourceType = "s7-300" | "s7-400";
@@ -119,6 +119,12 @@ export default function Converter() {
                 </p>
               </div>
             </Link>
+            <Button variant="outline" size="sm" asChild data-testid="button-nav-generator">
+              <Link href="/scl-generator">
+                <Sparkles className="w-3.5 h-3.5 mr-1.5" />
+                Generator
+              </Link>
+            </Button>
           </div>
         </div>
       </header>
