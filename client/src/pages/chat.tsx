@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef, useEffect } from "react";
+import { useState, useCallback, useRef, useEffect, useMemo } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
@@ -9,6 +9,30 @@ import { useToast } from "@/hooks/use-toast";
 import { Cpu, Send, Loader2, Trash2, ArrowLeftRight, Sparkles, MessageCircle } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import type { ChatMessage } from "@shared/schema";
+
+function renderTextWithLinks(text: string): (string | JSX.Element)[] {
+  const urlRegex = /(https?:\/\/[^\s<>"{}|\\^`[\]]+)/g;
+  const parts = text.split(urlRegex);
+  
+  return parts.map((part, index) => {
+    if (urlRegex.test(part)) {
+      urlRegex.lastIndex = 0;
+      return (
+        <a
+          key={index}
+          href={part}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="underline hover:opacity-80 break-all"
+          data-testid={`link-url-${index}`}
+        >
+          {part}
+        </a>
+      );
+    }
+    return part;
+  });
+}
 
 export default function Chat() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -139,7 +163,7 @@ export default function Chat() {
                         : "bg-muted"
                     }`}
                   >
-                    <p className="text-sm whitespace-pre-wrap">{msg.content}</p>
+                    <p className="text-sm whitespace-pre-wrap">{renderTextWithLinks(msg.content)}</p>
                   </div>
                 </div>
               ))}
