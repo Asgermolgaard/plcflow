@@ -362,8 +362,32 @@ export async function registerRoutes(
         });
       }
 
+      // Parse the JSON response from Claude
+      let parsedResult;
+      try {
+        parsedResult = JSON.parse(textContent.text);
+      } catch (parseError) {
+        console.error("Failed to parse Claude response as JSON:", parseError);
+        return res.status(500).json({
+          error: "Conversion error",
+          message: "Failed to parse the AI response. The model may have returned invalid JSON.",
+        });
+      }
+
+      // Extract st_code_template from the parsed result
+      if (!parsedResult.st_code_template) {
+        return res.status(500).json({
+          error: "Conversion error",
+          message: "The AI response did not contain the expected code template.",
+        });
+      }
+
       return res.json({
-        result: textContent.text,
+        stCode: parsedResult.st_code_template,
+        pou: parsedResult.pou || null,
+        semanticTags: parsedResult.semantic_tags || [],
+        assumptions: parsedResult.assumptions || [],
+        questions: parsedResult.questions || [],
         usage: {
           inputTokens: message.usage.input_tokens,
           outputTokens: message.usage.output_tokens,

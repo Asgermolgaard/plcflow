@@ -6,7 +6,7 @@ import { Card } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useToast } from "@/hooks/use-toast";
-import { Cpu, Send, Loader2, Trash2, ArrowUpCircle, Sparkles, MessageCircle } from "lucide-react";
+import { Cpu, Send, Loader2, Trash2, ArrowUpCircle, ArrowLeftRight, Sparkles, MessageCircle } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import type { ChatMessage } from "@shared/schema";
 
@@ -128,6 +128,12 @@ export default function Chat() {
                 <Link href="/scl-generator">
                   <Sparkles className="w-3.5 h-3.5 mr-1.5" />
                   Generator
+                </Link>
+              </Button>
+              <Button variant="outline" size="sm" asChild data-testid="button-nav-scl-to-rockwell">
+                <Link href="/scl-to-rockwell">
+                  <ArrowLeftRight className="w-3.5 h-3.5 mr-1.5" />
+                  Convert
                 </Link>
               </Button>
             </div>

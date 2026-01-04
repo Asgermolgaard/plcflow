@@ -10,7 +10,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useToast } from "@/hooks/use-toast";
-import { Cpu, Sparkles, Copy, Check, Loader2, AlertCircle, Download, Tag, ArrowUpCircle, MessageCircle } from "lucide-react";
+import { Cpu, Sparkles, Copy, Check, Loader2, AlertCircle, Download, Tag, ArrowUpCircle, ArrowLeftRight, MessageCircle } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import type { SclGenerateResult, SemanticTag } from "@shared/schema";
 
@@ -202,6 +202,12 @@ export default function SclGenerator() {
                 <Link href="/converter">
                   <ArrowUpCircle className="w-3.5 h-3.5 mr-1.5" />
                   Upgrade
+                </Link>
+              </Button>
+              <Button variant="outline" size="sm" asChild data-testid="button-nav-scl-to-rockwell">
+                <Link href="/scl-to-rockwell">
+                  <ArrowLeftRight className="w-3.5 h-3.5 mr-1.5" />
+                  Convert
                 </Link>
               </Button>
               <Button variant="outline" size="sm" asChild data-testid="button-nav-chat">

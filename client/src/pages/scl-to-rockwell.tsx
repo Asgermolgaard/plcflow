@@ -20,7 +20,7 @@ export default function SclToRockwell() {
       return response.json();
     },
     onSuccess: (data) => {
-      setRockwellOutput(data.result);
+      setRockwellOutput(data.stCode);
       toast({
         title: "Conversion Complete",
         description: "Your SCL code has been converted to Rockwell ST successfully.",
