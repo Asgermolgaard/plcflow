@@ -198,25 +198,25 @@ export default function SclGenerator() {
               </div>
             </Link>
             <div className="flex items-center gap-2">
-              <Button variant="outline" size="sm" asChild data-testid="button-nav-converter">
+              <Button variant="outline" size="sm" className="w-24 justify-center" asChild data-testid="button-nav-converter">
                 <Link href="/converter">
                   <ArrowUpCircle className="w-3.5 h-3.5 mr-1.5" />
                   Upgrade
                 </Link>
               </Button>
-              <Button variant="secondary" size="sm" asChild data-testid="button-nav-generator">
+              <Button variant="secondary" size="sm" className="w-24 justify-center" asChild data-testid="button-nav-generator">
                 <Link href="/scl-generator">
                   <Sparkles className="w-3.5 h-3.5 mr-1.5" />
                   Generator
                 </Link>
               </Button>
-              <Button variant="outline" size="sm" asChild data-testid="button-nav-scl-to-rockwell">
+              <Button variant="outline" size="sm" className="w-24 justify-center" asChild data-testid="button-nav-scl-to-rockwell">
                 <Link href="/scl-to-rockwell">
                   <ArrowLeftRight className="w-3.5 h-3.5 mr-1.5" />
                   Convert
                 </Link>
               </Button>
-              <Button variant="outline" size="sm" asChild data-testid="button-nav-chat">
+              <Button variant="outline" size="sm" className="w-24 justify-center" asChild data-testid="button-nav-chat">
                 <Link href="/chat">
                   <MessageCircle className="w-3.5 h-3.5 mr-1.5" />
                   Chat

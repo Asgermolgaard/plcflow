@@ -104,7 +104,7 @@ export default function Chat() {
   return (
     <div className="min-h-screen bg-background flex flex-col">
       <header className="sticky top-0 z-50 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between gap-4 h-16">
             <Link href="/" className="flex items-center gap-3 hover-elevate rounded-lg p-1 -ml-1" data-testid="link-home">
               <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-primary">
@@ -118,25 +118,25 @@ export default function Chat() {
               </div>
             </Link>
             <div className="flex items-center gap-2">
-              <Button variant="outline" size="sm" asChild data-testid="button-nav-converter">
+              <Button variant="outline" size="sm" className="w-24 justify-center" asChild data-testid="button-nav-converter">
                 <Link href="/converter">
                   <ArrowUpCircle className="w-3.5 h-3.5 mr-1.5" />
                   Upgrade
                 </Link>
               </Button>
-              <Button variant="outline" size="sm" asChild data-testid="button-nav-generator">
+              <Button variant="outline" size="sm" className="w-24 justify-center" asChild data-testid="button-nav-generator">
                 <Link href="/scl-generator">
                   <Sparkles className="w-3.5 h-3.5 mr-1.5" />
                   Generator
                 </Link>
               </Button>
-              <Button variant="outline" size="sm" asChild data-testid="button-nav-scl-to-rockwell">
+              <Button variant="outline" size="sm" className="w-24 justify-center" asChild data-testid="button-nav-scl-to-rockwell">
                 <Link href="/scl-to-rockwell">
                   <ArrowLeftRight className="w-3.5 h-3.5 mr-1.5" />
                   Convert
                 </Link>
               </Button>
-              <Button variant="secondary" size="sm" asChild data-testid="button-nav-chat">
+              <Button variant="secondary" size="sm" className="w-24 justify-center" asChild data-testid="button-nav-chat">
                 <Link href="/chat">
                   <MessageCircle className="w-3.5 h-3.5 mr-1.5" />
                   Chat
