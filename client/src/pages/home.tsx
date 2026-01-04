@@ -112,8 +112,8 @@ export default function Home() {
             </p>
             <div className="flex flex-wrap items-center justify-center gap-3 w-full">
               <Button size="lg" asChild data-testid="button-hero-cta">
-                <Link href="/converter">
-                  Try the Converter
+                <Link href="/scl-generator">
+                  Try our Generator
                   <ArrowRight className="w-4 h-4 ml-2" />
                 </Link>
               </Button>
