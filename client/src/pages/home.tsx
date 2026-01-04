@@ -80,7 +80,7 @@ export default function Home() {
               </Button>
               <Button variant="outline" size="sm" asChild data-testid="button-nav-converter">
                 <Link href="/converter">
-                  Converter
+                  Upgrade
                   <ArrowRight className="w-3.5 h-3.5 ml-1.5" />
                 </Link>
               </Button>

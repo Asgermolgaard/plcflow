@@ -121,7 +121,7 @@ export default function Chat() {
               <Button variant="outline" size="sm" asChild data-testid="button-nav-converter">
                 <Link href="/converter">
                   <ArrowLeftRight className="w-3.5 h-3.5 mr-1.5" />
-                  Converter
+                  Upgrade
                 </Link>
               </Button>
               <Button variant="outline" size="sm" asChild data-testid="button-nav-generator">
