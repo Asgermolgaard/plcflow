@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
-import { Cpu, ArrowRight, Copy, Check, Loader2, AlertCircle, Sparkles, MessageCircle, ArrowUpCircle } from "lucide-react";
+import { Cpu, ArrowRight, ArrowLeftRight, Copy, Check, Loader2, AlertCircle, Sparkles, MessageCircle, ArrowUpCircle } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 
 export default function SclToRockwell() {
@@ -108,6 +108,12 @@ export default function SclToRockwell() {
                 <Link href="/scl-generator">
                   <Sparkles className="w-3.5 h-3.5 mr-1.5" />
                   Generator
+                </Link>
+              </Button>
+              <Button variant="secondary" size="sm" asChild data-testid="button-nav-scl-to-rockwell">
+                <Link href="/scl-to-rockwell">
+                  <ArrowLeftRight className="w-3.5 h-3.5 mr-1.5" />
+                  Convert
                 </Link>
               </Button>
               <Button variant="outline" size="sm" asChild data-testid="button-nav-chat">

@@ -204,6 +204,12 @@ export default function SclGenerator() {
                   Upgrade
                 </Link>
               </Button>
+              <Button variant="secondary" size="sm" asChild data-testid="button-nav-generator">
+                <Link href="/scl-generator">
+                  <Sparkles className="w-3.5 h-3.5 mr-1.5" />
+                  Generator
+                </Link>
+              </Button>
               <Button variant="outline" size="sm" asChild data-testid="button-nav-scl-to-rockwell">
                 <Link href="/scl-to-rockwell">
                   <ArrowLeftRight className="w-3.5 h-3.5 mr-1.5" />

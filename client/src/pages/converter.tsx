@@ -6,7 +6,7 @@ import { Card } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { Cpu, ArrowRight, ArrowLeftRight, Copy, Check, Loader2, AlertCircle, Sparkles, MessageCircle } from "lucide-react";
+import { Cpu, ArrowRight, ArrowLeftRight, ArrowUpCircle, Copy, Check, Loader2, AlertCircle, Sparkles, MessageCircle } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 
 type StlSourceType = "s7-300" | "s7-400";
@@ -120,6 +120,12 @@ export default function Converter() {
               </div>
             </Link>
             <div className="flex items-center gap-2">
+              <Button variant="secondary" size="sm" asChild data-testid="button-nav-converter">
+                <Link href="/converter">
+                  <ArrowUpCircle className="w-3.5 h-3.5 mr-1.5" />
+                  Upgrade
+                </Link>
+              </Button>
               <Button variant="outline" size="sm" asChild data-testid="button-nav-generator">
                 <Link href="/scl-generator">
                   <Sparkles className="w-3.5 h-3.5 mr-1.5" />

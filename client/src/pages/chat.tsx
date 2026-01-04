@@ -136,6 +136,12 @@ export default function Chat() {
                   Convert
                 </Link>
               </Button>
+              <Button variant="secondary" size="sm" asChild data-testid="button-nav-chat">
+                <Link href="/chat">
+                  <MessageCircle className="w-3.5 h-3.5 mr-1.5" />
+                  Chat
+                </Link>
+              </Button>
             </div>
           </div>
         </div>
