@@ -300,6 +300,92 @@ export async function registerRoutes(
     }
   });
 
+  // POST /api/scl-to-rockwell - Convert S7-1500 SCL to Rockwell Logix ST
+  app.post("/api/scl-to-rockwell", async (req, res) => {
+    try {
+      const { sclCode } = req.body;
+
+      if (!sclCode || typeof sclCode !== "string") {
+        return res.status(400).json({
+          error: "Invalid request",
+          message: "SCL code is required and must be a string",
+        });
+      }
+
+      if (sclCode.trim().length === 0) {
+        return res.status(400).json({
+          error: "Invalid request",
+          message: "SCL code cannot be empty",
+        });
+      }
+
+      const apiKey = process.env.ANTHROPIC_API_KEY;
+      if (!apiKey) {
+        return res.status(500).json({
+          error: "Configuration error",
+          message: "API key not configured. Please contact the administrator.",
+        });
+      }
+
+      // Load the SCL to Rockwell prompt
+      let systemPrompt: string;
+      try {
+        const promptPath = join(__dirname, "prompts", "scl_to_rockwell.prompt");
+        systemPrompt = readFileSync(promptPath, "utf-8");
+      } catch (error) {
+        console.error("Failed to load SCL to Rockwell prompt:", error);
+        return res.status(500).json({
+          error: "Configuration error",
+          message: "Failed to load conversion prompt.",
+        });
+      }
+
+      const anthropic = new Anthropic({ apiKey });
+
+      const message = await anthropic.messages.create({
+        model: "claude-sonnet-4-20250514",
+        max_tokens: 8192,
+        system: systemPrompt,
+        messages: [
+          {
+            role: "user",
+            content: `<description>\n<<<ST\n${sclCode}\nST>>>\n</description>`,
+          },
+        ],
+      });
+
+      const textContent = message.content.find((block) => block.type === "text");
+      if (!textContent || textContent.type !== "text") {
+        return res.status(500).json({
+          error: "Conversion error",
+          message: "Failed to get a valid response from the AI model.",
+        });
+      }
+
+      return res.json({
+        result: textContent.text,
+        usage: {
+          inputTokens: message.usage.input_tokens,
+          outputTokens: message.usage.output_tokens,
+        },
+      });
+    } catch (error: unknown) {
+      console.error("SCL to Rockwell conversion error:", error);
+
+      if (error instanceof Anthropic.APIError) {
+        return res.status(error.status || 500).json({
+          error: "API error",
+          message: error.message || "An error occurred while calling the AI model.",
+        });
+      }
+
+      return res.status(500).json({
+        error: "Server error",
+        message: "An unexpected error occurred during conversion.",
+      });
+    }
+  });
+
   // POST /api/chat - PLCflow Assistant chat endpoint
   app.post("/api/chat", async (req, res) => {
     try {
