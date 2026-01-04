@@ -118,8 +118,8 @@ export default function SclToRockwell() {
               </Button>
               <Button variant="outline" size="sm" className="w-24 justify-center" asChild data-testid="button-nav-chat">
                 <Link href="/chat">
-                  <MessageCircle className="w-3.5 h-3.5 mr-1.5" />
                   Chat
+                  <MessageCircle className="w-3.5 h-3.5 ml-1.5" />
                 </Link>
               </Button>
             </div>
