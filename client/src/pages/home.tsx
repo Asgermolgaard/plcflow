@@ -226,7 +226,7 @@ export default function Home() {
               PLC development shifts from manual, vendor-bound work to fast, predictable, AI-assisted engineering — with fewer errors, preserved behavior, and dramatically lower effort.
             </p>
             <a 
-              href="/converter" 
+              href="/scl-to-rockwell" 
               className="inline-flex items-center gap-1 mt-4 text-sm text-muted-foreground hover:text-foreground"
               data-testid="link-try-plc-code"
             >
