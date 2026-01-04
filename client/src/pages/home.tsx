@@ -344,8 +344,8 @@ export default function Home() {
           </div>
           <FadeIn delay={0.3} className="flex justify-center mt-10">
             <Button variant="outline" asChild data-testid="button-advantage-cta">
-              <Link href="/converter">
-                Try the converter
+              <Link href="/chat">
+                Try our AI Assistant
                 <ArrowRight className="w-4 h-4 ml-2" />
               </Link>
             </Button>
