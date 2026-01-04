@@ -6,7 +6,7 @@ import { Card } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useToast } from "@/hooks/use-toast";
-import { Cpu, Send, Loader2, Trash2, ArrowLeftRight, Sparkles, MessageCircle } from "lucide-react";
+import { Cpu, Send, Loader2, Trash2, ArrowUpCircle, Sparkles, MessageCircle } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import type { ChatMessage } from "@shared/schema";
 
@@ -120,7 +120,7 @@ export default function Chat() {
             <div className="flex items-center gap-2">
               <Button variant="outline" size="sm" asChild data-testid="button-nav-converter">
                 <Link href="/converter">
-                  <ArrowLeftRight className="w-3.5 h-3.5 mr-1.5" />
+                  <ArrowUpCircle className="w-3.5 h-3.5 mr-1.5" />
                   Upgrade
                 </Link>
               </Button>

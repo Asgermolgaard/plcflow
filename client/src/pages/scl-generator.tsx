@@ -10,7 +10,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useToast } from "@/hooks/use-toast";
-import { Cpu, Sparkles, Copy, Check, Loader2, AlertCircle, Download, Tag, ArrowLeftRight, MessageCircle } from "lucide-react";
+import { Cpu, Sparkles, Copy, Check, Loader2, AlertCircle, Download, Tag, ArrowUpCircle, MessageCircle } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import type { SclGenerateResult, SemanticTag } from "@shared/schema";
 
@@ -200,7 +200,7 @@ export default function SclGenerator() {
             <div className="flex items-center gap-2">
               <Button variant="outline" size="sm" asChild data-testid="button-nav-converter">
                 <Link href="/converter">
-                  <ArrowLeftRight className="w-3.5 h-3.5 mr-1.5" />
+                  <ArrowUpCircle className="w-3.5 h-3.5 mr-1.5" />
                   Upgrade
                 </Link>
               </Button>
