@@ -425,37 +425,57 @@ export async function registerRoutes(
       const { name, email, subject, message } = parseResult.data;
 
       // Get Resend client
-      const { client, fromEmail } = await getResendClient();
+      let resendClient;
+      try {
+        resendClient = await getResendClient();
+      } catch (error) {
+        console.error("Failed to get Resend client:", error);
+        return res.status(500).json({
+          error: "Email configuration error",
+          message: "Email service is not properly configured. Please try again later.",
+        });
+      }
+
+      const { client, fromEmail } = resendClient;
 
       // Send email to contact address
-      const { error } = await client.emails.send({
-        from: fromEmail || 'onboarding@resend.dev',
-        to: 'asgermolgaard@gmail.com',
-        subject: `[plcflow Contact] ${subject}`,
-        html: `
-          <h2>New Contact Form Submission</h2>
-          <p><strong>Name:</strong> ${name}</p>
-          <p><strong>Email:</strong> ${email}</p>
-          <p><strong>Subject:</strong> ${subject}</p>
-          <hr />
-          <p><strong>Message:</strong></p>
-          <p>${message.replace(/\n/g, '<br />')}</p>
-        `,
-        replyTo: email,
-      });
+      try {
+        const result = await client.emails.send({
+          from: fromEmail || 'onboarding@resend.dev',
+          to: 'asgermolgaard@gmail.com',
+          subject: `[plcflow Contact] ${subject}`,
+          html: `
+            <h2>New Contact Form Submission</h2>
+            <p><strong>Name:</strong> ${name}</p>
+            <p><strong>Email:</strong> ${email}</p>
+            <p><strong>Subject:</strong> ${subject}</p>
+            <hr />
+            <p><strong>Message:</strong></p>
+            <p>${message.replace(/\n/g, '<br />')}</p>
+          `,
+          replyTo: email,
+        });
 
-      if (error) {
-        console.error("Resend error:", error);
+        // Verify that the email was sent successfully by checking for the message ID
+        if (!result.data?.id) {
+          console.error("Resend returned no message ID:", result);
+          return res.status(500).json({
+            error: "Email error",
+            message: "Failed to send your message. Please try again.",
+          });
+        }
+
+        return res.json({
+          success: true,
+          message: "Your message has been sent successfully!",
+        });
+      } catch (emailError) {
+        console.error("Resend email send error:", emailError);
         return res.status(500).json({
           error: "Email error",
           message: "Failed to send your message. Please try again.",
         });
       }
-
-      return res.json({
-        success: true,
-        message: "Your message has been sent successfully!",
-      });
     } catch (error: unknown) {
       console.error("Contact form error:", error);
       return res.status(500).json({
