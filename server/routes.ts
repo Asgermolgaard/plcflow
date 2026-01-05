@@ -4,8 +4,9 @@ import Anthropic from "@anthropic-ai/sdk";
 import { readFileSync } from "fs";
 import { join, dirname } from "path";
 import { fileURLToPath } from "url";
-import { sclGenerateRequestSchema, sclGenerateResultSchema, sclRenameRequestSchema, chatRequestSchema } from "@shared/schema";
+import { sclGenerateRequestSchema, sclGenerateResultSchema, sclRenameRequestSchema, chatRequestSchema, contactRequestSchema } from "@shared/schema";
 import { renameSclIdentifiers } from "./utils/renameSclIdentifiers";
+import { getResendClient } from "./resend";
 
 // Get directory path for ES modules
 const __filename = fileURLToPath(import.meta.url);
@@ -406,6 +407,60 @@ export async function registerRoutes(
       return res.status(500).json({
         error: "Server error",
         message: "An unexpected error occurred during conversion.",
+      });
+    }
+  });
+
+  // POST /api/contact - Contact form submission
+  app.post("/api/contact", async (req, res) => {
+    try {
+      const parseResult = contactRequestSchema.safeParse(req.body);
+      if (!parseResult.success) {
+        return res.status(400).json({
+          error: "Invalid request",
+          message: parseResult.error.errors[0]?.message || "Invalid request body",
+        });
+      }
+
+      const { name, email, subject, message } = parseResult.data;
+
+      // Get Resend client
+      const { client, fromEmail } = await getResendClient();
+
+      // Send email to contact address
+      const { error } = await client.emails.send({
+        from: fromEmail || 'onboarding@resend.dev',
+        to: 'asgermolgaard@gmail.com',
+        subject: `[plcflow Contact] ${subject}`,
+        html: `
+          <h2>New Contact Form Submission</h2>
+          <p><strong>Name:</strong> ${name}</p>
+          <p><strong>Email:</strong> ${email}</p>
+          <p><strong>Subject:</strong> ${subject}</p>
+          <hr />
+          <p><strong>Message:</strong></p>
+          <p>${message.replace(/\n/g, '<br />')}</p>
+        `,
+        replyTo: email,
+      });
+
+      if (error) {
+        console.error("Resend error:", error);
+        return res.status(500).json({
+          error: "Email error",
+          message: "Failed to send your message. Please try again.",
+        });
+      }
+
+      return res.json({
+        success: true,
+        message: "Your message has been sent successfully!",
+      });
+    } catch (error: unknown) {
+      console.error("Contact form error:", error);
+      return res.status(500).json({
+        error: "Server error",
+        message: "An unexpected error occurred. Please try again.",
       });
     }
   });

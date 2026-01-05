@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
-import { Cpu, ArrowRight, ArrowUpCircle, ArrowLeftRight, Clock, Zap, FileCode, ChevronRight, ChevronDown, Users, Sparkles, MessageCircle } from "lucide-react";
+import { Cpu, ArrowRight, ArrowUpCircle, ArrowLeftRight, Clock, Zap, FileCode, ChevronRight, ChevronDown, Users, Sparkles, MessageCircle, Loader2 } from "lucide-react";
 import { PLCLoader } from "@/components/plc-loader";
 import { FadeIn } from "@/components/fade-in";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
 
 const advantages = [
   {
@@ -48,6 +50,29 @@ type DeveloperType = keyof typeof developerContent;
 export default function Home() {
   const [expandedAdvantages, setExpandedAdvantages] = useState<number[]>([]);
   const [selectedDeveloper, setSelectedDeveloper] = useState<DeveloperType>("industry");
+  const [contactForm, setContactForm] = useState({ name: "", email: "", subject: "", message: "" });
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { toast } = useToast();
+
+  const handleContactSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!contactForm.name || !contactForm.email || !contactForm.subject || !contactForm.message) {
+      toast({ title: "Missing Fields", description: "Please fill in all fields.", variant: "destructive" });
+      return;
+    }
+    setIsSubmitting(true);
+    try {
+      const response = await apiRequest("POST", "/api/contact", contactForm);
+      const data = await response.json();
+      toast({ title: "Message Sent", description: data.message || "Thank you for reaching out!" });
+      setContactForm({ name: "", email: "", subject: "", message: "" });
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : "Failed to send message. Please try again.";
+      toast({ title: "Error", description: message, variant: "destructive" });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
   const toggleAdvantage = (id: number) => {
     setExpandedAdvantages((prev) =>
@@ -413,7 +438,7 @@ export default function Home() {
               </div>
               <div className="w-full rounded-[22px] bg-gradient-to-br from-primary to-primary/80 p-[2px] transition-all hover:shadow-[0_0_30px_1px_hsl(var(--primary)/0.3)]">
                 <div className="rounded-[20px] bg-background transition-all hover:scale-[0.98]">
-                  <form className="flex flex-col gap-3 p-6 pb-4">
+                  <form className="flex flex-col gap-3 p-6 pb-4" onSubmit={handleContactSubmit}>
                     <p className="text-center text-lg font-semibold text-primary my-4">Get In Touch</p>
                     <div className="rounded-lg p-3 bg-muted shadow-[inset_2px_5px_10px_rgb(5,5,5)]">
                       <input 
@@ -421,6 +446,9 @@ export default function Home() {
                         placeholder="Name" 
                         className="w-full bg-transparent border-none outline-none text-foreground px-3"
                         type="text"
+                        value={contactForm.name}
+                        onChange={(e) => setContactForm(prev => ({ ...prev, name: e.target.value }))}
+                        disabled={isSubmitting}
                         data-testid="input-contact-name"
                       />
                     </div>
@@ -430,6 +458,9 @@ export default function Home() {
                         placeholder="Email" 
                         className="w-full bg-transparent border-none outline-none text-foreground px-3"
                         type="email"
+                        value={contactForm.email}
+                        onChange={(e) => setContactForm(prev => ({ ...prev, email: e.target.value }))}
+                        disabled={isSubmitting}
                         data-testid="input-contact-email"
                       />
                     </div>
@@ -439,6 +470,9 @@ export default function Home() {
                         placeholder="Subject" 
                         className="w-full bg-transparent border-none outline-none text-foreground px-3"
                         type="text"
+                        value={contactForm.subject}
+                        onChange={(e) => setContactForm(prev => ({ ...prev, subject: e.target.value }))}
+                        disabled={isSubmitting}
                         data-testid="input-contact-subject"
                       />
                     </div>
@@ -449,15 +483,20 @@ export default function Home() {
                         cols={30} 
                         rows={3} 
                         className="w-full bg-transparent border-none outline-none text-foreground px-3 resize-none"
+                        value={contactForm.message}
+                        onChange={(e) => setContactForm(prev => ({ ...prev, message: e.target.value }))}
+                        disabled={isSubmitting}
                         data-testid="input-contact-message"
                       />
                     </div>
                     <button 
                       type="submit"
-                      className="mt-2 mb-4 p-3 rounded-lg border border-primary bg-transparent text-primary font-bold transition-all hover:bg-primary hover:text-primary-foreground hover:shadow-[inset_2px_5px_10px_rgb(5,5,5)]"
+                      disabled={isSubmitting}
+                      className="mt-2 mb-4 p-3 rounded-lg border border-primary bg-transparent text-primary font-bold transition-all hover:bg-primary hover:text-primary-foreground hover:shadow-[inset_2px_5px_10px_rgb(5,5,5)] disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                       data-testid="button-contact-submit"
                     >
-                      Send Message
+                      {isSubmitting && <Loader2 className="w-4 h-4 animate-spin" />}
+                      {isSubmitting ? "Sending..." : "Send Message"}
                     </button>
                   </form>
                 </div>
