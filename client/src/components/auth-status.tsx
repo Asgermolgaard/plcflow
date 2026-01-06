@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/authContext";
 import { AuthModal } from "./auth-modal";
 import { User, LogOut, Loader2 } from "lucide-react";
+import { supabaseConfigured } from "@/lib/supabaseClient";
 
 export function AuthStatus() {
   const { user, loading, signOut } = useAuth();
@@ -14,6 +15,10 @@ export function AuthStatus() {
     await signOut();
     setSigningOut(false);
   };
+
+  if (!supabaseConfigured) {
+    return null;
+  }
 
   if (loading) {
     return (
