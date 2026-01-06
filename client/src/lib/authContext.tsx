@@ -1,11 +1,12 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { supabase, supabaseConfigured } from "./supabaseClient";
-import type { User, Session } from "@supabase/supabase-js";
+import { initSupabase, getSupabase } from "./supabaseClient";
+import type { User, Session, SupabaseClient } from "@supabase/supabase-js";
 
 interface AuthContextType {
   user: User | null;
   session: Session | null;
   loading: boolean;
+  configured: boolean;
   signUp: (email: string, password: string) => Promise<{ error: Error | null; mergeResult?: MergeResult }>;
   signIn: (email: string, password: string) => Promise<{ error: Error | null; mergeResult?: MergeResult }>;
   signOut: () => Promise<void>;
@@ -44,31 +45,45 @@ async function callMergeAnon(token: string): Promise<MergeResult> {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
-  const [loading, setLoading] = useState(!supabaseConfigured);
+  const [loading, setLoading] = useState(true);
+  const [configured, setConfigured] = useState(false);
+  const [supabase, setSupabase] = useState<SupabaseClient | null>(null);
 
   useEffect(() => {
-    if (!supabase) {
-      setLoading(false);
-      return;
-    }
+    let unsubscribe: (() => void) | undefined;
 
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      setUser(session?.user ?? null);
-      setLoading(false);
+    initSupabase().then((client) => {
+      setSupabase(client);
+      setConfigured(!!client);
+
+      if (!client) {
+        setLoading(false);
+        return;
+      }
+
+      client.auth.getSession().then(({ data: { session } }) => {
+        setSession(session);
+        setUser(session?.user ?? null);
+        setLoading(false);
+      });
+
+      const { data: { subscription } } = client.auth.onAuthStateChange((_event, session) => {
+        setSession(session);
+        setUser(session?.user ?? null);
+      });
+
+      unsubscribe = () => subscription.unsubscribe();
     });
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setSession(session);
-      setUser(session?.user ?? null);
-    });
-
-    return () => subscription.unsubscribe();
+    return () => {
+      if (unsubscribe) unsubscribe();
+    };
   }, []);
 
   const signUp = async (email: string, password: string) => {
-    if (!supabase) return { error: new Error("Auth not configured") };
-    const { data, error } = await supabase.auth.signUp({ email, password });
+    const client = getSupabase();
+    if (!client) return { error: new Error("Auth not configured") };
+    const { data, error } = await client.auth.signUp({ email, password });
     if (error) return { error };
 
     if (data.session?.access_token) {
@@ -79,8 +94,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const signIn = async (email: string, password: string) => {
-    if (!supabase) return { error: new Error("Auth not configured") };
-    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+    const client = getSupabase();
+    if (!client) return { error: new Error("Auth not configured") };
+    const { data, error } = await client.auth.signInWithPassword({ email, password });
     if (error) return { error };
 
     if (data.session?.access_token) {
@@ -91,12 +107,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const signOut = async () => {
-    if (!supabase) return;
-    await supabase.auth.signOut();
+    const client = getSupabase();
+    if (!client) return;
+    await client.auth.signOut();
   };
 
   return (
-    <AuthContext.Provider value={{ user, session, loading, signUp, signIn, signOut }}>
+    <AuthContext.Provider value={{ user, session, loading, configured, signUp, signIn, signOut }}>
       {children}
     </AuthContext.Provider>
   );

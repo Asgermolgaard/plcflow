@@ -49,6 +49,22 @@ export async function registerRoutes(
     return res.json({ ok: true });
   });
 
+  // GET /api/config/supabase - Public Supabase config for frontend
+  app.get("/api/config/supabase", (_req, res) => {
+    const url = process.env.SUPABASE_URL;
+    const anonKey = process.env.SUPABASE_ANON_KEY;
+    
+    if (!url || !anonKey) {
+      return res.json({ configured: false });
+    }
+    
+    return res.json({
+      configured: true,
+      url,
+      anonKey,
+    });
+  });
+
   // GET /health/supabase - Supabase connection health check
   app.get("/health/supabase", async (_req, res) => {
     const config = getSupabaseConfig();
