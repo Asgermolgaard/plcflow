@@ -1,0 +1,73 @@
+Integrate credits + translation charging into the EXISTING Express + TypeScript backend. Do NOT create a new server.
+
+Context:
+- Server runs on port 5000
+- Supabase clients exist in server/supabaseClient.ts (supabaseAdmin + supabasePublic)
+- Routes live in server/routes.ts (health routes already exist)
+- Tables exist: profiles, anonymous_users, credit_ledger, usage_events
+
+Credit rules:
+- translation_cost_credits = 1000
+- anonymous_free_credits = 10000
+- allow overage ONLY for signed-in users with profiles.plan_status='active'
+- anonymous users must be blocked when balance < 1000 with requires_signup=true
+
+Tasks:
+
+A) Ensure middleware:
+- cookie-parser enabled
+- express.json enabled
+
+B) Add POST /api/session/init:
+- If no anon_id cookie:
+  - generate uuid anon_id
+  - insert into anonymous_users(id)
+  - insert credit_ledger: ANON +10000 reason 'anon_free_credits'
+  - set httpOnly cookie anon_id (lax, secure in production, 30 days)
+- Compute ANON balance by summing credit_ledger.amount for that anon_id
+- Return { ok:true, anon_id, balance, requires_signup: balance < 1000, credits_per_translation: 1000 }
+
+C) Ensure profiles has column overage_unreported_credits integer default 0
+- If missing, add migration note + implement code safely assuming it exists.
+
+D) Add POST /api/translate:
+Input:
+- request_id (uuid string) required for idempotency
+- payload describing STL input (keep flexible; if existing translation handler exists, reuse it)
+
+Auth detection:
+- If Authorization Bearer token is present, verify via supabasePublic.auth.getUser(token). If valid, userId = user.id.
+- Otherwise treat as anonymous using anon_id cookie.
+
+Logic:
+1) Determine owner:
+- Anonymous: owner_type='ANON', owner_id=anon_id
+- Signed-in: owner_type='USER', owner_id=userId
+2) Compute current balance by summing credit_ledger.amount for that owner.
+3) Enforce rules:
+- Anonymous: if balance < 1000 => 402 { ok:false, requires_signup:true }
+- Signed-in:
+  - ensure a profiles row exists for userId (create if missing)
+  - if plan_status != 'active' and balance < 1000 => 402 { ok:false, requires_subscription:true }
+  - if plan_status == 'active', allow spending even if balance goes negative.
+4) Idempotency:
+- If credit_ledger already has request_id = request_id for this owner, do NOT charge again; return a safe response (at minimum ok:true and current balance).
+5) Charge:
+- Insert credit_ledger row amount=-1000 reason='translation_usage' request_id=request_id
+- Call existing Anthropic translation logic if present; otherwise stub { translated:true } for now.
+- If translation fails: insert refund ledger row amount=+1000 reason='refund' (use request_id + ':refund' or null request_id), and return 500.
+6) For signed-in users:
+- insert usage_events(user_id, credits_used=1000, request_id, meta)
+- compute oldBalance vs newBalance and addedOverage:
+    oldOverage = max(0, -oldBalance)
+    newOverage = max(0, -newBalance)
+    addedOverage = newOverage - oldOverage
+  increment profiles.overage_unreported_credits by addedOverage if > 0
+- If profiles.overage_unreported_credits >= 50000, call placeholder flushOverageToStripe(userId, creditsToReport) that only console.logs and then decrement overage_unreported_credits by creditsToReport (or set to 0)
+
+Return:
+- { ok:true, cost:1000, balance:newBalance, owner:'anon'|'user', requires_signup:false }
+
+E) After implementing, tell me how to test with curl:
+- POST /api/session/init
+- POST /api/translate with a sample request_id

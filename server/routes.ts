@@ -7,7 +7,13 @@ import { fileURLToPath } from "url";
 import { sclGenerateRequestSchema, sclGenerateResultSchema, sclRenameRequestSchema, chatRequestSchema, contactRequestSchema } from "@shared/schema";
 import { renameSclIdentifiers } from "./utils/renameSclIdentifiers";
 import { getResendClient } from "./resend";
-import { supabaseAdmin, getSupabaseConfig } from "./supabaseClient";
+import { supabaseAdmin, supabasePublic, getSupabaseConfig } from "./supabaseClient";
+import { randomUUID } from "crypto";
+
+// Credit system constants
+const TRANSLATION_COST_CREDITS = 1000;
+const ANONYMOUS_FREE_CREDITS = 10000;
+const OVERAGE_FLUSH_THRESHOLD = 50000;
 
 // Get directory path for ES modules
 const __filename = fileURLToPath(import.meta.url);
@@ -84,6 +90,295 @@ export async function registerRoutes(
         ok: false,
         error: message
       });
+    }
+  });
+
+  // Helper: Get balance for an owner from credit_ledger
+  async function getBalance(ownerType: 'ANON' | 'USER', ownerId: string): Promise<number> {
+    if (!supabaseAdmin) return 0;
+    
+    const { data, error } = await supabaseAdmin
+      .from('credit_ledger')
+      .select('amount')
+      .eq('owner_type', ownerType)
+      .eq('owner_id', ownerId);
+    
+    if (error) {
+      console.error('Error fetching balance:', error);
+      return 0;
+    }
+    
+    return data?.reduce((sum, row) => sum + (row.amount || 0), 0) || 0;
+  }
+
+  // Helper: Flush overage to Stripe placeholder
+  async function flushOverageToStripe(userId: string, creditsToReport: number): Promise<void> {
+    console.log(`[Overage Flush] User ${userId}: reporting ${creditsToReport} credits to Stripe (placeholder)`);
+    
+    if (!supabaseAdmin) return;
+    
+    await supabaseAdmin
+      .from('profiles')
+      .update({ overage_unreported_credits: 0 })
+      .eq('id', userId);
+  }
+
+  // POST /api/session/init - Initialize anonymous session
+  app.post("/api/session/init", async (req, res) => {
+    try {
+      if (!supabaseAdmin) {
+        return res.status(500).json({ ok: false, error: "Database not configured" });
+      }
+
+      let anonId = req.cookies?.anon_id;
+      let isNewUser = false;
+
+      if (!anonId) {
+        anonId = randomUUID();
+        isNewUser = true;
+
+        const { error: insertUserError } = await supabaseAdmin
+          .from('anonymous_users')
+          .insert({ id: anonId });
+
+        if (insertUserError) {
+          console.error('Error creating anonymous user:', insertUserError);
+          return res.status(500).json({ ok: false, error: "Failed to create session" });
+        }
+
+        const { error: insertCreditsError } = await supabaseAdmin
+          .from('credit_ledger')
+          .insert({
+            owner_type: 'ANON',
+            owner_id: anonId,
+            amount: ANONYMOUS_FREE_CREDITS,
+            reason: 'anon_free_credits'
+          });
+
+        if (insertCreditsError) {
+          console.error('Error granting free credits:', insertCreditsError);
+        }
+
+        const isProduction = process.env.NODE_ENV === 'production';
+        res.cookie('anon_id', anonId, {
+          httpOnly: true,
+          sameSite: 'lax',
+          secure: isProduction,
+          maxAge: 30 * 24 * 60 * 60 * 1000
+        });
+      }
+
+      const balance = await getBalance('ANON', anonId);
+
+      return res.json({
+        ok: true,
+        anon_id: anonId,
+        balance,
+        requires_signup: balance < TRANSLATION_COST_CREDITS,
+        credits_per_translation: TRANSLATION_COST_CREDITS
+      });
+    } catch (error: unknown) {
+      console.error('Session init error:', error);
+      return res.status(500).json({ ok: false, error: "Session initialization failed" });
+    }
+  });
+
+  // POST /api/translate - Translation with credit charging
+  app.post("/api/translate", async (req, res) => {
+    try {
+      if (!supabaseAdmin) {
+        return res.status(500).json({ ok: false, error: "Database not configured" });
+      }
+
+      const { request_id, stlCode, stlSource = "s7-300", sclTarget = "s7-1500" } = req.body;
+
+      if (!request_id || typeof request_id !== 'string') {
+        return res.status(400).json({ ok: false, error: "request_id is required for idempotency" });
+      }
+
+      if (!stlCode || typeof stlCode !== 'string' || stlCode.trim().length === 0) {
+        return res.status(400).json({ ok: false, error: "stlCode is required" });
+      }
+
+      let ownerType: 'ANON' | 'USER' = 'ANON';
+      let ownerId: string | null = null;
+      let userId: string | null = null;
+
+      const authHeader = req.headers.authorization;
+      if (authHeader?.startsWith('Bearer ') && supabasePublic) {
+        const token = authHeader.slice(7);
+        const { data: { user }, error } = await supabasePublic.auth.getUser(token);
+        if (!error && user) {
+          ownerType = 'USER';
+          ownerId = user.id;
+          userId = user.id;
+        }
+      }
+
+      if (!ownerId) {
+        ownerId = req.cookies?.anon_id;
+        if (!ownerId) {
+          return res.status(401).json({ ok: false, error: "No session. Call /api/session/init first.", requires_signup: true });
+        }
+        ownerType = 'ANON';
+      }
+
+      const { data: existingCharge } = await supabaseAdmin
+        .from('credit_ledger')
+        .select('id')
+        .eq('request_id', request_id)
+        .eq('owner_type', ownerType)
+        .eq('owner_id', ownerId)
+        .single();
+
+      if (existingCharge) {
+        const balance = await getBalance(ownerType, ownerId);
+        return res.json({
+          ok: true,
+          cost: 0,
+          balance,
+          owner: ownerType === 'ANON' ? 'anon' : 'user',
+          requires_signup: false,
+          message: "Already processed (idempotent)"
+        });
+      }
+
+      const currentBalance = await getBalance(ownerType, ownerId);
+
+      if (ownerType === 'ANON') {
+        if (currentBalance < TRANSLATION_COST_CREDITS) {
+          return res.status(402).json({ ok: false, requires_signup: true });
+        }
+      } else if (userId) {
+        let { data: profile, error: profileError } = await supabaseAdmin
+          .from('profiles')
+          .select('plan_status, overage_unreported_credits')
+          .eq('id', userId)
+          .single();
+
+        if (profileError || !profile) {
+          const { error: createProfileError } = await supabaseAdmin
+            .from('profiles')
+            .insert({ id: userId, plan_status: 'free', overage_unreported_credits: 0 });
+          
+          if (createProfileError) {
+            console.error('Error creating profile:', createProfileError);
+          }
+          profile = { plan_status: 'free', overage_unreported_credits: 0 };
+        }
+
+        if (profile.plan_status !== 'active' && currentBalance < TRANSLATION_COST_CREDITS) {
+          return res.status(402).json({ ok: false, requires_subscription: true });
+        }
+      }
+
+      const { error: chargeError } = await supabaseAdmin
+        .from('credit_ledger')
+        .insert({
+          owner_type: ownerType,
+          owner_id: ownerId,
+          amount: -TRANSLATION_COST_CREDITS,
+          reason: 'translation_usage',
+          request_id
+        });
+
+      if (chargeError) {
+        console.error('Error charging credits:', chargeError);
+        return res.status(500).json({ ok: false, error: "Failed to process payment" });
+      }
+
+      let translationResult;
+      try {
+        const apiKey = process.env.ANTHROPIC_API_KEY;
+        if (!apiKey) {
+          throw new Error("API key not configured");
+        }
+
+        const systemPrompt = loadPrompt(stlSource, sclTarget);
+        const anthropic = new Anthropic({ apiKey });
+        const sourceLabel = stlSource.toUpperCase();
+        const targetLabel = sclTarget.toUpperCase();
+
+        const message = await anthropic.messages.create({
+          model: "claude-sonnet-4-20250514",
+          max_tokens: 8192,
+          system: systemPrompt,
+          messages: [{
+            role: "user",
+            content: `Convert the following ${sourceLabel} STL code to ${targetLabel} SCL code:\n\n${stlCode}`,
+          }],
+        });
+
+        const textContent = message.content.find((block) => block.type === "text");
+        if (!textContent || textContent.type !== "text") {
+          throw new Error("Invalid AI response");
+        }
+
+        translationResult = { sclCode: textContent.text };
+      } catch (translationError) {
+        console.error('Translation failed:', translationError);
+
+        await supabaseAdmin
+          .from('credit_ledger')
+          .insert({
+            owner_type: ownerType,
+            owner_id: ownerId,
+            amount: TRANSLATION_COST_CREDITS,
+            reason: 'refund',
+            request_id: `${request_id}:refund`
+          });
+
+        return res.status(500).json({ ok: false, error: "Translation failed, credits refunded" });
+      }
+
+      const newBalance = await getBalance(ownerType, ownerId);
+
+      if (userId) {
+        await supabaseAdmin
+          .from('usage_events')
+          .insert({
+            user_id: userId,
+            credits_used: TRANSLATION_COST_CREDITS,
+            request_id,
+            meta: { stlSource, sclTarget }
+          });
+
+        const oldOverage = Math.max(0, -currentBalance);
+        const newOverage = Math.max(0, -newBalance);
+        const addedOverage = newOverage - oldOverage;
+
+        if (addedOverage > 0) {
+          const { data: profile } = await supabaseAdmin
+            .from('profiles')
+            .select('overage_unreported_credits')
+            .eq('id', userId)
+            .single();
+
+          const currentUnreported = profile?.overage_unreported_credits || 0;
+          const newUnreported = currentUnreported + addedOverage;
+
+          await supabaseAdmin
+            .from('profiles')
+            .update({ overage_unreported_credits: newUnreported })
+            .eq('id', userId);
+
+          if (newUnreported >= OVERAGE_FLUSH_THRESHOLD) {
+            await flushOverageToStripe(userId, newUnreported);
+          }
+        }
+      }
+
+      return res.json({
+        ok: true,
+        cost: TRANSLATION_COST_CREDITS,
+        balance: newBalance,
+        owner: ownerType === 'ANON' ? 'anon' : 'user',
+        requires_signup: false,
+        ...translationResult
+      });
+    } catch (error: unknown) {
+      console.error('Translate error:', error);
+      return res.status(500).json({ ok: false, error: "Translation failed" });
     }
   });
 
