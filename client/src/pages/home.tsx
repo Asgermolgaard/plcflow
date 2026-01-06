@@ -6,6 +6,7 @@ import { PLCLoader } from "@/components/plc-loader";
 import { FadeIn } from "@/components/fade-in";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
+import { AuthStatus } from "@/components/auth-status";
 
 const advantages = [
   {
@@ -121,6 +122,8 @@ export default function Home() {
                   <MessageCircle className="w-3.5 h-3.5 ml-1.5" />
                 </Link>
               </Button>
+              <div className="border-l h-6 mx-1" />
+              <AuthStatus />
             </div>
           </div>
         </div>

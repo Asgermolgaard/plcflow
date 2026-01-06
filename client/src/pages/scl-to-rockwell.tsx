@@ -7,6 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { Cpu, ArrowRight, ArrowLeftRight, Copy, Check, Loader2, AlertCircle, Sparkles, MessageCircle, ArrowUpCircle } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
+import { AuthStatus } from "@/components/auth-status";
 
 export default function SclToRockwell() {
   const [sclInput, setSclInput] = useState("");
@@ -122,6 +123,8 @@ export default function SclToRockwell() {
                   <MessageCircle className="w-3.5 h-3.5 ml-1.5" />
                 </Link>
               </Button>
+              <div className="border-l h-6 mx-1" />
+              <AuthStatus />
             </div>
           </div>
         </div>

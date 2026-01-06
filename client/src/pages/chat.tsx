@@ -9,6 +9,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Cpu, Send, Loader2, Trash2, ArrowUpCircle, ArrowLeftRight, Sparkles, MessageCircle } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import type { ChatMessage } from "@shared/schema";
+import { AuthStatus } from "@/components/auth-status";
 
 function renderTextWithLinks(text: string): (string | JSX.Element)[] {
   const urlRegex = /(https?:\/\/[^\s<>"{}|\\^`[\]]+)/g;
@@ -142,6 +143,8 @@ export default function Chat() {
                   <MessageCircle className="w-3.5 h-3.5 ml-1.5" />
                 </Link>
               </Button>
+              <div className="border-l h-6 mx-1" />
+              <AuthStatus />
             </div>
           </div>
         </div>

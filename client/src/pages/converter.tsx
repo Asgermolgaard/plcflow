@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/hooks/use-toast";
 import { Cpu, ArrowRight, ArrowLeftRight, ArrowUpCircle, Copy, Check, Loader2, AlertCircle, Sparkles, MessageCircle } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
+import { AuthStatus } from "@/components/auth-status";
 
 type StlSourceType = "s7-300" | "s7-400";
 type SclTargetType = "s7-1200" | "s7-1500";
@@ -144,6 +145,8 @@ export default function Converter() {
                   <MessageCircle className="w-3.5 h-3.5 ml-1.5" />
                 </Link>
               </Button>
+              <div className="border-l h-6 mx-1" />
+              <AuthStatus />
             </div>
           </div>
         </div>

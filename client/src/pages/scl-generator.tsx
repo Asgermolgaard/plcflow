@@ -13,6 +13,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Cpu, Sparkles, Copy, Check, Loader2, AlertCircle, Download, Tag, ArrowUpCircle, ArrowLeftRight, MessageCircle } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import type { SclGenerateResult, SemanticTag } from "@shared/schema";
+import { AuthStatus } from "@/components/auth-status";
 
 export default function SclGenerator() {
   const [description, setDescription] = useState("");
@@ -222,6 +223,8 @@ export default function SclGenerator() {
                   <MessageCircle className="w-3.5 h-3.5 ml-1.5" />
                 </Link>
               </Button>
+              <div className="border-l h-6 mx-1" />
+              <AuthStatus />
             </div>
           </div>
         </div>
