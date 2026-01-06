@@ -382,6 +382,120 @@ export async function registerRoutes(
     }
   });
 
+  // POST /api/auth/merge-anon - Merge anonymous credits to signed-in user
+  app.post("/api/auth/merge-anon", async (req, res) => {
+    try {
+      if (!supabaseAdmin || !supabasePublic) {
+        return res.status(500).json({ ok: false, error: "Database not configured" });
+      }
+
+      const authHeader = req.headers.authorization;
+      if (!authHeader?.startsWith('Bearer ')) {
+        return res.status(401).json({ ok: false, error: "unauthorized" });
+      }
+
+      const token = authHeader.slice(7);
+      const { data: { user }, error: authError } = await supabasePublic.auth.getUser(token);
+      
+      if (authError || !user) {
+        return res.status(401).json({ ok: false, error: "unauthorized" });
+      }
+
+      const userId = user.id;
+
+      const { data: existingProfile } = await supabaseAdmin
+        .from('profiles')
+        .select('id')
+        .eq('id', userId)
+        .single();
+
+      if (!existingProfile) {
+        await supabaseAdmin
+          .from('profiles')
+          .insert({ id: userId, plan: 'free', plan_status: 'inactive', overage_unreported_credits: 0 });
+      }
+
+      const anonId = req.cookies?.anon_id;
+      if (!anonId) {
+        return res.json({ ok: true, merged: false, reason: "no_anon_cookie" });
+      }
+
+      const { data: anonUser } = await supabaseAdmin
+        .from('anonymous_users')
+        .select('id, merged_to')
+        .eq('id', anonId)
+        .single();
+
+      if (!anonUser) {
+        return res.json({ ok: true, merged: false, reason: "anon_not_found" });
+      }
+
+      if (anonUser.merged_to) {
+        return res.json({ ok: true, merged: false, reason: "already_merged", merged_to: anonUser.merged_to });
+      }
+
+      const anonBalance = await getBalance('ANON', anonId);
+
+      if (anonBalance <= 0) {
+        await supabaseAdmin
+          .from('anonymous_users')
+          .update({ merged_to: userId })
+          .eq('id', anonId);
+
+        res.clearCookie('anon_id');
+        return res.json({ ok: true, merged: true, transferred: 0 });
+      }
+
+      const mergeRequestId = `merge:${anonId}:${userId}`;
+
+      const { data: existingMerge } = await supabaseAdmin
+        .from('credit_ledger')
+        .select('id')
+        .eq('request_id', mergeRequestId)
+        .single();
+
+      if (!existingMerge) {
+        await supabaseAdmin
+          .from('credit_ledger')
+          .insert({
+            owner_type: 'USER',
+            owner_id: userId,
+            amount: anonBalance,
+            reason: 'anon_merge_in',
+            request_id: mergeRequestId
+          });
+
+        await supabaseAdmin
+          .from('credit_ledger')
+          .insert({
+            owner_type: 'ANON',
+            owner_id: anonId,
+            amount: -anonBalance,
+            reason: 'anon_merge_out'
+          });
+      }
+
+      await supabaseAdmin
+        .from('anonymous_users')
+        .update({ merged_to: userId })
+        .eq('id', anonId);
+
+      res.clearCookie('anon_id');
+
+      return res.json({
+        ok: true,
+        merged: true,
+        anon_id: anonId,
+        user_id: userId,
+        transferred: anonBalance
+      });
+    } catch (error: unknown) {
+      console.error('Merge anon error:', error);
+      const message = error instanceof Error ? error.message : 'Unknown error';
+      return res.status(500).json({ ok: false, error: message });
+    }
+  });
+
   // POST /api/convert - Convert STL to SCL using Claude
   app.post("/api/convert", async (req, res) => {
     try {

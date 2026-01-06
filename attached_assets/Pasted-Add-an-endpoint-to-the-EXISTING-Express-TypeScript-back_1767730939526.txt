@@ -1,0 +1,54 @@
+Add an endpoint to the EXISTING Express + TypeScript backend (do not create a new server):
+
+POST /api/auth/merge-anon
+
+Context:
+- supabaseAdmin and supabasePublic exist in server/supabaseClient.ts
+- anon_id cookie exists for anonymous sessions
+- Tables: profiles, anonymous_users, credit_ledger
+- Credit ledger is source of truth
+
+Behavior:
+1) Require Authorization: Bearer <supabase_access_token>
+   - Verify token using supabasePublic.auth.getUser(token)
+   - If invalid: return 401 { ok:false, error:"unauthorized" }
+
+2) Ensure a profiles row exists for the user:
+   - If missing, insert: { id: userId, plan:'free', plan_status:'inactive', overage_unreported_credits: 0 }
+
+3) Read anon_id from req.cookies.anon_id
+   - If missing: return 200 { ok:true, merged:false, reason:"no_anon_cookie" }
+
+4) Look up anonymous_users row by anon_id
+   - If not found: return 200 { ok:true, merged:false, reason:"anon_not_found" }
+   - If merged_to is already set:
+       return 200 { ok:true, merged:false, reason:"already_merged", merged_to: <uuid> }
+
+5) Compute anon balance:
+   - Sum credit_ledger.amount where owner_type='ANON' and owner_id=anon_id
+   - If balance <= 0:
+       Update anonymous_users.merged_to = userId (still mark merged to prevent retries)
+       return 200 { ok:true, merged:true, transferred:0 }
+
+6) Transfer credits via ledger (atomic-ish with idempotency):
+   - Insert into credit_ledger for USER:
+       { owner_type:'USER', owner_id:userId, amount: balance, reason:'anon_merge_in', request_id:`merge:${anon_id}:${userId}` }
+   - Insert into credit_ledger for ANON:
+       { owner_type:'ANON', owner_id:anon_id, amount: -balance, reason:'anon_merge_out' }
+   - Update anonymous_users.merged_to = userId
+
+7) Optionally clear anon cookie after merge:
+   res.clearCookie('anon_id') (or set maxAge=0), but only if your cookie settings allow it.
+
+8) Return:
+   { ok:true, merged:true, anon_id, user_id:userId, transferred: balance }
+
+Error handling:
+- On any error: 500 { ok:false, error: message }
+
+Also:
+- Keep existing functionality unchanged.
+- Ensure cookie-parser middleware is enabled.
+- IMPORTANT: request_id must be unique; use `merge:${anon_id}:${userId}`.
+- Add the route in server/routes.ts in the same style as other routes.
+- After implementing, provide curl examples to test.
