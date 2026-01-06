@@ -7,6 +7,7 @@ import { fileURLToPath } from "url";
 import { sclGenerateRequestSchema, sclGenerateResultSchema, sclRenameRequestSchema, chatRequestSchema, contactRequestSchema } from "@shared/schema";
 import { renameSclIdentifiers } from "./utils/renameSclIdentifiers";
 import { getResendClient } from "./resend";
+import { supabaseAdmin, getSupabaseConfig } from "./supabaseClient";
 
 // Get directory path for ES modules
 const __filename = fileURLToPath(import.meta.url);
@@ -37,6 +38,55 @@ export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
+  // GET /health - Basic health check
+  app.get("/health", (_req, res) => {
+    return res.json({ ok: true });
+  });
+
+  // GET /health/supabase - Supabase connection health check
+  app.get("/health/supabase", async (_req, res) => {
+    const config = getSupabaseConfig();
+    
+    if (!config.configured) {
+      return res.status(500).json({
+        ok: false,
+        error: `Missing environment variables: ${config.missing.join(', ')}`
+      });
+    }
+
+    if (!supabaseAdmin) {
+      return res.status(500).json({
+        ok: false,
+        error: "Supabase admin client not initialized"
+      });
+    }
+
+    try {
+      const { data, error } = await supabaseAdmin
+        .from('pg_catalog.pg_tables')
+        .select('tablename')
+        .eq('schemaname', 'public');
+
+      if (error) {
+        return res.status(500).json({
+          ok: false,
+          error: error.message
+        });
+      }
+
+      return res.json({
+        ok: true,
+        sample_tables: data?.map(row => row.tablename) || []
+      });
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : 'Unknown error';
+      return res.status(500).json({
+        ok: false,
+        error: message
+      });
+    }
+  });
+
   // POST /api/convert - Convert STL to SCL using Claude
   app.post("/api/convert", async (req, res) => {
     try {
