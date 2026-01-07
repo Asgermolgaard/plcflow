@@ -7,7 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useToast } from "@/hooks/use-toast";
 import { Cpu, Send, Loader2, Trash2, ArrowUpCircle, ArrowLeftRight, Sparkles, MessageCircle } from "lucide-react";
-import { apiRequest } from "@/lib/queryClient";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 import type { ChatMessage } from "@shared/schema";
 import { AuthStatus } from "@/components/auth-status";
 import { CreditsIndicator } from "@/components/credits-indicator";
@@ -65,6 +65,7 @@ export default function Chat() {
     },
     onSuccess: (data) => {
       setMessages((prev) => [...prev, data.message]);
+      queryClient.invalidateQueries({ queryKey: ['/api/balance'] });
     },
     onError: (error: Error) => {
       toast({

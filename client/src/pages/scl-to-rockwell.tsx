@@ -6,7 +6,7 @@ import { Card } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { Cpu, ArrowRight, ArrowLeftRight, Copy, Check, Loader2, AlertCircle, Sparkles, MessageCircle, ArrowUpCircle } from "lucide-react";
-import { apiRequest } from "@/lib/queryClient";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 import { AuthStatus } from "@/components/auth-status";
 import { CreditsIndicator } from "@/components/credits-indicator";
 
@@ -23,6 +23,7 @@ export default function SclToRockwell() {
     },
     onSuccess: (data) => {
       setRockwellOutput(data.stCode);
+      queryClient.invalidateQueries({ queryKey: ['/api/balance'] });
       toast({
         title: "Conversion Complete",
         description: "Your SCL code has been converted to Rockwell ST successfully.",

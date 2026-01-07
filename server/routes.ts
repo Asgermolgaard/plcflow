@@ -516,17 +516,24 @@ export async function registerRoutes(
   app.get("/api/balance", async (req, res) => {
     try {
       if (!supabaseAdmin) {
+        console.log('[/api/balance] DEBUG: supabaseAdmin not configured, returning none');
         return res.json({ ok: true, owner: 'none', balance: 0, credits_per_translation: TRANSLATION_COST_CREDITS });
       }
 
       const authHeader = req.headers.authorization;
+      const anonId = req.cookies?.anon_id;
+      
+      console.log('[/api/balance] DEBUG: authHeader present:', !!authHeader, '| anon_id cookie present:', !!anonId);
       
       if (authHeader?.startsWith('Bearer ') && supabasePublic) {
         const token = authHeader.slice(7);
         const { data: { user }, error: authError } = await supabasePublic.auth.getUser(token);
         
+        console.log('[/api/balance] DEBUG: auth token validation - user:', user?.id ?? 'none', '| error:', authError?.message ?? 'none');
+        
         if (!authError && user) {
           const balance = await getBalance('USER', user.id);
+          console.log('[/api/balance] DEBUG: selected owner=user, userId=' + user.id + ', balance=' + balance);
           return res.json({
             ok: true,
             owner: 'user',
@@ -536,9 +543,9 @@ export async function registerRoutes(
         }
       }
 
-      const anonId = req.cookies?.anon_id;
       if (anonId) {
         const balance = await getBalance('ANON', anonId);
+        console.log('[/api/balance] DEBUG: selected owner=anon, anonId=' + anonId + ', balance=' + balance);
         return res.json({
           ok: true,
           owner: 'anon',
@@ -547,6 +554,7 @@ export async function registerRoutes(
         });
       }
 
+      console.log('[/api/balance] DEBUG: selected owner=none (no auth, no anon_id)');
       return res.json({
         ok: true,
         owner: 'none',

@@ -23,11 +23,13 @@ export function useCreditsBalance() {
       const res = await fetch('/api/balance', {
         headers,
         credentials: 'include',
+        cache: 'no-store',
       });
       
       return res.json();
     },
-    staleTime: 30000,
+    staleTime: 0,
+    gcTime: 0,
   });
 
   const refreshBalance = () => {

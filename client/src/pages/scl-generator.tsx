@@ -11,7 +11,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useToast } from "@/hooks/use-toast";
 import { Cpu, Sparkles, Copy, Check, Loader2, AlertCircle, Download, Tag, ArrowUpCircle, ArrowLeftRight, MessageCircle } from "lucide-react";
-import { apiRequest } from "@/lib/queryClient";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 import type { SclGenerateResult, SemanticTag } from "@shared/schema";
 import { AuthStatus } from "@/components/auth-status";
 import { CreditsIndicator } from "@/components/credits-indicator";
@@ -37,6 +37,7 @@ export default function SclGenerator() {
       setGeneratorResult(data.result);
       setCurrentSclCode(data.result.scl_code_template);
       setShowTagModal(true);
+      queryClient.invalidateQueries({ queryKey: ['/api/balance'] });
       toast({
         title: "Generation Complete",
         description: "Your SCL code has been generated successfully.",

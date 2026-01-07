@@ -7,7 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { Cpu, ArrowRight, ArrowLeftRight, ArrowUpCircle, Copy, Check, Loader2, AlertCircle, Sparkles, MessageCircle } from "lucide-react";
-import { apiRequest } from "@/lib/queryClient";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 import { AuthStatus } from "@/components/auth-status";
 import { CreditsIndicator } from "@/components/credits-indicator";
 
@@ -45,6 +45,7 @@ export default function Converter() {
     },
     onSuccess: (data) => {
       setSclOutput(data.sclCode);
+      queryClient.invalidateQueries({ queryKey: ['/api/balance'] });
       toast({
         title: "Conversion Complete",
         description: "Your STL code has been converted to SCL successfully.",

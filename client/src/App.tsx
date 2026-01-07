@@ -1,4 +1,5 @@
 import { Switch, Route } from "wouter";
+import { useEffect } from "react";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
@@ -26,13 +27,34 @@ function Router() {
   );
 }
 
+function SessionInitializer({ children }: { children: React.ReactNode }) {
+  useEffect(() => {
+    async function initSession() {
+      try {
+        await fetch('/api/session/init', {
+          method: 'POST',
+          credentials: 'include',
+        });
+        queryClient.invalidateQueries({ queryKey: ['/api/balance'] });
+      } catch (err) {
+        console.error('Failed to init session:', err);
+      }
+    }
+    initSession();
+  }, []);
+  
+  return <>{children}</>;
+}
+
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <AuthProvider>
-          <Toaster />
-          <Router />
+          <SessionInitializer>
+            <Toaster />
+            <Router />
+          </SessionInitializer>
         </AuthProvider>
       </TooltipProvider>
     </QueryClientProvider>
