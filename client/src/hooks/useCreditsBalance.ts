@@ -9,15 +9,17 @@ interface BalanceResponse {
 }
 
 export function useCreditsBalance() {
-  const { session } = useAuth();
+  const { session, loading } = useAuth();
   const queryClient = useQueryClient();
 
+  const accessToken = session?.access_token;
+
   const { data, isLoading, refetch } = useQuery<BalanceResponse>({
-    queryKey: ['/api/balance', session?.access_token ? 'user' : 'anon'],
+    queryKey: ['/api/balance', accessToken ? 'user' : 'anon'],
     queryFn: async () => {
       const headers: HeadersInit = {};
-      if (session?.access_token) {
-        headers['Authorization'] = `Bearer ${session.access_token}`;
+      if (accessToken) {
+        headers['Authorization'] = `Bearer ${accessToken}`;
       }
       
       const res = await fetch('/api/balance', {
@@ -28,6 +30,7 @@ export function useCreditsBalance() {
       
       return res.json();
     },
+    enabled: !loading,
     staleTime: 0,
     gcTime: 0,
   });
@@ -40,7 +43,7 @@ export function useCreditsBalance() {
     balance: data?.balance ?? 0,
     owner: data?.owner ?? 'none',
     creditsPerTranslation: data?.credits_per_translation ?? 1000,
-    isLoading,
+    isLoading: loading || isLoading,
     refetch,
     refreshBalance,
   };
