@@ -7,6 +7,7 @@ import { FadeIn } from "@/components/fade-in";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { AuthStatus } from "@/components/auth-status";
+import { CreditsIndicator } from "@/components/credits-indicator";
 
 const advantages = [
   {
@@ -123,6 +124,7 @@ export default function Home() {
                 </Link>
               </Button>
               <div className="border-l h-6 mx-1" />
+              <CreditsIndicator />
               <AuthStatus />
             </div>
           </div>

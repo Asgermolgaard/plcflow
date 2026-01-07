@@ -1,0 +1,60 @@
+Update my existing React UI (do not change backend architecture) to add:
+
+A) Credits balance indicator (visible in the header)
+1) Add a small indicator in the header/top-right that shows:
+   - "Credits: <balance> (~<balance/1000> translations)"
+   - If user is anonymous, label "Anon"
+   - If signed in, label "Account"
+2) The balance should update:
+   - On page load
+   - After a translation completes
+   - After login/signup completes
+
+Implementation approach:
+- Add a GET /api/balance endpoint in the existing Express backend (server/routes.ts):
+   - If Authorization bearer token valid: owner='user', balance = sum(credit_ledger.amount where owner_type='USER' owner_id=userId)
+   - Else if anon_id cookie exists: owner='anon', balance = sum(credit_ledger.amount where owner_type='ANON' owner_id=anon_id)
+   - Else: owner='none', balance=0
+   - Return JSON: { ok:true, owner, balance, credits_per_translation: 1000 }
+
+- In the React frontend:
+   - Create a small hook (e.g., useCreditsBalance) that fetches /api/balance.
+   - When signed in, include Authorization: Bearer <access_token> and credentials:'include'.
+   - When not signed in, call without Authorization but still use credentials:'include'.
+   - Render the returned balance in the header.
+
+B) Signup bonus messaging + actual bonus grant
+1) UI messaging:
+   - On the Sign In / Sign Up screen, show a clear line:
+     "Create an account and get +10,000 credits."
+   - After successful signup, show a toast/notice:
+     "+10,000 signup bonus applied."
+
+2) Backend: grant +10,000 credits ONCE per user when they sign up (first time only).
+   - Add a new endpoint POST /api/auth/signup-bonus (or integrate into existing /api/auth/merge-anon):
+     - Requires Authorization bearer token verified via supabasePublic.auth.getUser(token)
+     - Ensure profiles row exists
+     - Check if bonus already granted:
+        look for a credit_ledger row for owner_type='USER', owner_id=userId, reason='signup_bonus'
+     - If not present: insert credit_ledger row:
+        { owner_type:'USER', owner_id:userId, amount: 10000, reason:'signup_bonus', request_id:`signup_bonus:${userId}` }
+     - Return { ok:true, granted:true, amount:10000 } or { ok:true, granted:false }
+
+3) Frontend: after successful signup (NOT login), call:
+   - POST /api/auth/merge-anon (existing)
+   - then POST /api/auth/signup-bonus (new)
+   - then refresh /api/balance and update the header
+
+C) Keep existing functionality intact:
+- Do NOT remove anonymous credits.
+- Keep merge behavior.
+- Ensure the signup bonus is only granted once per user.
+- Do not hardcode any secrets.
+- Use credentials:'include' on all calls that need cookies.
+
+After implementing, tell me:
+- Where the balance indicator is shown
+- How to test the flow:
+  1) anonymous translate -> balance decreases
+  2) signup -> merge + bonus -> balance increases by remaining anon credits + 10,000
+  3) login again later -> bonus does NOT grant again

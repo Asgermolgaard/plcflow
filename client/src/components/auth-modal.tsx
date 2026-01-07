@@ -5,7 +5,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/lib/authContext";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2 } from "lucide-react";
+import { useCreditsBalance } from "@/hooks/useCreditsBalance";
+import { Loader2, Gift } from "lucide-react";
 
 interface AuthModalProps {
   open: boolean;
@@ -20,6 +21,7 @@ export function AuthModal({ open, onOpenChange }: AuthModalProps) {
   const [error, setError] = useState<string | null>(null);
   const { signIn, signUp } = useAuth();
   const { toast } = useToast();
+  const { refreshBalance } = useCreditsBalance();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -40,6 +42,35 @@ export function AuthModal({ open, onOpenChange }: AuthModalProps) {
             description: `${result.mergeResult.transferred.toLocaleString()} credits were transferred to your account.`,
           });
         }
+        
+        if (mode === "signup") {
+          try {
+            const { getSupabase } = await import("@/lib/supabaseClient");
+            const supabase = getSupabase();
+            if (supabase) {
+              const { data: { session: sess } } = await supabase.auth.getSession();
+              if (sess?.access_token) {
+                const bonusRes = await fetch("/api/auth/signup-bonus", {
+                  method: "POST",
+                  headers: { Authorization: `Bearer ${sess.access_token}` },
+                  credentials: "include",
+                });
+                const bonusData = await bonusRes.json();
+                if (bonusData.granted) {
+                  toast({
+                    title: "Signup Bonus Applied",
+                    description: `+${bonusData.amount.toLocaleString()} signup bonus credits added to your account.`,
+                  });
+                }
+              }
+            }
+          } catch (bonusError) {
+            console.error("Failed to grant signup bonus:", bonusError);
+          }
+        }
+        
+        refreshBalance();
+        
         toast({
           title: mode === "login" ? "Signed In" : "Account Created",
           description: mode === "login" 
@@ -69,6 +100,12 @@ export function AuthModal({ open, onOpenChange }: AuthModalProps) {
               ? "Sign in to save your credits and access them anywhere." 
               : "Create an account to save your progress and credits."}
           </DialogDescription>
+          {mode === "signup" && (
+            <div className="flex items-center gap-2 mt-3 p-3 rounded-md bg-primary/10 text-sm" data-testid="text-signup-bonus-info">
+              <Gift className="w-4 h-4 text-primary flex-shrink-0" />
+              <span>Create an account and get <strong>+10,000 credits</strong></span>
+            </div>
+          )}
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">

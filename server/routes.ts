@@ -512,6 +512,124 @@ export async function registerRoutes(
     }
   });
 
+  // GET /api/balance - Get current credit balance
+  app.get("/api/balance", async (req, res) => {
+    try {
+      if (!supabaseAdmin) {
+        return res.json({ ok: true, owner: 'none', balance: 0, credits_per_translation: TRANSLATION_COST_CREDITS });
+      }
+
+      const authHeader = req.headers.authorization;
+      
+      if (authHeader?.startsWith('Bearer ') && supabasePublic) {
+        const token = authHeader.slice(7);
+        const { data: { user }, error: authError } = await supabasePublic.auth.getUser(token);
+        
+        if (!authError && user) {
+          const balance = await getBalance('USER', user.id);
+          return res.json({
+            ok: true,
+            owner: 'user',
+            balance,
+            credits_per_translation: TRANSLATION_COST_CREDITS
+          });
+        }
+      }
+
+      const anonId = req.cookies?.anon_id;
+      if (anonId) {
+        const balance = await getBalance('ANON', anonId);
+        return res.json({
+          ok: true,
+          owner: 'anon',
+          balance,
+          credits_per_translation: TRANSLATION_COST_CREDITS
+        });
+      }
+
+      return res.json({
+        ok: true,
+        owner: 'none',
+        balance: 0,
+        credits_per_translation: TRANSLATION_COST_CREDITS
+      });
+    } catch (error: unknown) {
+      console.error('Balance error:', error);
+      return res.json({ ok: true, owner: 'none', balance: 0, credits_per_translation: TRANSLATION_COST_CREDITS });
+    }
+  });
+
+  // POST /api/auth/signup-bonus - Grant one-time signup bonus
+  app.post("/api/auth/signup-bonus", async (req, res) => {
+    try {
+      if (!supabaseAdmin || !supabasePublic) {
+        return res.status(500).json({ ok: false, error: "Database not configured" });
+      }
+
+      const authHeader = req.headers.authorization;
+      if (!authHeader?.startsWith('Bearer ')) {
+        return res.status(401).json({ ok: false, error: "unauthorized" });
+      }
+
+      const token = authHeader.slice(7);
+      const { data: { user }, error: authError } = await supabasePublic.auth.getUser(token);
+      
+      if (authError || !user) {
+        return res.status(401).json({ ok: false, error: "unauthorized" });
+      }
+
+      const userId = user.id;
+
+      const { data: existingProfile } = await supabaseAdmin
+        .from('profiles')
+        .select('id')
+        .eq('id', userId)
+        .single();
+
+      if (!existingProfile) {
+        await supabaseAdmin
+          .from('profiles')
+          .insert({ id: userId, plan: 'free', plan_status: 'inactive', overage_unreported_credits: 0 });
+      }
+
+      const bonusRequestId = `signup_bonus:${userId}`;
+      
+      const { data: existingBonus } = await supabaseAdmin
+        .from('credit_ledger')
+        .select('id')
+        .eq('owner_type', 'USER')
+        .eq('owner_id', userId)
+        .eq('reason', 'signup_bonus')
+        .single();
+
+      if (existingBonus) {
+        return res.json({ ok: true, granted: false, reason: "already_granted" });
+      }
+
+      const SIGNUP_BONUS_AMOUNT = 10000;
+
+      await supabaseAdmin
+        .from('credit_ledger')
+        .insert({
+          owner_type: 'USER',
+          owner_id: userId,
+          amount: SIGNUP_BONUS_AMOUNT,
+          reason: 'signup_bonus',
+          request_id: bonusRequestId
+        });
+
+      return res.json({
+        ok: true,
+        granted: true,
+        amount: SIGNUP_BONUS_AMOUNT
+      });
+    } catch (error: unknown) {
+      console.error('Signup bonus error:', error);
+      const message = error instanceof Error ? error.message : 'Unknown error';
+      return res.status(500).json({ ok: false, error: message });
+    }
+  });
+
   // POST /api/convert - Convert STL to SCL using Claude
   app.post("/api/convert", async (req, res) => {
     try {

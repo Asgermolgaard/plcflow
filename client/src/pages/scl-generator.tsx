@@ -14,6 +14,7 @@ import { Cpu, Sparkles, Copy, Check, Loader2, AlertCircle, Download, Tag, ArrowU
 import { apiRequest } from "@/lib/queryClient";
 import type { SclGenerateResult, SemanticTag } from "@shared/schema";
 import { AuthStatus } from "@/components/auth-status";
+import { CreditsIndicator } from "@/components/credits-indicator";
 
 export default function SclGenerator() {
   const [description, setDescription] = useState("");
@@ -224,6 +225,7 @@ export default function SclGenerator() {
                 </Link>
               </Button>
               <div className="border-l h-6 mx-1" />
+              <CreditsIndicator />
               <AuthStatus />
             </div>
           </div>

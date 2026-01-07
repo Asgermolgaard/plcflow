@@ -33,6 +33,15 @@ export default function AuthCallback() {
           } catch {
           }
           
+          try {
+            await fetch("/api/auth/signup-bonus", {
+              method: "POST",
+              headers: { Authorization: `Bearer ${session.access_token}` },
+              credentials: "include",
+            });
+          } catch {
+          }
+          
           setLocation("/");
           return;
         }

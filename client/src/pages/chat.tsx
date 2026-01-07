@@ -10,6 +10,7 @@ import { Cpu, Send, Loader2, Trash2, ArrowUpCircle, ArrowLeftRight, Sparkles, Me
 import { apiRequest } from "@/lib/queryClient";
 import type { ChatMessage } from "@shared/schema";
 import { AuthStatus } from "@/components/auth-status";
+import { CreditsIndicator } from "@/components/credits-indicator";
 
 function renderTextWithLinks(text: string): (string | JSX.Element)[] {
   const urlRegex = /(https?:\/\/[^\s<>"{}|\\^`[\]]+)/g;
@@ -144,6 +145,7 @@ export default function Chat() {
                 </Link>
               </Button>
               <div className="border-l h-6 mx-1" />
+              <CreditsIndicator />
               <AuthStatus />
             </div>
           </div>

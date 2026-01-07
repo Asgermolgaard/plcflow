@@ -9,6 +9,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Cpu, ArrowRight, ArrowLeftRight, ArrowUpCircle, Copy, Check, Loader2, AlertCircle, Sparkles, MessageCircle } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { AuthStatus } from "@/components/auth-status";
+import { CreditsIndicator } from "@/components/credits-indicator";
 
 type StlSourceType = "s7-300" | "s7-400";
 type SclTargetType = "s7-1200" | "s7-1500";
@@ -146,6 +147,7 @@ export default function Converter() {
                 </Link>
               </Button>
               <div className="border-l h-6 mx-1" />
+              <CreditsIndicator />
               <AuthStatus />
             </div>
           </div>

@@ -8,6 +8,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Cpu, ArrowRight, ArrowLeftRight, Copy, Check, Loader2, AlertCircle, Sparkles, MessageCircle, ArrowUpCircle } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { AuthStatus } from "@/components/auth-status";
+import { CreditsIndicator } from "@/components/credits-indicator";
 
 export default function SclToRockwell() {
   const [sclInput, setSclInput] = useState("");
@@ -124,6 +125,7 @@ export default function SclToRockwell() {
                 </Link>
               </Button>
               <div className="border-l h-6 mx-1" />
+              <CreditsIndicator />
               <AuthStatus />
             </div>
           </div>
