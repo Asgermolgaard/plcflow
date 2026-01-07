@@ -52,7 +52,12 @@ async function buildAll() {
     bundle: true,
     format: "cjs",
     outfile: "dist/index.cjs",
+    banner: {
+      js: `var import_meta_url = require("url").pathToFileURL(__filename).href;var import_meta_dirname = __dirname;`,
+    },
     define: {
+      "import.meta.url": "import_meta_url",
+      "import.meta.dirname": "import_meta_dirname",
       "process.env.NODE_ENV": '"production"',
     },
     minify: true,
