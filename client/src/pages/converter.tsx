@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useMemo } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
@@ -7,7 +7,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { Cpu, ArrowRight, ArrowLeftRight, ArrowUpCircle, Copy, Check, Loader2, AlertCircle, Sparkles, MessageCircle } from "lucide-react";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { queryClient } from "@/lib/queryClient";
+import { useAuth } from "@/lib/authContext";
 import { AuthStatus } from "@/components/auth-status";
 import { CreditsIndicator } from "@/components/credits-indicator";
 
@@ -31,17 +32,37 @@ export default function Converter() {
   const [stlSource, setStlSource] = useState<StlSourceType>("s7-300");
   const [sclTarget, setSclTarget] = useState<SclTargetType>("s7-1500");
   const { toast } = useToast();
+  const { session } = useAuth();
+
+  const authHeaders = useMemo(() => {
+    const headers: Record<string, string> = { "Content-Type": "application/json" };
+    if (session?.access_token) {
+      headers["Authorization"] = `Bearer ${session.access_token}`;
+    }
+    return headers;
+  }, [session?.access_token]);
 
   const conversionLabel = `${STL_SOURCE_LABELS[stlSource].replace("Siemens ", "")} → ${SCL_TARGET_LABELS[sclTarget].replace("Siemens ", "")}`;
 
   const convertMutation = useMutation({
     mutationFn: async (stlCode: string) => {
-      const response = await apiRequest("POST", "/api/convert", { 
-        stlCode,
-        stlSource,
-        sclTarget,
+      const request_id = `convert-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      const response = await fetch("/api/translate", {
+        method: "POST",
+        headers: authHeaders,
+        credentials: "include",
+        body: JSON.stringify({ 
+          request_id,
+          stlCode,
+          stlSource,
+          sclTarget,
+        }),
       });
-      return response.json();
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.error || data.message || "Conversion failed");
+      }
+      return data;
     },
     onSuccess: (data) => {
       setSclOutput(data.sclCode);

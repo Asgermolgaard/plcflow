@@ -1,4 +1,4 @@
-import type { Express } from "express";
+import type { Express, Request } from "express";
 import { createServer, type Server } from "http";
 import Anthropic from "@anthropic-ai/sdk";
 import { readFileSync } from "fs";
@@ -137,6 +137,93 @@ export async function registerRoutes(
       .from('profiles')
       .update({ overage_unreported_credits: 0 })
       .eq('id', userId);
+  }
+
+  // Helper: Charge credits for a request (returns { ok, ownerType, ownerId, balance, error? })
+  async function chargeCredits(req: Request, requestId: string): Promise<{
+    ok: boolean;
+    ownerType?: 'ANON' | 'USER';
+    ownerId?: string;
+    balance?: number;
+    error?: string;
+    status?: number;
+  }> {
+    if (!supabaseAdmin) {
+      return { ok: false, error: "Database not configured", status: 500 };
+    }
+
+    let ownerType: 'ANON' | 'USER' = 'ANON';
+    let ownerId: string | null = null;
+
+    const authHeader = req.headers.authorization;
+    if (authHeader?.startsWith('Bearer ') && supabasePublic) {
+      const token = authHeader.slice(7);
+      const { data: { user }, error } = await supabasePublic.auth.getUser(token);
+      if (!error && user) {
+        ownerType = 'USER';
+        ownerId = user.id;
+      }
+    }
+
+    if (!ownerId) {
+      ownerId = req.cookies?.anon_id;
+      if (!ownerId) {
+        return { ok: false, error: "No session. Call /api/session/init first.", status: 401 };
+      }
+      ownerType = 'ANON';
+    }
+
+    // Check for idempotency
+    const { data: existingCharge } = await supabaseAdmin
+      .from('credit_ledger')
+      .select('id')
+      .eq('request_id', requestId)
+      .eq('owner_type', ownerType)
+      .eq('owner_id', ownerId)
+      .single();
+
+    if (existingCharge) {
+      const balance = await getBalance(ownerType, ownerId);
+      return { ok: true, ownerType, ownerId, balance };
+    }
+
+    const currentBalance = await getBalance(ownerType, ownerId);
+    if (currentBalance < TRANSLATION_COST_CREDITS) {
+      return { ok: false, error: "Insufficient credits", status: 402 };
+    }
+
+    const { error: chargeError } = await supabaseAdmin
+      .from('credit_ledger')
+      .insert({
+        owner_type: ownerType,
+        owner_id: ownerId,
+        amount: -TRANSLATION_COST_CREDITS,
+        reason: 'api_usage',
+        request_id: requestId
+      });
+
+    if (chargeError) {
+      console.error('Error charging credits:', chargeError);
+      return { ok: false, error: "Failed to process payment", status: 500 };
+    }
+
+    const newBalance = await getBalance(ownerType, ownerId);
+    return { ok: true, ownerType, ownerId, balance: newBalance };
+  }
+
+  // Helper: Refund credits if operation fails
+  async function refundCredits(ownerType: 'ANON' | 'USER', ownerId: string, requestId: string): Promise<void> {
+    if (!supabaseAdmin) return;
+    
+    await supabaseAdmin
+      .from('credit_ledger')
+      .insert({
+        owner_type: ownerType,
+        owner_id: ownerId,
+        amount: TRANSLATION_COST_CREDITS,
+        reason: 'refund',
+        request_id: `${requestId}:refund`
+      });
   }
 
   // POST /api/session/init - Initialize anonymous session
@@ -516,24 +603,18 @@ export async function registerRoutes(
   app.get("/api/balance", async (req, res) => {
     try {
       if (!supabaseAdmin) {
-        console.log('[/api/balance] DEBUG: supabaseAdmin not configured, returning none');
         return res.json({ ok: true, owner: 'none', balance: 0, credits_per_translation: TRANSLATION_COST_CREDITS });
       }
 
       const authHeader = req.headers.authorization;
       const anonId = req.cookies?.anon_id;
       
-      console.log('[/api/balance] DEBUG: authHeader present:', !!authHeader, '| anon_id cookie present:', !!anonId);
-      
       if (authHeader?.startsWith('Bearer ') && supabasePublic) {
         const token = authHeader.slice(7);
         const { data: { user }, error: authError } = await supabasePublic.auth.getUser(token);
         
-        console.log('[/api/balance] DEBUG: auth token validation - user:', user?.id ?? 'none', '| error:', authError?.message ?? 'none');
-        
         if (!authError && user) {
           const balance = await getBalance('USER', user.id);
-          console.log('[/api/balance] DEBUG: selected owner=user, userId=' + user.id + ', balance=' + balance);
           return res.json({
             ok: true,
             owner: 'user',
@@ -545,7 +626,6 @@ export async function registerRoutes(
 
       if (anonId) {
         const balance = await getBalance('ANON', anonId);
-        console.log('[/api/balance] DEBUG: selected owner=anon, anonId=' + anonId + ', balance=' + balance);
         return res.json({
           ok: true,
           owner: 'anon',
@@ -554,7 +634,6 @@ export async function registerRoutes(
         });
       }
 
-      console.log('[/api/balance] DEBUG: selected owner=none (no auth, no anon_id)');
       return res.json({
         ok: true,
         owner: 'none',
@@ -763,9 +842,22 @@ export async function registerRoutes(
       }
 
       const { description } = parseResult.data;
+      const requestId = req.body.request_id || `scl-gen-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+
+      // Charge credits
+      const chargeResult = await chargeCredits(req, requestId);
+      if (!chargeResult.ok) {
+        return res.status(chargeResult.status || 500).json({
+          error: chargeResult.error,
+          message: chargeResult.error,
+        });
+      }
 
       const apiKey = process.env.ANTHROPIC_API_KEY;
       if (!apiKey) {
+        if (chargeResult.ownerType && chargeResult.ownerId) {
+          await refundCredits(chargeResult.ownerType, chargeResult.ownerId, requestId);
+        }
         return res.status(500).json({
           error: "Configuration error",
           message: "API key not configured. Please contact the administrator.",
@@ -844,6 +936,9 @@ export async function registerRoutes(
 
       return res.json({
         result: validateResult.data,
+        balance: chargeResult.balance,
+        owner: chargeResult.ownerType === 'ANON' ? 'anon' : 'user',
+        cost: TRANSLATION_COST_CREDITS,
         usage: {
           inputTokens: message.usage.input_tokens,
           outputTokens: message.usage.output_tokens,
@@ -921,8 +1016,22 @@ export async function registerRoutes(
         });
       }
 
+      const requestId = req.body.request_id || `scl-rock-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+
+      // Charge credits
+      const chargeResult = await chargeCredits(req, requestId);
+      if (!chargeResult.ok) {
+        return res.status(chargeResult.status || 500).json({
+          error: chargeResult.error,
+          message: chargeResult.error,
+        });
+      }
+
       const apiKey = process.env.ANTHROPIC_API_KEY;
       if (!apiKey) {
+        if (chargeResult.ownerType && chargeResult.ownerId) {
+          await refundCredits(chargeResult.ownerType, chargeResult.ownerId, requestId);
+        }
         return res.status(500).json({
           error: "Configuration error",
           message: "API key not configured. Please contact the administrator.",
@@ -990,6 +1099,9 @@ export async function registerRoutes(
         semanticTags: parsedResult.semantic_tags || [],
         assumptions: parsedResult.assumptions || [],
         questions: parsedResult.questions || [],
+        balance: chargeResult.balance,
+        owner: chargeResult.ownerType === 'ANON' ? 'anon' : 'user',
+        cost: TRANSLATION_COST_CREDITS,
         usage: {
           inputTokens: message.usage.input_tokens,
           outputTokens: message.usage.output_tokens,
@@ -1106,8 +1218,22 @@ export async function registerRoutes(
         });
       }
 
+      const requestId = req.body.request_id || `chat-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+
+      // Charge credits
+      const chargeResult = await chargeCredits(req, requestId);
+      if (!chargeResult.ok) {
+        return res.status(chargeResult.status || 500).json({
+          error: chargeResult.error,
+          message: chargeResult.error,
+        });
+      }
+
       const apiKey = process.env.ANTHROPIC_API_KEY;
       if (!apiKey) {
+        if (chargeResult.ownerType && chargeResult.ownerId) {
+          await refundCredits(chargeResult.ownerType, chargeResult.ownerId, requestId);
+        }
         return res.status(500).json({
           error: "Configuration error",
           message: "API key not configured. Please contact the administrator.",
@@ -1155,6 +1281,9 @@ export async function registerRoutes(
           role: "assistant",
           content: textContent.text,
         },
+        balance: chargeResult.balance,
+        owner: chargeResult.ownerType === 'ANON' ? 'anon' : 'user',
+        cost: TRANSLATION_COST_CREDITS,
         usage: {
           inputTokens: message.usage.input_tokens,
           outputTokens: message.usage.output_tokens,

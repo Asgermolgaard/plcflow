@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useMemo } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
@@ -11,7 +11,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useToast } from "@/hooks/use-toast";
 import { Cpu, Sparkles, Copy, Check, Loader2, AlertCircle, Download, Tag, ArrowUpCircle, ArrowLeftRight, MessageCircle } from "lucide-react";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { queryClient } from "@/lib/queryClient";
+import { useAuth } from "@/lib/authContext";
 import type { SclGenerateResult, SemanticTag } from "@shared/schema";
 import { AuthStatus } from "@/components/auth-status";
 import { CreditsIndicator } from "@/components/credits-indicator";
@@ -25,11 +26,30 @@ export default function SclGenerator() {
   const [copied, setCopied] = useState(false);
   const [renameErrors, setRenameErrors] = useState<string[]>([]);
   const { toast } = useToast();
+  const { session } = useAuth();
+
+  const authHeaders = useMemo(() => {
+    const headers: Record<string, string> = { "Content-Type": "application/json" };
+    if (session?.access_token) {
+      headers["Authorization"] = `Bearer ${session.access_token}`;
+    }
+    return headers;
+  }, [session?.access_token]);
 
   const generateMutation = useMutation({
     mutationFn: async (desc: string) => {
-      const response = await apiRequest("POST", "/api/scl-generate", { description: desc });
-      return response.json();
+      const request_id = `scl-gen-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      const response = await fetch("/api/scl-generate", {
+        method: "POST",
+        headers: authHeaders,
+        credentials: "include",
+        body: JSON.stringify({ description: desc, request_id }),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.error || data.message || "Generation failed");
+      }
+      return data;
     },
     onSuccess: (data) => {
       setTagEdits({});

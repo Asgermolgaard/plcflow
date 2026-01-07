@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useMemo } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
@@ -6,7 +6,8 @@ import { Card } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { Cpu, ArrowRight, ArrowLeftRight, Copy, Check, Loader2, AlertCircle, Sparkles, MessageCircle, ArrowUpCircle } from "lucide-react";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { queryClient } from "@/lib/queryClient";
+import { useAuth } from "@/lib/authContext";
 import { AuthStatus } from "@/components/auth-status";
 import { CreditsIndicator } from "@/components/credits-indicator";
 
@@ -15,11 +16,30 @@ export default function SclToRockwell() {
   const [rockwellOutput, setRockwellOutput] = useState("");
   const [copied, setCopied] = useState(false);
   const { toast } = useToast();
+  const { session } = useAuth();
+
+  const authHeaders = useMemo(() => {
+    const headers: Record<string, string> = { "Content-Type": "application/json" };
+    if (session?.access_token) {
+      headers["Authorization"] = `Bearer ${session.access_token}`;
+    }
+    return headers;
+  }, [session?.access_token]);
 
   const convertMutation = useMutation({
     mutationFn: async (sclCode: string) => {
-      const response = await apiRequest("POST", "/api/scl-to-rockwell", { sclCode });
-      return response.json();
+      const request_id = `scl-rock-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      const response = await fetch("/api/scl-to-rockwell", {
+        method: "POST",
+        headers: authHeaders,
+        credentials: "include",
+        body: JSON.stringify({ sclCode, request_id }),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.error || data.message || "Conversion failed");
+      }
+      return data;
     },
     onSuccess: (data) => {
       setRockwellOutput(data.stCode);

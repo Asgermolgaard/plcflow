@@ -7,7 +7,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useToast } from "@/hooks/use-toast";
 import { Cpu, Send, Loader2, Trash2, ArrowUpCircle, ArrowLeftRight, Sparkles, MessageCircle } from "lucide-react";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { queryClient } from "@/lib/queryClient";
+import { useAuth } from "@/lib/authContext";
 import type { ChatMessage } from "@shared/schema";
 import { AuthStatus } from "@/components/auth-status";
 import { CreditsIndicator } from "@/components/credits-indicator";
@@ -42,6 +43,15 @@ export default function Chat() {
   const scrollRef = useRef<HTMLDivElement>(null);
   const messagesRef = useRef<ChatMessage[]>([]);
   const { toast } = useToast();
+  const { session } = useAuth();
+
+  const authHeaders = useMemo(() => {
+    const headers: Record<string, string> = { "Content-Type": "application/json" };
+    if (session?.access_token) {
+      headers["Authorization"] = `Bearer ${session.access_token}`;
+    }
+    return headers;
+  }, [session?.access_token]);
 
   // Keep ref in sync with state for use in callbacks
   useEffect(() => {
@@ -60,8 +70,18 @@ export default function Chat() {
 
   const chatMutation = useMutation({
     mutationFn: async (allMessages: ChatMessage[]) => {
-      const response = await apiRequest("POST", "/api/chat", { messages: allMessages });
-      return response.json();
+      const request_id = `chat-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      const response = await fetch("/api/chat", {
+        method: "POST",
+        headers: authHeaders,
+        credentials: "include",
+        body: JSON.stringify({ messages: allMessages, request_id }),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.error || data.message || "Chat failed");
+      }
+      return data;
     },
     onSuccess: (data) => {
       setMessages((prev) => [...prev, data.message]);
