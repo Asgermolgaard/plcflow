@@ -1,0 +1,73 @@
+Stripe Checkout payment succeeds, but the user account remains on plan='free' and plan_status='inactive'.
+
+This means the Stripe webhook is not correctly updating the profiles table after subscription creation.
+
+Please fix the Stripe webhook handling so that subscription state is fully synced to Supabase.
+
+Context:
+- Checkout works and payment succeeds (Pro plan).
+- Stripe webhooks are configured and hitting POST /api/stripe/webhook.
+- profiles table has:
+  - stripe_customer_id
+  - stripe_subscription_id
+  - stripe_overage_subscription_item_id
+  - plan
+  - plan_status
+  - current_period_end
+- User remains free after paying.
+
+Required fixes:
+
+1) In POST /api/stripe/webhook:
+- Ensure webhook signature verification works (raw body).
+- Log each received event type (for debugging).
+
+2) On `checkout.session.completed`:
+- Fetch the full subscription using session.subscription
+- Store:
+  - profiles.stripe_customer_id
+  - profiles.stripe_subscription_id
+
+3) On `customer.subscription.created` AND `customer.subscription.updated`:
+- Determine the user by:
+  - subscription.customer → profiles.stripe_customer_id
+- Update profiles:
+  - plan_status:
+      active | trialing → 'active'
+      past_due → 'past_due'
+      canceled | unpaid | incomplete_expired → 'inactive'
+  - plan:
+      if subscription contains STRIPE_PRICE_PRO → 'pro'
+      if subscription contains STRIPE_PRICE_STARTER → 'starter'
+  - stripe_subscription_id
+  - current_period_end = subscription.current_period_end
+
+4) Store overage subscription item:
+- From subscription.items.data
+- Find the item whose price.id === STRIPE_PRICE_OVERAGE
+- Save its subscription_item.id into profiles.stripe_overage_subscription_item_id
+
+5) Ensure idempotency:
+- Multiple webhook deliveries must not duplicate updates
+- Use subscription.id as a stable key
+
+6) Add temporary logging:
+- When webhook updates a profile, log:
+  userId, plan, plan_status, subscription.status
+
+7) After fix:
+- Buying Pro in Stripe Checkout must immediately:
+  - Set plan='pro'
+  - Set plan_status='active'
+  - Allow overage billing
+  - Show correct plan in UI without manual refresh
+
+Do NOT:
+- Change pricing
+- Recreate Stripe products
+- Reset user credits
+- Break existing endpoints
+
+After implementing:
+- Tell me which webhook events actually update the profile
+- Tell me how to verify via Stripe “Send test event”

@@ -1606,25 +1606,94 @@ export function registerStripeWebhook(app: Express): void {
       console.log(`[Stripe Webhook] Received event: ${event.type}`);
 
       try {
+        // Helper function to extract plan info from subscription
+        const extractSubscriptionInfo = (subscription: Stripe.Subscription) => {
+          const starterPriceId = process.env.STRIPE_PRICE_STARTER;
+          const proPriceId = process.env.STRIPE_PRICE_PRO;
+          const overagePriceId = process.env.STRIPE_PRICE_OVERAGE;
+
+          let plan = "free";
+          let overageSubscriptionItemId: string | null = null;
+
+          for (const item of subscription.items.data) {
+            const priceId = item.price.id;
+            if (priceId === starterPriceId) {
+              plan = "starter";
+            } else if (priceId === proPriceId) {
+              plan = "pro";
+            } else if (priceId === overagePriceId) {
+              overageSubscriptionItemId = item.id;
+            }
+          }
+
+          let planStatus: string;
+          switch (subscription.status) {
+            case "active":
+            case "trialing":
+              planStatus = "active";
+              break;
+            case "past_due":
+              planStatus = "past_due";
+              break;
+            default:
+              planStatus = "inactive";
+          }
+
+          return { plan, planStatus, overageSubscriptionItemId };
+        };
+
         switch (event.type) {
           case "checkout.session.completed": {
             const session = event.data.object as Stripe.Checkout.Session;
             const userId = session.client_reference_id || session.metadata?.user_id;
+            const planFromMetadata = session.metadata?.plan;
             
             if (!userId) {
               console.error("[Stripe Webhook] No user ID in checkout session");
               break;
             }
 
-            await supabaseAdmin
-              .from("profiles")
-              .upsert({
-                id: userId,
-                stripe_customer_id: session.customer as string,
-                stripe_subscription_id: session.subscription as string,
-              }, { onConflict: 'id' });
+            console.log(`[Stripe Webhook] checkout.session.completed: userId=${userId}, customer=${session.customer}, subscription=${session.subscription}, plan=${planFromMetadata}`);
 
-            console.log(`[Stripe Webhook] Checkout completed for user ${userId}`);
+            // Fetch the full subscription to get all details
+            const subscriptionId = session.subscription as string;
+            if (!subscriptionId) {
+              console.error("[Stripe Webhook] No subscription ID in checkout session");
+              // Still update customer ID even without subscription
+              await supabaseAdmin
+                .from("profiles")
+                .upsert({
+                  id: userId,
+                  stripe_customer_id: session.customer as string,
+                }, { onConflict: 'id' });
+              break;
+            }
+
+            const subscription = await stripe.subscriptions.retrieve(subscriptionId);
+            const { plan, planStatus, overageSubscriptionItemId } = extractSubscriptionInfo(subscription);
+
+            const updateData: Record<string, unknown> = {
+              id: userId,
+              stripe_customer_id: session.customer as string,
+              stripe_subscription_id: subscriptionId,
+              plan,
+              plan_status: planStatus,
+              current_period_end: new Date(subscription.current_period_end * 1000).toISOString(),
+            };
+
+            if (overageSubscriptionItemId) {
+              updateData.stripe_overage_subscription_item_id = overageSubscriptionItemId;
+            }
+
+            const { error: upsertError } = await supabaseAdmin
+              .from("profiles")
+              .upsert(updateData, { onConflict: 'id' });
+
+            if (upsertError) {
+              console.error("[Stripe Webhook] Failed to update profile:", upsertError);
+            } else {
+              console.log(`[Stripe Webhook] Profile updated via checkout.session.completed: userId=${userId}, plan=${plan}, planStatus=${planStatus}, overageItemId=${overageSubscriptionItemId}`);
+            }
             break;
           }
 
@@ -1633,52 +1702,35 @@ export function registerStripeWebhook(app: Express): void {
             const subscription = event.data.object as Stripe.Subscription;
             const customerId = subscription.customer as string;
 
+            console.log(`[Stripe Webhook] ${event.type}: customerId=${customerId}, subscriptionId=${subscription.id}, status=${subscription.status}`);
+
             // Find user by stripe_customer_id
-            const { data: profile } = await supabaseAdmin
+            let profile = await supabaseAdmin
               .from("profiles")
               .select("id")
               .eq("stripe_customer_id", customerId)
-              .single();
+              .single()
+              .then(r => r.data);
+
+            // Fallback: try to find by subscription metadata user_id
+            if (!profile && subscription.metadata?.user_id) {
+              const metadataUserId = subscription.metadata.user_id;
+              console.log(`[Stripe Webhook] Profile not found by customer, trying metadata user_id: ${metadataUserId}`);
+              profile = await supabaseAdmin
+                .from("profiles")
+                .select("id")
+                .eq("id", metadataUserId)
+                .single()
+                .then(r => r.data);
+            }
 
             if (!profile) {
-              console.error("[Stripe Webhook] No profile found for customer:", customerId);
+              console.error(`[Stripe Webhook] No profile found for customer: ${customerId} (will be handled by checkout.session.completed)`);
               break;
             }
 
             const userId = profile.id;
-
-            // Determine plan status
-            let planStatus: string;
-            switch (subscription.status) {
-              case "active":
-              case "trialing":
-                planStatus = "active";
-                break;
-              case "past_due":
-                planStatus = "past_due";
-                break;
-              default:
-                planStatus = "inactive";
-            }
-
-            // Determine plan type based on price
-            const starterPriceId = process.env.STRIPE_PRICE_STARTER;
-            const proPriceId = process.env.STRIPE_PRICE_PRO;
-            const overagePriceId = process.env.STRIPE_PRICE_OVERAGE;
-
-            let plan = "free";
-            let overageSubscriptionItemId: string | null = null;
-
-            for (const item of subscription.items.data) {
-              const priceId = item.price.id;
-              if (priceId === starterPriceId) {
-                plan = "starter";
-              } else if (priceId === proPriceId) {
-                plan = "pro";
-              } else if (priceId === overagePriceId) {
-                overageSubscriptionItemId = item.id;
-              }
-            }
+            const { plan, planStatus, overageSubscriptionItemId } = extractSubscriptionInfo(subscription);
 
             const updateData: Record<string, unknown> = {
               stripe_subscription_id: subscription.id,
@@ -1692,12 +1744,16 @@ export function registerStripeWebhook(app: Express): void {
               updateData.stripe_overage_subscription_item_id = overageSubscriptionItemId;
             }
 
-            await supabaseAdmin
+            const { error: updateError } = await supabaseAdmin
               .from("profiles")
               .update(updateData)
               .eq("id", userId);
 
-            console.log(`[Stripe Webhook] Subscription ${event.type} for user ${userId}: plan=${plan}, status=${planStatus}`);
+            if (updateError) {
+              console.error("[Stripe Webhook] Failed to update profile:", updateError);
+            } else {
+              console.log(`[Stripe Webhook] Profile updated via ${event.type}: userId=${userId}, plan=${plan}, planStatus=${planStatus}, subscriptionStatus=${subscription.status}`);
+            }
             break;
           }
 
