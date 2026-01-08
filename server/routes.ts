@@ -872,31 +872,25 @@ export async function registerRoutes(
 
       return res.json({ ok: true, url: session.url });
     } catch (error: unknown) {
-      console.error('Stripe checkout error:', error);
-      const stripeError = error as { message?: string; type?: string };
-      console.error('Stripe error details:', { message: stripeError.message, type: stripeError.type });
+      const err = error as { message?: string; type?: string; raw?: { message?: string } };
+      console.error('stripe checkout error', err.type, err.message, err.raw?.message);
       return res.status(500).json({ 
         ok: false, 
         error: "stripe_error", 
-        message: stripeError.message || 'Unknown Stripe error'
+        message: err.message || 'Unknown Stripe error',
+        raw: err.raw?.message
       });
     }
   });
 
-  // GET /api/stripe/debug - Debug Stripe configuration (temporary)
+  // GET /api/stripe/debug - Debug Stripe configuration
   app.get("/api/stripe/debug", (_req, res) => {
-    const secretKey = process.env.STRIPE_SECRET_KEY;
-    const mode = secretKey?.startsWith("sk_test_") ? "test" : secretKey?.startsWith("sk_live_") ? "live" : "unknown";
-    
     return res.json({
       ok: true,
-      mode,
-      configured: !!stripe,
-      prices: {
-        starter: process.env.STRIPE_PRICE_STARTER ? "configured" : "missing",
-        pro: process.env.STRIPE_PRICE_PRO ? "configured" : "missing",
-        overage: process.env.STRIPE_PRICE_OVERAGE ? "configured" : "missing",
-      }
+      key_mode: process.env.STRIPE_SECRET_KEY?.startsWith("sk_test_") ? "test" : "live",
+      hasStarter: !!process.env.STRIPE_PRICE_STARTER,
+      hasPro: !!process.env.STRIPE_PRICE_PRO,
+      hasOverage: !!process.env.STRIPE_PRICE_OVERAGE
     });
   });
 
