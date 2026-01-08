@@ -1,0 +1,262 @@
+import { useState } from "react";
+import { Link, useLocation } from "wouter";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Cpu, ArrowLeft, Check, Loader2, CreditCard, Zap, Star } from "lucide-react";
+import { useAuth } from "@/lib/authContext";
+import { useCreditsBalance } from "@/hooks/useCreditsBalance";
+import { AuthStatus } from "@/components/auth-status";
+import { CreditsIndicator } from "@/components/credits-indicator";
+
+export default function Subscribe() {
+  const [, setLocation] = useLocation();
+  const { session, loading: authLoading } = useAuth();
+  const { plan, planStatus, isLoading: balanceLoading } = useCreditsBalance();
+  const [checkoutLoading, setCheckoutLoading] = useState<'starter' | 'pro' | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const isSubscribed = planStatus === 'active' && (plan === 'starter' || plan === 'pro');
+
+  const handleSubscribe = async (selectedPlan: 'starter' | 'pro') => {
+    setError(null);
+
+    if (!session) {
+      localStorage.setItem('plcflow_redirect_after_login', '/subscribe');
+      setLocation('/');
+      return;
+    }
+
+    setCheckoutLoading(selectedPlan);
+
+    try {
+      const response = await fetch('/api/stripe/checkout', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${session.access_token}`,
+        },
+        credentials: 'include',
+        body: JSON.stringify({ plan: selectedPlan }),
+      });
+
+      const data = await response.json();
+
+      if (!data.ok || !data.url) {
+        throw new Error(data.error || 'Failed to create checkout session');
+      }
+
+      window.location.href = data.url;
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Failed to start checkout';
+      setError(message);
+      setCheckoutLoading(null);
+    }
+  };
+
+  const isLoading = authLoading || balanceLoading;
+
+  return (
+    <div className="min-h-screen bg-background flex flex-col bg-grid-pattern">
+      <header className="sticky top-0 z-50 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between gap-4 h-16">
+            <Link href="/" className="flex items-center gap-3 hover-elevate rounded-lg p-1 -ml-1" data-testid="link-home">
+              <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-primary">
+                <Cpu className="w-5 h-5 text-primary-foreground" />
+              </div>
+              <div>
+                <h1 className="text-lg font-semibold tracking-tight">plcflow</h1>
+                <p className="text-xs text-muted-foreground hidden sm:block">
+                  AI-Powered PLC Platform
+                </p>
+              </div>
+            </Link>
+            <div className="flex items-center gap-2">
+              <Button variant="ghost" size="sm" asChild data-testid="button-back-home">
+                <Link href="/">
+                  <ArrowLeft className="w-4 h-4 mr-1" />
+                  Back
+                </Link>
+              </Button>
+              <div className="border-l h-6 mx-1" />
+              <CreditsIndicator />
+              <AuthStatus />
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main className="flex-1 py-12">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-10">
+            <h2 className="text-3xl font-semibold tracking-tight mb-3">Choose Your Plan</h2>
+            <p className="text-muted-foreground text-lg">
+              Get more credits for AI-powered PLC conversions and code generation.
+            </p>
+          </div>
+
+          {isLoading ? (
+            <div className="flex items-center justify-center py-12">
+              <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+            </div>
+          ) : (
+            <>
+              {isSubscribed && (
+                <Card className="mb-8 border-primary/50">
+                  <CardContent className="pt-6">
+                    <div className="flex items-center gap-3">
+                      <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-primary/10">
+                        <Check className="w-5 h-5 text-primary" />
+                      </div>
+                      <div>
+                        <p className="font-medium">
+                          You are subscribed to the <span className="capitalize">{plan}</span> plan
+                        </p>
+                        <p className="text-sm text-muted-foreground">
+                          Status: <Badge variant="outline" className="ml-1 capitalize">{planStatus}</Badge>
+                        </p>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+
+              {error && (
+                <Card className="mb-8 border-destructive/50 bg-destructive/5">
+                  <CardContent className="pt-6">
+                    <p className="text-destructive text-sm">{error}</p>
+                  </CardContent>
+                </Card>
+              )}
+
+              <div className="grid md:grid-cols-2 gap-6">
+                <Card className={plan === 'starter' && planStatus === 'active' ? 'border-primary' : ''}>
+                  <CardHeader>
+                    <div className="flex items-center justify-between gap-2">
+                      <CardTitle className="flex items-center gap-2">
+                        <Zap className="w-5 h-5 text-primary" />
+                        Starter
+                      </CardTitle>
+                      {plan === 'starter' && planStatus === 'active' && (
+                        <Badge>Current</Badge>
+                      )}
+                    </div>
+                    <CardDescription>For individual engineers and small teams</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="mb-6">
+                      <span className="text-4xl font-bold">149</span>
+                      <span className="text-muted-foreground ml-1">DKK/month</span>
+                    </div>
+                    <ul className="space-y-3 mb-6">
+                      <li className="flex items-center gap-2 text-sm">
+                        <Check className="w-4 h-4 text-primary" />
+                        <span>50,000 credits/month</span>
+                      </li>
+                      <li className="flex items-center gap-2 text-sm">
+                        <Check className="w-4 h-4 text-primary" />
+                        <span>All conversion tools</span>
+                      </li>
+                      <li className="flex items-center gap-2 text-sm">
+                        <Check className="w-4 h-4 text-primary" />
+                        <span>SCL Generator access</span>
+                      </li>
+                      <li className="flex items-center gap-2 text-sm">
+                        <Check className="w-4 h-4 text-primary" />
+                        <span>PLCflow Assistant</span>
+                      </li>
+                    </ul>
+                    {isSubscribed ? (
+                      <Button variant="outline" className="w-full" disabled data-testid="button-manage-starter">
+                        <CreditCard className="w-4 h-4 mr-2" />
+                        Manage Billing
+                      </Button>
+                    ) : (
+                      <Button 
+                        className="w-full" 
+                        onClick={() => handleSubscribe('starter')}
+                        disabled={checkoutLoading !== null}
+                        data-testid="button-subscribe-starter"
+                      >
+                        {checkoutLoading === 'starter' ? (
+                          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                        ) : null}
+                        Subscribe Starter
+                      </Button>
+                    )}
+                  </CardContent>
+                </Card>
+
+                <Card className={plan === 'pro' && planStatus === 'active' ? 'border-primary' : ''}>
+                  <CardHeader>
+                    <div className="flex items-center justify-between gap-2">
+                      <CardTitle className="flex items-center gap-2">
+                        <Star className="w-5 h-5 text-primary" />
+                        Pro
+                      </CardTitle>
+                      {plan === 'pro' && planStatus === 'active' && (
+                        <Badge>Current</Badge>
+                      )}
+                    </div>
+                    <CardDescription>For companies and power users</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="mb-6">
+                      <span className="text-4xl font-bold">299</span>
+                      <span className="text-muted-foreground ml-1">DKK/month</span>
+                    </div>
+                    <ul className="space-y-3 mb-6">
+                      <li className="flex items-center gap-2 text-sm">
+                        <Check className="w-4 h-4 text-primary" />
+                        <span>200,000 credits/month</span>
+                      </li>
+                      <li className="flex items-center gap-2 text-sm">
+                        <Check className="w-4 h-4 text-primary" />
+                        <span>All conversion tools</span>
+                      </li>
+                      <li className="flex items-center gap-2 text-sm">
+                        <Check className="w-4 h-4 text-primary" />
+                        <span>SCL Generator access</span>
+                      </li>
+                      <li className="flex items-center gap-2 text-sm">
+                        <Check className="w-4 h-4 text-primary" />
+                        <span>PLCflow Assistant</span>
+                      </li>
+                      <li className="flex items-center gap-2 text-sm">
+                        <Check className="w-4 h-4 text-primary" />
+                        <span>Priority support</span>
+                      </li>
+                    </ul>
+                    {isSubscribed ? (
+                      <Button variant="outline" className="w-full" disabled data-testid="button-manage-pro">
+                        <CreditCard className="w-4 h-4 mr-2" />
+                        Manage Billing
+                      </Button>
+                    ) : (
+                      <Button 
+                        className="w-full" 
+                        onClick={() => handleSubscribe('pro')}
+                        disabled={checkoutLoading !== null}
+                        data-testid="button-subscribe-pro"
+                      >
+                        {checkoutLoading === 'pro' ? (
+                          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                        ) : null}
+                        Subscribe Pro
+                      </Button>
+                    )}
+                  </CardContent>
+                </Card>
+              </div>
+
+              <p className="text-center text-sm text-muted-foreground mt-8">
+                Overage: 0.01 DKK per credit. Billed at the end of the month.
+              </p>
+            </>
+          )}
+        </div>
+      </main>
+    </div>
+  );
+}

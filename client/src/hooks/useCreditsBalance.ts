@@ -6,6 +6,8 @@ interface BalanceResponse {
   owner: 'user' | 'anon' | 'none';
   balance: number;
   credits_per_translation: number;
+  plan?: 'free' | 'starter' | 'pro';
+  plan_status?: 'active' | 'inactive' | 'past_due';
 }
 
 export function useCreditsBalance() {
@@ -43,6 +45,8 @@ export function useCreditsBalance() {
     balance: data?.balance ?? 0,
     owner: data?.owner ?? 'none',
     creditsPerTranslation: data?.credits_per_translation ?? 1000,
+    plan: data?.plan ?? 'free',
+    planStatus: data?.plan_status ?? 'inactive',
     isLoading: loading || isLoading,
     refetch,
     refreshBalance,

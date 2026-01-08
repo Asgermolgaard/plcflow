@@ -124,6 +124,12 @@ export default function Home() {
                 </Link>
               </Button>
               <div className="border-l h-6 mx-1" />
+              <Button variant="default" size="sm" asChild data-testid="button-nav-subscribe">
+                <Link href="/subscribe">
+                  Subscribe
+                </Link>
+              </Button>
+              <div className="border-l h-6 mx-1" />
               <CreditsIndicator />
               <AuthStatus />
             </div>

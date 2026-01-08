@@ -10,6 +10,7 @@ import Converter from "@/pages/converter";
 import SclGenerator from "@/pages/scl-generator";
 import SclToRockwell from "@/pages/scl-to-rockwell";
 import Chat from "@/pages/chat";
+import Subscribe from "@/pages/subscribe";
 import AuthCallback from "@/pages/auth-callback";
 import NotFound from "@/pages/not-found";
 
@@ -21,6 +22,7 @@ function Router() {
       <Route path="/scl-generator" component={SclGenerator} />
       <Route path="/scl-to-rockwell" component={SclToRockwell} />
       <Route path="/chat" component={Chat} />
+      <Route path="/subscribe" component={Subscribe} />
       <Route path="/auth/callback" component={AuthCallback} />
       <Route component={NotFound} />
     </Switch>

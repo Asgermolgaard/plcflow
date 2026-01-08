@@ -661,11 +661,21 @@ export async function registerRoutes(
         
         if (!authError && user) {
           const balance = await getBalance('USER', user.id);
+          
+          // Fetch plan info from profiles
+          const { data: profile } = await supabaseAdmin
+            .from('profiles')
+            .select('plan, plan_status')
+            .eq('id', user.id)
+            .single();
+          
           return res.json({
             ok: true,
             owner: 'user',
             balance,
-            credits_per_translation: TRANSLATION_COST_CREDITS
+            credits_per_translation: TRANSLATION_COST_CREDITS,
+            plan: profile?.plan || 'free',
+            plan_status: profile?.plan_status || 'inactive'
           });
         }
       }
