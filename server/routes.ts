@@ -25,7 +25,9 @@ const PLAN_CREDITS: Record<string, number> = {
 
 // Initialize Stripe client
 const stripeSecretKey = process.env.STRIPE_SECRET_KEY;
-const stripe = stripeSecretKey ? new Stripe(stripeSecretKey) : null;
+const stripe = stripeSecretKey ? new Stripe(stripeSecretKey, {
+  apiVersion: '2025-02-24.acacia', // Pin to version supporting legacy metered billing
+}) : null;
 
 // Get directory path for ES modules
 const __filename = fileURLToPath(import.meta.url);
