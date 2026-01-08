@@ -1,6 +1,6 @@
 import express, { type Request, Response, NextFunction } from "express";
 import cookieParser from "cookie-parser";
-import { registerRoutes } from "./routes";
+import { registerRoutes, registerStripeWebhook } from "./routes";
 import { serveStatic } from "./static";
 import { createServer } from "http";
 
@@ -11,9 +11,12 @@ const httpServer = createServer(app);
 
 declare module "http" {
   interface IncomingMessage {
-    rawBody: unknown;
+    rawBody: Buffer | undefined;
   }
 }
+
+// Register Stripe webhook BEFORE express.json() - it needs raw body
+registerStripeWebhook(app);
 
 app.use(
   express.json({

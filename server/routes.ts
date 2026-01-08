@@ -1,4 +1,5 @@
 import type { Express, Request } from "express";
+import express from "express";
 import { createServer, type Server } from "http";
 import Anthropic from "@anthropic-ai/sdk";
 import { readFileSync } from "fs";
@@ -9,11 +10,22 @@ import { renameSclIdentifiers } from "./utils/renameSclIdentifiers";
 import { getResendClient } from "./resend";
 import { supabaseAdmin, supabasePublic, getSupabaseConfig } from "./supabaseClient";
 import { randomUUID } from "crypto";
+import Stripe from "stripe";
 
 // Credit system constants
 const TRANSLATION_COST_CREDITS = 1000;
 const ANONYMOUS_FREE_CREDITS = 10000;
 const OVERAGE_FLUSH_THRESHOLD = 50000;
+
+// Plan credit allowances
+const PLAN_CREDITS: Record<string, number> = {
+  starter: 50000,
+  pro: 200000,
+};
+
+// Initialize Stripe client
+const stripeSecretKey = process.env.STRIPE_SECRET_KEY;
+const stripe = stripeSecretKey ? new Stripe(stripeSecretKey) : null;
 
 // Get directory path for ES modules
 const __filename = fileURLToPath(import.meta.url);
@@ -127,16 +139,50 @@ export async function registerRoutes(
     return data?.reduce((sum, row) => sum + (row.amount || 0), 0) || 0;
   }
 
-  // Helper: Flush overage to Stripe placeholder
+  // Helper: Flush overage to Stripe (real implementation)
   async function flushOverageToStripe(userId: string, creditsToReport: number): Promise<void> {
-    console.log(`[Overage Flush] User ${userId}: reporting ${creditsToReport} credits to Stripe (placeholder)`);
+    console.log(`[Overage Flush] User ${userId}: reporting ${creditsToReport} credits to Stripe`);
     
-    if (!supabaseAdmin) return;
-    
-    await supabaseAdmin
-      .from('profiles')
-      .update({ overage_unreported_credits: 0 })
-      .eq('id', userId);
+    if (!supabaseAdmin || !stripe) {
+      console.error('[Overage Flush] Supabase or Stripe not configured');
+      return;
+    }
+
+    try {
+      // Get the user's overage subscription item ID
+      const { data: profile, error: profileError } = await supabaseAdmin
+        .from('profiles')
+        .select('stripe_overage_subscription_item_id')
+        .eq('id', userId)
+        .single();
+
+      if (profileError || !profile?.stripe_overage_subscription_item_id) {
+        console.error('[Overage Flush] No overage subscription item found for user:', userId);
+        return;
+      }
+
+      const subscriptionItemId = profile.stripe_overage_subscription_item_id;
+
+      // Report usage to Stripe (1 unit = 1 credit at 0.01 DKK)
+      const batchId = `overage:${userId}:${Date.now()}`;
+      
+      await stripe.subscriptionItems.createUsageRecord(subscriptionItemId, {
+        quantity: creditsToReport,
+        timestamp: Math.floor(Date.now() / 1000),
+        action: 'increment',
+      });
+
+      console.log(`[Overage Flush] Reported ${creditsToReport} credits to Stripe for user ${userId}`);
+
+      // Reset the unreported credits counter
+      await supabaseAdmin
+        .from('profiles')
+        .update({ overage_unreported_credits: 0 })
+        .eq('id', userId);
+
+    } catch (error) {
+      console.error('[Overage Flush] Error reporting to Stripe:', error);
+    }
   }
 
   // Helper: Charge credits for a request (returns { ok, ownerType, ownerId, balance, error? })
@@ -712,6 +758,108 @@ export async function registerRoutes(
       });
     } catch (error: unknown) {
       console.error('Signup bonus error:', error);
+      const message = error instanceof Error ? error.message : 'Unknown error';
+      return res.status(500).json({ ok: false, error: message });
+    }
+  });
+
+  // POST /api/stripe/checkout - Create Stripe Checkout Session
+  app.post("/api/stripe/checkout", async (req, res) => {
+    try {
+      if (!supabaseAdmin || !supabasePublic) {
+        return res.status(500).json({ ok: false, error: "Database not configured" });
+      }
+
+      if (!stripe) {
+        return res.status(500).json({ ok: false, error: "Stripe not configured" });
+      }
+
+      const authHeader = req.headers.authorization;
+      if (!authHeader?.startsWith('Bearer ')) {
+        return res.status(401).json({ ok: false, error: "unauthorized" });
+      }
+
+      const token = authHeader.slice(7);
+      const { data: { user }, error: authError } = await supabasePublic.auth.getUser(token);
+      
+      if (authError || !user) {
+        return res.status(401).json({ ok: false, error: "unauthorized" });
+      }
+
+      const userId = user.id;
+      const { plan } = req.body as { plan?: string };
+
+      if (!plan || !['starter', 'pro'].includes(plan)) {
+        return res.status(400).json({ ok: false, error: "Invalid plan. Must be 'starter' or 'pro'" });
+      }
+
+      // Ensure profile exists
+      const { data: existingProfile } = await supabaseAdmin
+        .from('profiles')
+        .select('id, stripe_customer_id')
+        .eq('id', userId)
+        .single();
+
+      let stripeCustomerId = existingProfile?.stripe_customer_id;
+
+      // Create or get Stripe customer
+      if (!stripeCustomerId) {
+        const customer = await stripe.customers.create({
+          email: user.email,
+          metadata: { user_id: userId },
+        });
+        stripeCustomerId = customer.id;
+
+        if (existingProfile) {
+          await supabaseAdmin
+            .from('profiles')
+            .update({ stripe_customer_id: stripeCustomerId })
+            .eq('id', userId);
+        } else {
+          await supabaseAdmin
+            .from('profiles')
+            .insert({
+              id: userId,
+              stripe_customer_id: stripeCustomerId,
+              plan: 'free',
+              plan_status: 'inactive',
+              overage_unreported_credits: 0,
+            });
+        }
+      }
+
+      // Get the appropriate price ID
+      const priceId = plan === 'starter' 
+        ? process.env.STRIPE_PRICE_STARTER 
+        : process.env.STRIPE_PRICE_PRO;
+      const overagePriceId = process.env.STRIPE_PRICE_OVERAGE;
+
+      if (!priceId || !overagePriceId) {
+        return res.status(500).json({ ok: false, error: "Stripe prices not configured" });
+      }
+
+      // Determine success/cancel URLs
+      const origin = process.env.REPLIT_DEV_DOMAIN 
+        ? `https://${process.env.REPLIT_DEV_DOMAIN}`
+        : 'https://plcflow.com';
+
+      // Create Checkout Session with subscription + metered overage
+      const session = await stripe.checkout.sessions.create({
+        mode: 'subscription',
+        customer: stripeCustomerId,
+        client_reference_id: userId,
+        metadata: { user_id: userId },
+        line_items: [
+          { price: priceId, quantity: 1 },
+          { price: overagePriceId }, // Metered usage - no quantity needed
+        ],
+        success_url: `${origin}/?checkout=success`,
+        cancel_url: `${origin}/?checkout=cancelled`,
+      });
+
+      return res.json({ ok: true, url: session.url });
+    } catch (error: unknown) {
+      console.error('Stripe checkout error:', error);
       const message = error instanceof Error ? error.message : 'Unknown error';
       return res.status(500).json({ ok: false, error: message });
     }
@@ -1307,4 +1455,220 @@ export async function registerRoutes(
   });
 
   return httpServer;
+}
+
+// Register Stripe webhook route with raw body parsing (must be called before express.json)
+export function registerStripeWebhook(app: Express): void {
+  app.post(
+    "/api/stripe/webhook",
+    express.raw({ type: "application/json" }),
+    async (req, res) => {
+      const sig = req.headers["stripe-signature"] as string;
+      const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
+
+      if (!sig || !webhookSecret) {
+        console.error("[Stripe Webhook] Missing signature or webhook secret");
+        return res.status(400).json({ error: "Webhook configuration error" });
+      }
+
+      if (!stripe) {
+        console.error("[Stripe Webhook] Stripe not configured");
+        return res.status(500).json({ error: "Stripe not configured" });
+      }
+
+      if (!supabaseAdmin) {
+        console.error("[Stripe Webhook] Supabase not configured");
+        return res.status(500).json({ error: "Database not configured" });
+      }
+
+      let event: Stripe.Event;
+
+      try {
+        event = stripe.webhooks.constructEvent(req.body, sig, webhookSecret);
+      } catch (err) {
+        const message = err instanceof Error ? err.message : "Unknown error";
+        console.error("[Stripe Webhook] Signature verification failed:", message);
+        return res.status(400).json({ error: `Webhook signature verification failed: ${message}` });
+      }
+
+      console.log(`[Stripe Webhook] Received event: ${event.type}`);
+
+      try {
+        switch (event.type) {
+          case "checkout.session.completed": {
+            const session = event.data.object as Stripe.Checkout.Session;
+            const userId = session.client_reference_id || session.metadata?.user_id;
+            
+            if (!userId) {
+              console.error("[Stripe Webhook] No user ID in checkout session");
+              break;
+            }
+
+            await supabaseAdmin
+              .from("profiles")
+              .upsert({
+                id: userId,
+                stripe_customer_id: session.customer as string,
+                stripe_subscription_id: session.subscription as string,
+              }, { onConflict: 'id' });
+
+            console.log(`[Stripe Webhook] Checkout completed for user ${userId}`);
+            break;
+          }
+
+          case "customer.subscription.created":
+          case "customer.subscription.updated": {
+            const subscription = event.data.object as Stripe.Subscription;
+            const customerId = subscription.customer as string;
+
+            // Find user by stripe_customer_id
+            const { data: profile } = await supabaseAdmin
+              .from("profiles")
+              .select("id")
+              .eq("stripe_customer_id", customerId)
+              .single();
+
+            if (!profile) {
+              console.error("[Stripe Webhook] No profile found for customer:", customerId);
+              break;
+            }
+
+            const userId = profile.id;
+
+            // Determine plan status
+            let planStatus: string;
+            switch (subscription.status) {
+              case "active":
+              case "trialing":
+                planStatus = "active";
+                break;
+              case "past_due":
+                planStatus = "past_due";
+                break;
+              default:
+                planStatus = "inactive";
+            }
+
+            // Determine plan type based on price
+            const starterPriceId = process.env.STRIPE_PRICE_STARTER;
+            const proPriceId = process.env.STRIPE_PRICE_PRO;
+            const overagePriceId = process.env.STRIPE_PRICE_OVERAGE;
+
+            let plan = "free";
+            let overageSubscriptionItemId: string | null = null;
+
+            for (const item of subscription.items.data) {
+              const priceId = item.price.id;
+              if (priceId === starterPriceId) {
+                plan = "starter";
+              } else if (priceId === proPriceId) {
+                plan = "pro";
+              } else if (priceId === overagePriceId) {
+                overageSubscriptionItemId = item.id;
+              }
+            }
+
+            const updateData: Record<string, unknown> = {
+              stripe_subscription_id: subscription.id,
+              stripe_customer_id: customerId,
+              plan,
+              plan_status: planStatus,
+              current_period_end: new Date(subscription.current_period_end * 1000).toISOString(),
+            };
+
+            if (overageSubscriptionItemId) {
+              updateData.stripe_overage_subscription_item_id = overageSubscriptionItemId;
+            }
+
+            await supabaseAdmin
+              .from("profiles")
+              .update(updateData)
+              .eq("id", userId);
+
+            console.log(`[Stripe Webhook] Subscription ${event.type} for user ${userId}: plan=${plan}, status=${planStatus}`);
+            break;
+          }
+
+          case "customer.subscription.deleted": {
+            const subscription = event.data.object as Stripe.Subscription;
+            const customerId = subscription.customer as string;
+
+            const { data: profile } = await supabaseAdmin
+              .from("profiles")
+              .select("id")
+              .eq("stripe_customer_id", customerId)
+              .single();
+
+            if (profile) {
+              await supabaseAdmin
+                .from("profiles")
+                .update({ plan_status: "inactive" })
+                .eq("id", profile.id);
+
+              console.log(`[Stripe Webhook] Subscription deleted for user ${profile.id}`);
+            }
+            break;
+          }
+
+          case "invoice.paid": {
+            const invoice = event.data.object as Stripe.Invoice;
+            const customerId = invoice.customer as string;
+
+            const { data: profile } = await supabaseAdmin
+              .from("profiles")
+              .select("id, plan")
+              .eq("stripe_customer_id", customerId)
+              .single();
+
+            if (!profile) {
+              console.error("[Stripe Webhook] No profile found for customer:", customerId);
+              break;
+            }
+
+            const userId = profile.id;
+            const plan = profile.plan;
+
+            // Determine credit amount based on plan
+            const creditAmount = PLAN_CREDITS[plan] || 0;
+
+            if (creditAmount > 0) {
+              // Idempotent credit grant using invoice ID
+              const requestId = `monthly_allowance:${userId}:${invoice.id}`;
+
+              const { data: existingGrant } = await supabaseAdmin
+                .from("credit_ledger")
+                .select("id")
+                .eq("request_id", requestId)
+                .single();
+
+              if (!existingGrant) {
+                await supabaseAdmin
+                  .from("credit_ledger")
+                  .insert({
+                    owner_type: "USER",
+                    owner_id: userId,
+                    amount: creditAmount,
+                    reason: "monthly_allowance",
+                    request_id: requestId,
+                  });
+
+                console.log(`[Stripe Webhook] Granted ${creditAmount} credits to user ${userId} for plan ${plan}`);
+              } else {
+                console.log(`[Stripe Webhook] Monthly allowance already granted for invoice ${invoice.id}`);
+              }
+            }
+            break;
+          }
+
+          default:
+            console.log(`[Stripe Webhook] Unhandled event type: ${event.type}`);
+        }
+
+        return res.json({ received: true });
+      } catch (error) {
+        console.error("[Stripe Webhook] Error processing event:", error);
+        return res.status(500).json({ error: "Webhook processing failed" });
+      }
+    }
+  );
 }

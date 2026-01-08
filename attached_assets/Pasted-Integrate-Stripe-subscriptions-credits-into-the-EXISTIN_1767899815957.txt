@@ -1,0 +1,87 @@
+Integrate Stripe subscriptions + credits into the EXISTING Express + TypeScript backend (do not create a new server).
+
+We use Supabase for DB/Auth. We already have:
+- tables: profiles, credit_ledger, usage_events, anonymous_users
+- POST /api/translate charges credits and allows overage for plan_status='active'
+- profiles.overage_unreported_credits tracks unreported overage credits
+- merge anon endpoint exists
+
+Replit Secrets (already added):
+- STRIPE_SECRET_KEY
+- STRIPE_WEBHOOK_SECRET
+- STRIPE_PRICE_STARTER
+- STRIPE_PRICE_PRO
+- STRIPE_PRICE_OVERAGE
+
+DB changes (Supabase SQL migration):
+Add columns to public.profiles if missing:
+- stripe_customer_id text
+- stripe_subscription_id text
+- stripe_overage_subscription_item_id text
+- plan text not null default 'free'
+- plan_status text not null default 'inactive'
+- current_period_end timestamptz (optional)
+
+Backend endpoints:
+
+0) IMPORTANT webhook middleware requirement:
+- Stripe webhook signature verification requires the RAW request body.
+- Implement POST /api/stripe/webhook using express.raw({ type: "application/json" }) for that route.
+- Do not apply express.json() to that route before calling stripe.webhooks.constructEvent.
+
+1) POST /api/stripe/checkout
+- Auth required: verify Supabase JWT via supabasePublic.auth.getUser(token)
+- Ensure profiles row exists
+- If profiles.stripe_customer_id missing: create Stripe customer and save it
+- Create Stripe Checkout Session with mode='subscription'
+  line_items MUST be:
+    [
+      { price: process.env.STRIPE_PRICE_STARTER or STRIPE_PRICE_PRO, quantity: 1 },
+      { price: process.env.STRIPE_PRICE_OVERAGE, quantity: 1 }  // metered overage item
+    ]
+- Use client_reference_id = userId and metadata.user_id=userId
+- success_url and cancel_url return to https://plcflow.com (or the current deployed origin)
+- Return { ok:true, url }
+
+2) POST /api/stripe/webhook
+- Verify Stripe signature using STRIPE_WEBHOOK_SECRET
+- Handle events (idempotent):
+  a) checkout.session.completed:
+     - find userId via session.client_reference_id or metadata.user_id
+     - store stripe_customer_id and stripe_subscription_id on profiles
+  b) customer.subscription.created and customer.subscription.updated:
+     - map subscription.status:
+       active/trialing -> plan_status='active'
+       past_due -> plan_status='past_due'
+       canceled/unpaid/incomplete_expired -> plan_status='inactive'
+     - set profiles.plan based on which base price is present (STRIPE_PRICE_STARTER vs STRIPE_PRICE_PRO)
+     - store stripe_subscription_id, stripe_customer_id
+     - find the subscription item whose price.id == STRIPE_PRICE_OVERAGE and store its subscription_item.id into profiles.stripe_overage_subscription_item_id
+     - optionally store current_period_end
+  c) customer.subscription.deleted:
+     - set plan_status='inactive'
+  d) invoice.paid:
+     - determine userId by looking up profiles where stripe_customer_id matches invoice.customer
+     - grant monthly allowance via credit_ledger insert (idempotent):
+       starter: +50000 credits
+       pro: +200000 credits
+       reason='monthly_allowance'
+       request_id=`monthly_allowance:${userId}:${invoice.id}`
+
+Overage reporting:
+3) Implement real flushOverageToStripe(userId):
+- Read profiles.stripe_overage_subscription_item_id
+- Convert creditsToReport to Stripe units:
+  NOTE: our overage price is configured as 0.01 DKK per unit where 1 unit = 1 credit.
+  So units = creditsToReport.
+- Create a Stripe usage record for that subscription item with quantity=units
+- After success, decrement profiles.overage_unreported_credits by the reported credits
+- Ensure idempotency if the same batch is retried (use a batch id)
+
+Notes:
+- Use stripe-node.
+- Do not break existing routes.
+- After implementing, output:
+  - how to test checkout endpoint from the browser (logged in)
+  - how to test webhooks (Stripe “Send test event”)
+  - confirm which env vars are required
