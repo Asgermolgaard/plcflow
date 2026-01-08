@@ -1,0 +1,79 @@
+Fix Stripe subscribe flow + add Billing Portal in the existing React + Express app.
+
+We already have Stripe secrets in Replit:
+- STRIPE_SECRET_KEY (should be sk_test_... for sandbox)
+- STRIPE_WEBHOOK_SECRET (whsec_...)
+- STRIPE_PRICE_STARTER
+- STRIPE_PRICE_PRO
+- STRIPE_PRICE_OVERAGE
+
+A) Backend: Improve /api/stripe/checkout reliability + error visibility
+1) Ensure POST /api/stripe/checkout exists (Express):
+- Requires Supabase auth:
+  - Read Authorization: Bearer <token>
+  - Verify via supabasePublic.auth.getUser(token)
+  - If missing/invalid: return 401 { ok:false, error:"unauthorized" }
+
+- Validate request body: { plan: "starter" | "pro" }
+  - Map plan to price:
+    starter -> process.env.STRIPE_PRICE_STARTER
+    pro -> process.env.STRIPE_PRICE_PRO
+
+- Create Stripe customer if profiles.stripe_customer_id missing, save it.
+
+- Create Stripe Checkout Session:
+  mode: "subscription"
+  customer: <stripe_customer_id>
+  line_items:
+    [{ price: basePriceId, quantity: 1 }, { price: process.env.STRIPE_PRICE_OVERAGE, quantity: 1 }]
+  client_reference_id: userId
+  metadata: { user_id: userId, plan }
+  success_url: `${APP_ORIGIN}/subscribe?success=1`
+  cancel_url: `${APP_ORIGIN}/subscribe?canceled=1`
+
+- IMPORTANT: Determine APP_ORIGIN from request headers safely:
+  const origin = req.get("origin") || "https://plcflow.com";
+  Use that for success/cancel URLs.
+
+2) Wrap checkout creation in try/catch and return useful errors:
+- Log stripe error message + type to server logs.
+- Return: res.status(500).json({ ok:false, error:"stripe_error", message: err.message })
+
+3) Add a debug endpoint (temporary): GET /api/stripe/debug
+- Return which stripe key mode is being used (test vs live) WITHOUT exposing the key:
+  e.g. { ok:true, mode: process.env.STRIPE_SECRET_KEY?.startsWith("sk_test_") ? "test" : "live" }
+- Return the 3 price ids currently configured (safe): starter/pro/overage
+
+B) Backend: Billing Portal
+4) Add POST /api/stripe/portal
+- Auth required (same as checkout)
+- Ensure stripe_customer_id exists
+- Create a billing portal session:
+  return_url: `${APP_ORIGIN}/subscribe`
+- Return { ok:true, url }
+
+Note: If Billing Portal isn’t enabled in Stripe, return a helpful error message.
+
+C) Frontend: Subscription page + manage billing
+5) Add route/page /subscribe:
+- Shows Starter (149 DKK/mo, 50,000 credits) and Pro (299 DKK/mo, 200,000 credits)
+- Shows overage note: "0.01 DKK per credit, billed monthly"
+- Buttons:
+  - Subscribe Starter/Pro -> calls POST /api/stripe/checkout
+  - Include:
+    credentials:"include"
+    Authorization: Bearer <supabase access token from supabase.auth.getSession()>
+
+- If not signed in: redirect to login and then back to /subscribe.
+
+6) Add “Manage billing” button:
+- Visible when plan_status is active (use existing status endpoint if you have one; otherwise add GET /api/subscription/status that reads profiles.plan + plan_status)
+- Calls POST /api/stripe/portal and redirects to returned URL
+
+7) UX:
+- Show errors on the page if checkout/portal fails (display returned message)
+- Add loading states
+
+After finishing:
+- Tell me how to test in browser
+- Tell me what Stripe error I should look for if prices/keys mismatch

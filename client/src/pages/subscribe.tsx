@@ -1,9 +1,9 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Cpu, ArrowLeft, Check, Loader2, CreditCard, Zap, Star, User } from "lucide-react";
+import { Cpu, ArrowLeft, Check, Loader2, CreditCard, Zap, Star, User, CheckCircle, XCircle, ExternalLink } from "lucide-react";
 import { useAuth } from "@/lib/authContext";
 import { useCreditsBalance } from "@/hooks/useCreditsBalance";
 import { AuthStatus } from "@/components/auth-status";
@@ -12,16 +12,33 @@ import { AuthModal } from "@/components/auth-modal";
 
 export default function Subscribe() {
   const { session, loading: authLoading } = useAuth();
-  const { plan, planStatus, owner, isLoading: balanceLoading } = useCreditsBalance();
+  const { plan, planStatus, owner, isLoading: balanceLoading, refetch } = useCreditsBalance();
   const [checkoutLoading, setCheckoutLoading] = useState<'starter' | 'pro' | null>(null);
+  const [portalLoading, setPortalLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [authModalOpen, setAuthModalOpen] = useState(false);
-
+  
   const isSubscribed = planStatus === 'active' && (plan === 'starter' || plan === 'pro');
   const isLoggedIn = !!session && owner === 'user';
 
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('success') === '1') {
+      setSuccessMessage('Subscription successful! Your plan is now active.');
+      refetch();
+      window.history.replaceState({}, '', '/subscribe');
+    } else if (params.get('canceled') === '1') {
+      setError('Checkout was canceled. You can try again when ready.');
+      window.history.replaceState({}, '', '/subscribe');
+    }
+  }, [refetch]);
+
   const handleSubscribe = async (selectedPlan: 'starter' | 'pro') => {
     setError(null);
+    setSuccessMessage(null);
 
     if (!session) {
       localStorage.setItem('plcflow_redirect_after_login', '/subscribe');
@@ -45,7 +62,7 @@ export default function Subscribe() {
       const data = await response.json();
 
       if (!data.ok || !data.url) {
-        throw new Error(data.error || 'Failed to create checkout session');
+        throw new Error(data.message || data.error || 'Failed to create checkout session');
       }
 
       window.location.href = data.url;
@@ -53,6 +70,41 @@ export default function Subscribe() {
       const message = err instanceof Error ? err.message : 'Failed to start checkout';
       setError(message);
       setCheckoutLoading(null);
+    }
+  };
+
+  const handleManageBilling = async () => {
+    setError(null);
+    setSuccessMessage(null);
+
+    if (!session) {
+      setAuthModalOpen(true);
+      return;
+    }
+
+    setPortalLoading(true);
+
+    try {
+      const response = await fetch('/api/stripe/portal', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${session.access_token}`,
+        },
+        credentials: 'include',
+      });
+
+      const data = await response.json();
+
+      if (!data.ok || !data.url) {
+        throw new Error(data.message || data.error || 'Failed to open billing portal');
+      }
+
+      window.location.href = data.url;
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Failed to open billing portal';
+      setError(message);
+      setPortalLoading(false);
     }
   };
 
@@ -149,10 +201,24 @@ export default function Subscribe() {
                 </Card>
               )}
 
+              {successMessage && (
+                <Card className="mb-8 border-primary/50 bg-primary/5">
+                  <CardContent className="pt-6">
+                    <div className="flex items-center gap-2">
+                      <CheckCircle className="w-5 h-5 text-primary" />
+                      <p className="text-sm">{successMessage}</p>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+
               {error && (
                 <Card className="mb-8 border-destructive/50 bg-destructive/5">
                   <CardContent className="pt-6">
-                    <p className="text-destructive text-sm">{error}</p>
+                    <div className="flex items-center gap-2">
+                      <XCircle className="w-5 h-5 text-destructive" />
+                      <p className="text-destructive text-sm">{error}</p>
+                    </div>
                   </CardContent>
                 </Card>
               )}
@@ -195,15 +261,25 @@ export default function Subscribe() {
                       </li>
                     </ul>
                     {isSubscribed ? (
-                      <Button variant="outline" className="w-full" disabled data-testid="button-manage-starter">
-                        <CreditCard className="w-4 h-4 mr-2" />
+                      <Button 
+                        variant="outline" 
+                        className="w-full" 
+                        onClick={handleManageBilling}
+                        disabled={portalLoading}
+                        data-testid="button-manage-starter"
+                      >
+                        {portalLoading ? (
+                          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                        ) : (
+                          <ExternalLink className="w-4 h-4 mr-2" />
+                        )}
                         Manage Billing
                       </Button>
                     ) : (
                       <Button 
                         className="w-full" 
                         onClick={() => handleSubscribe('starter')}
-                        disabled={checkoutLoading !== null}
+                        disabled={checkoutLoading !== null || portalLoading}
                         data-testid="button-subscribe-starter"
                       >
                         {checkoutLoading === 'starter' ? (
@@ -256,15 +332,25 @@ export default function Subscribe() {
                       </li>
                     </ul>
                     {isSubscribed ? (
-                      <Button variant="outline" className="w-full" disabled data-testid="button-manage-pro">
-                        <CreditCard className="w-4 h-4 mr-2" />
+                      <Button 
+                        variant="outline" 
+                        className="w-full" 
+                        onClick={handleManageBilling}
+                        disabled={portalLoading}
+                        data-testid="button-manage-pro"
+                      >
+                        {portalLoading ? (
+                          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                        ) : (
+                          <ExternalLink className="w-4 h-4 mr-2" />
+                        )}
                         Manage Billing
                       </Button>
                     ) : (
                       <Button 
                         className="w-full" 
                         onClick={() => handleSubscribe('pro')}
-                        disabled={checkoutLoading !== null}
+                        disabled={checkoutLoading !== null || portalLoading}
                         data-testid="button-subscribe-pro"
                       >
                         {checkoutLoading === 'pro' ? (

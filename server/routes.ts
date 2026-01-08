@@ -848,30 +848,136 @@ export async function registerRoutes(
         return res.status(500).json({ ok: false, error: "Stripe prices not configured" });
       }
 
-      // Determine success/cancel URLs
-      const origin = process.env.REPLIT_DEV_DOMAIN 
-        ? `https://${process.env.REPLIT_DEV_DOMAIN}`
-        : 'https://plcflow.com';
+      // Determine success/cancel URLs from request headers with resilient fallbacks
+      const referer = req.get("referer");
+      const refererOrigin = referer ? new URL(referer).origin : null;
+      const origin = req.get("origin") 
+        || refererOrigin
+        || (process.env.REPLIT_DEV_DOMAIN ? `https://${process.env.REPLIT_DEV_DOMAIN}` : null)
+        || 'https://plcflow.com';
 
       // Create Checkout Session with subscription + metered overage
       const session = await stripe.checkout.sessions.create({
         mode: 'subscription',
         customer: stripeCustomerId,
         client_reference_id: userId,
-        metadata: { user_id: userId },
+        metadata: { user_id: userId, plan },
         line_items: [
           { price: priceId, quantity: 1 },
           { price: overagePriceId }, // Metered usage - no quantity needed
         ],
-        success_url: `${origin}/?checkout=success`,
-        cancel_url: `${origin}/?checkout=cancelled`,
+        success_url: `${origin}/subscribe?success=1`,
+        cancel_url: `${origin}/subscribe?canceled=1`,
       });
 
       return res.json({ ok: true, url: session.url });
     } catch (error: unknown) {
       console.error('Stripe checkout error:', error);
-      const message = error instanceof Error ? error.message : 'Unknown error';
-      return res.status(500).json({ ok: false, error: message });
+      const stripeError = error as { message?: string; type?: string };
+      console.error('Stripe error details:', { message: stripeError.message, type: stripeError.type });
+      return res.status(500).json({ 
+        ok: false, 
+        error: "stripe_error", 
+        message: stripeError.message || 'Unknown Stripe error'
+      });
+    }
+  });
+
+  // GET /api/stripe/debug - Debug Stripe configuration (temporary)
+  app.get("/api/stripe/debug", (_req, res) => {
+    const secretKey = process.env.STRIPE_SECRET_KEY;
+    const mode = secretKey?.startsWith("sk_test_") ? "test" : secretKey?.startsWith("sk_live_") ? "live" : "unknown";
+    
+    return res.json({
+      ok: true,
+      mode,
+      configured: !!stripe,
+      prices: {
+        starter: process.env.STRIPE_PRICE_STARTER ? "configured" : "missing",
+        pro: process.env.STRIPE_PRICE_PRO ? "configured" : "missing",
+        overage: process.env.STRIPE_PRICE_OVERAGE ? "configured" : "missing",
+      }
+    });
+  });
+
+  // POST /api/stripe/portal - Create Stripe Billing Portal session
+  app.post("/api/stripe/portal", async (req, res) => {
+    try {
+      if (!supabaseAdmin || !supabasePublic) {
+        return res.status(500).json({ ok: false, error: "Database not configured" });
+      }
+
+      if (!stripe) {
+        return res.status(500).json({ ok: false, error: "Stripe not configured" });
+      }
+
+      const authHeader = req.headers.authorization;
+      if (!authHeader?.startsWith('Bearer ')) {
+        return res.status(401).json({ ok: false, error: "unauthorized" });
+      }
+
+      const token = authHeader.slice(7);
+      const { data: { user }, error: authError } = await supabasePublic.auth.getUser(token);
+      
+      if (authError || !user) {
+        return res.status(401).json({ ok: false, error: "unauthorized" });
+      }
+
+      const userId = user.id;
+
+      // Get stripe customer ID from profile
+      const { data: profile, error: profileError } = await supabaseAdmin
+        .from('profiles')
+        .select('stripe_customer_id')
+        .eq('id', userId)
+        .single();
+
+      if (profileError || !profile?.stripe_customer_id) {
+        return res.status(400).json({ 
+          ok: false, 
+          error: "No subscription found. Please subscribe first." 
+        });
+      }
+
+      // Determine return URL from request headers with resilient fallbacks
+      const referer = req.get("referer");
+      const refererOrigin = referer ? new URL(referer).origin : null;
+      const origin = req.get("origin") 
+        || refererOrigin
+        || (process.env.REPLIT_DEV_DOMAIN ? `https://${process.env.REPLIT_DEV_DOMAIN}` : null)
+        || 'https://plcflow.com';
+
+      // Create billing portal session
+      const session = await stripe.billingPortal.sessions.create({
+        customer: profile.stripe_customer_id,
+        return_url: `${origin}/subscribe`,
+      });
+
+      return res.json({ ok: true, url: session.url });
+    } catch (error: unknown) {
+      console.error('Stripe portal error:', error);
+      const stripeError = error as { message?: string; type?: string; code?: string };
+      console.error('Stripe portal error details:', { 
+        message: stripeError.message, 
+        type: stripeError.type,
+        code: stripeError.code 
+      });
+      
+      // Check if billing portal is not configured
+      if (stripeError.code === 'portal_customers_require_payment_method' || 
+          stripeError.message?.includes('billing portal')) {
+        return res.status(400).json({
+          ok: false,
+          error: "billing_portal_not_configured",
+          message: "The billing portal is not configured in Stripe. Please enable it in your Stripe Dashboard under Settings > Billing > Customer portal."
+        });
+      }
+      
+      return res.status(500).json({ 
+        ok: false, 
+        error: "stripe_error", 
+        message: stripeError.message || 'Unknown Stripe error'
+      });
     }
   });
 
