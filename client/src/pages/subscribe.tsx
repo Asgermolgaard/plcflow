@@ -1,29 +1,31 @@
 import { useState } from "react";
-import { Link, useLocation } from "wouter";
+import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Cpu, ArrowLeft, Check, Loader2, CreditCard, Zap, Star } from "lucide-react";
+import { Cpu, ArrowLeft, Check, Loader2, CreditCard, Zap, Star, User } from "lucide-react";
 import { useAuth } from "@/lib/authContext";
 import { useCreditsBalance } from "@/hooks/useCreditsBalance";
 import { AuthStatus } from "@/components/auth-status";
 import { CreditsIndicator } from "@/components/credits-indicator";
+import { AuthModal } from "@/components/auth-modal";
 
 export default function Subscribe() {
-  const [, setLocation] = useLocation();
   const { session, loading: authLoading } = useAuth();
-  const { plan, planStatus, isLoading: balanceLoading } = useCreditsBalance();
+  const { plan, planStatus, owner, isLoading: balanceLoading } = useCreditsBalance();
   const [checkoutLoading, setCheckoutLoading] = useState<'starter' | 'pro' | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
 
   const isSubscribed = planStatus === 'active' && (plan === 'starter' || plan === 'pro');
+  const isLoggedIn = !!session && owner === 'user';
 
   const handleSubscribe = async (selectedPlan: 'starter' | 'pro') => {
     setError(null);
 
     if (!session) {
       localStorage.setItem('plcflow_redirect_after_login', '/subscribe');
-      setLocation('/');
+      setAuthModalOpen(true);
       return;
     }
 
@@ -102,21 +104,46 @@ export default function Subscribe() {
             </div>
           ) : (
             <>
-              {isSubscribed && (
-                <Card className="mb-8 border-primary/50">
+              {isLoggedIn && (
+                <Card className={`mb-8 ${isSubscribed ? 'border-primary/50' : ''}`}>
                   <CardContent className="pt-6">
                     <div className="flex items-center gap-3">
-                      <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-primary/10">
-                        <Check className="w-5 h-5 text-primary" />
+                      <div className={`flex items-center justify-center w-10 h-10 rounded-lg ${isSubscribed ? 'bg-primary/10' : 'bg-muted'}`}>
+                        {isSubscribed ? (
+                          <Check className="w-5 h-5 text-primary" />
+                        ) : (
+                          <User className="w-5 h-5 text-muted-foreground" />
+                        )}
                       </div>
                       <div>
                         <p className="font-medium">
-                          You are subscribed to the <span className="capitalize">{plan}</span> plan
+                          Current plan: <span className="capitalize">{plan}</span>
                         </p>
                         <p className="text-sm text-muted-foreground">
-                          Status: <Badge variant="outline" className="ml-1 capitalize">{planStatus}</Badge>
+                          Status: <Badge variant={planStatus === 'active' ? 'default' : planStatus === 'past_due' ? 'destructive' : 'secondary'} className="ml-1 capitalize">{planStatus}</Badge>
                         </p>
                       </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+              
+              {!isLoggedIn && (
+                <Card className="mb-8">
+                  <CardContent className="pt-6">
+                    <div className="flex items-center gap-3">
+                      <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-muted">
+                        <User className="w-5 h-5 text-muted-foreground" />
+                      </div>
+                      <div>
+                        <p className="font-medium">Sign in to subscribe</p>
+                        <p className="text-sm text-muted-foreground">
+                          Create an account to get access to premium plans.
+                        </p>
+                      </div>
+                      <Button size="sm" className="ml-auto" onClick={() => setAuthModalOpen(true)} data-testid="button-sign-in-subscribe">
+                        Sign In
+                      </Button>
                     </div>
                   </CardContent>
                 </Card>
@@ -257,6 +284,8 @@ export default function Subscribe() {
           )}
         </div>
       </main>
+      
+      <AuthModal open={authModalOpen} onOpenChange={setAuthModalOpen} />
     </div>
   );
 }
