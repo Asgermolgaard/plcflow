@@ -2,7 +2,7 @@ import type { Express, Request } from "express";
 import express from "express";
 import { createServer, type Server } from "http";
 import Anthropic from "@anthropic-ai/sdk";
-import { readFileSync } from "fs";
+import { readFileSync, existsSync } from "fs";
 import { join, dirname } from "path";
 import { fileURLToPath } from "url";
 import { sclGenerateRequestSchema, sclGenerateResultSchema, sclRenameRequestSchema, chatRequestSchema, contactRequestSchema } from "@shared/schema";
@@ -41,6 +41,28 @@ const PROMPT_FILES: Record<string, string> = {
   "s7-400_s7-1200": "s7_400_to_1200.prompt",
 };
 
+// Try multiple paths for prompt files (works in both dev and production)
+function resolvePromptPath(filename: string): string {
+  const possiblePaths = [
+    join(__dirname, "prompts", filename),               // Development: relative to source
+    join(process.cwd(), "dist", "prompts", filename),   // Production: copied to dist/prompts
+    join(process.cwd(), "server", "prompts", filename), // Production fallback: source location
+    join(process.cwd(), "prompts", filename),           // Alternative production path
+  ];
+  
+  for (const p of possiblePaths) {
+    try {
+      if (existsSync(p)) {
+        return p;
+      }
+    } catch {
+      // Continue to next path
+    }
+  }
+  
+  throw new Error(`Prompt file not found: ${filename}. Tried: ${possiblePaths.join(", ")}`);
+}
+
 // Load prompt from file
 function loadPrompt(stlSource: string, sclTarget: string): string {
   const key = `${stlSource}_${sclTarget}`;
@@ -50,7 +72,7 @@ function loadPrompt(stlSource: string, sclTarget: string): string {
     throw new Error(`No prompt file found for conversion: ${stlSource} → ${sclTarget}`);
   }
   
-  const promptPath = join(__dirname, "prompts", filename);
+  const promptPath = resolvePromptPath(filename);
   return readFileSync(promptPath, "utf-8");
 }
 
@@ -1127,7 +1149,7 @@ export async function registerRoutes(
       // Load the SCL generator prompt
       let systemPrompt: string;
       try {
-        const promptPath = join(__dirname, "prompts", "scl_generator.prompt");
+        const promptPath = resolvePromptPath("scl_generator.prompt");
         systemPrompt = readFileSync(promptPath, "utf-8");
       } catch (error) {
         console.error("Failed to load SCL generator prompt:", error);
@@ -1301,7 +1323,7 @@ export async function registerRoutes(
       // Load the SCL to Rockwell prompt
       let systemPrompt: string;
       try {
-        const promptPath = join(__dirname, "prompts", "scl_to_rockwell.prompt");
+        const promptPath = resolvePromptPath("scl_to_rockwell.prompt");
         systemPrompt = readFileSync(promptPath, "utf-8");
       } catch (error) {
         console.error("Failed to load SCL to Rockwell prompt:", error);
@@ -1503,7 +1525,7 @@ export async function registerRoutes(
       // Load the PLCflow Assistant prompt
       let systemPrompt: string;
       try {
-        const promptPath = join(__dirname, "prompts", "plcflow_assistant.prompt");
+        const promptPath = resolvePromptPath("plcflow_assistant.prompt");
         systemPrompt = readFileSync(promptPath, "utf-8");
       } catch (error) {
         console.error("Failed to load PLCflow Assistant prompt:", error);
