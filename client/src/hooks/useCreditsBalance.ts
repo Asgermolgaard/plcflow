@@ -41,12 +41,23 @@ export function useCreditsBalance() {
     queryClient.invalidateQueries({ queryKey: ['/api/balance'] });
   };
 
+  const rawBalance = data?.balance ?? 0;
+  const owner = data?.owner ?? 'none';
+  const planStatus = data?.plan_status ?? 'inactive';
+  
+  // Clamp displayed balance to 0 for subscribed users (active plan allows overage)
+  const isSubscribedActive = owner === 'user' && planStatus === 'active';
+  const displayBalance = isSubscribedActive ? Math.max(0, rawBalance) : rawBalance;
+  const isInOverage = isSubscribedActive && rawBalance < 0;
+
   return {
-    balance: data?.balance ?? 0,
-    owner: data?.owner ?? 'none',
+    balance: rawBalance,
+    displayBalance,
+    isInOverage,
+    owner,
     creditsPerTranslation: data?.credits_per_translation ?? 1000,
     plan: data?.plan ?? 'free',
-    planStatus: data?.plan_status ?? 'inactive',
+    planStatus,
     isLoading: loading || isLoading,
     refetch,
     refreshBalance,
