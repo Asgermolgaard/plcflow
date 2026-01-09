@@ -209,14 +209,20 @@ export async function registerRoutes(
     }
   }
 
-  // Helper: Charge credits for a request (returns { ok, ownerType, ownerId, balance, error? })
+  // Helper: Charge credits for a request (returns { ok, ownerType, ownerId, userId, balance, error? })
+  // Subscribers (plan_status='active') are allowed to go into negative balance (overage)
   async function chargeCredits(req: Request, requestId: string): Promise<{
     ok: boolean;
     ownerType?: 'ANON' | 'USER';
     ownerId?: string;
+    userId?: string;
     balance?: number;
+    previousBalance?: number;
+    isActiveSubscriber?: boolean;
     error?: string;
     status?: number;
+    requires_signup?: boolean;
+    requires_subscription?: boolean;
   }> {
     if (!supabaseAdmin) {
       return { ok: false, error: "Database not configured", status: 500 };
@@ -224,6 +230,8 @@ export async function registerRoutes(
 
     let ownerType: 'ANON' | 'USER' = 'ANON';
     let ownerId: string | null = null;
+    let userId: string | null = null;
+    let planStatus: string = 'inactive';
 
     const authHeader = req.headers.authorization;
     if (authHeader?.startsWith('Bearer ') && supabasePublic) {
@@ -232,13 +240,31 @@ export async function registerRoutes(
       if (!error && user) {
         ownerType = 'USER';
         ownerId = user.id;
+        userId = user.id;
+
+        // Fetch user's plan status, creating profile if it doesn't exist
+        let { data: profile, error: profileError } = await supabaseAdmin
+          .from('profiles')
+          .select('plan_status')
+          .eq('id', userId)
+          .single();
+        
+        if (profileError || !profile) {
+          // Create profile for new user (defaults to inactive/non-subscriber)
+          await supabaseAdmin
+            .from('profiles')
+            .insert({ id: userId, plan: 'free', plan_status: 'inactive', overage_unreported_credits: 0 });
+          planStatus = 'inactive';
+        } else if (profile.plan_status) {
+          planStatus = profile.plan_status;
+        }
       }
     }
 
     if (!ownerId) {
       ownerId = req.cookies?.anon_id;
       if (!ownerId) {
-        return { ok: false, error: "No session. Call /api/session/init first.", status: 401 };
+        return { ok: false, error: "No session. Call /api/session/init first.", status: 401, requires_signup: true };
       }
       ownerType = 'ANON';
     }
@@ -254,14 +280,24 @@ export async function registerRoutes(
 
     if (existingCharge) {
       const balance = await getBalance(ownerType, ownerId);
-      return { ok: true, ownerType, ownerId, balance };
+      return { ok: true, ownerType, ownerId, userId: userId || undefined, balance };
     }
 
     const currentBalance = await getBalance(ownerType, ownerId);
-    if (currentBalance < TRANSLATION_COST_CREDITS) {
-      return { ok: false, error: "Insufficient credits", status: 402 };
+    
+    // Check if user has enough credits OR is an active subscriber (who can go into overage)
+    const isActiveSubscriber = ownerType === 'USER' && planStatus === 'active';
+    
+    if (currentBalance < TRANSLATION_COST_CREDITS && !isActiveSubscriber) {
+      // Block non-subscribers when out of credits
+      if (ownerType === 'ANON') {
+        return { ok: false, error: "Insufficient credits", status: 402, requires_signup: true };
+      } else {
+        return { ok: false, error: "Insufficient credits", status: 402, requires_subscription: true };
+      }
     }
 
+    // Charge the credits (subscribers can go negative)
     const { error: chargeError } = await supabaseAdmin
       .from('credit_ledger')
       .insert({
@@ -278,7 +314,9 @@ export async function registerRoutes(
     }
 
     const newBalance = await getBalance(ownerType, ownerId);
-    return { ok: true, ownerType, ownerId, balance: newBalance };
+
+    // Return without tracking overage - overage should be tracked only after successful operation
+    return { ok: true, ownerType, ownerId, userId: userId || undefined, balance: newBalance, previousBalance: currentBalance, isActiveSubscriber };
   }
 
   // Helper: Refund credits if operation fails
@@ -294,6 +332,37 @@ export async function registerRoutes(
         reason: 'refund',
         request_id: `${requestId}:refund`
       });
+  }
+
+  // Helper: Track overage for subscribers after successful operation
+  // Call this only AFTER the main operation succeeds (not before)
+  async function trackOverageIfNeeded(userId: string, previousBalance: number, currentBalance: number): Promise<void> {
+    if (!supabaseAdmin) return;
+
+    const oldOverage = Math.max(0, -previousBalance);
+    const newOverage = Math.max(0, -currentBalance);
+    const addedOverage = newOverage - oldOverage;
+
+    if (addedOverage > 0) {
+      const { data: profile } = await supabaseAdmin
+        .from('profiles')
+        .select('overage_unreported_credits')
+        .eq('id', userId)
+        .single();
+
+      const currentUnreported = profile?.overage_unreported_credits || 0;
+      const newUnreported = currentUnreported + addedOverage;
+
+      await supabaseAdmin
+        .from('profiles')
+        .update({ overage_unreported_credits: newUnreported })
+        .eq('id', userId);
+
+      // Flush to Stripe if threshold reached
+      if (newUnreported >= OVERAGE_FLUSH_THRESHOLD) {
+        await flushOverageToStripe(userId, newUnreported);
+      }
+    }
   }
 
   // POST /api/session/init - Initialize anonymous session
@@ -1132,6 +1201,8 @@ export async function registerRoutes(
         return res.status(chargeResult.status || 500).json({
           error: chargeResult.error,
           message: chargeResult.error,
+          requires_signup: chargeResult.requires_signup,
+          requires_subscription: chargeResult.requires_subscription,
         });
       }
 
@@ -1214,6 +1285,11 @@ export async function registerRoutes(
           error: "Generation error",
           message: "The AI returned an invalid response. Try again.",
         });
+      }
+
+      // Track overage for subscribers after successful operation
+      if (chargeResult.userId && chargeResult.isActiveSubscriber && chargeResult.previousBalance !== undefined) {
+        await trackOverageIfNeeded(chargeResult.userId, chargeResult.previousBalance, chargeResult.balance || 0);
       }
 
       return res.json({
@@ -1306,6 +1382,8 @@ export async function registerRoutes(
         return res.status(chargeResult.status || 500).json({
           error: chargeResult.error,
           message: chargeResult.error,
+          requires_signup: chargeResult.requires_signup,
+          requires_subscription: chargeResult.requires_subscription,
         });
       }
 
@@ -1373,6 +1451,11 @@ export async function registerRoutes(
           error: "Conversion error",
           message: "The AI response did not contain the expected code template.",
         });
+      }
+
+      // Track overage for subscribers after successful operation
+      if (chargeResult.userId && chargeResult.isActiveSubscriber && chargeResult.previousBalance !== undefined) {
+        await trackOverageIfNeeded(chargeResult.userId, chargeResult.previousBalance, chargeResult.balance || 0);
       }
 
       return res.json({
@@ -1508,6 +1591,8 @@ export async function registerRoutes(
         return res.status(chargeResult.status || 500).json({
           error: chargeResult.error,
           message: chargeResult.error,
+          requires_signup: chargeResult.requires_signup,
+          requires_subscription: chargeResult.requires_subscription,
         });
       }
 
@@ -1556,6 +1641,11 @@ export async function registerRoutes(
           error: "Chat error",
           message: "Failed to get a valid response from the AI model.",
         });
+      }
+
+      // Track overage for subscribers after successful operation
+      if (chargeResult.userId && chargeResult.isActiveSubscriber && chargeResult.previousBalance !== undefined) {
+        await trackOverageIfNeeded(chargeResult.userId, chargeResult.previousBalance, chargeResult.balance || 0);
       }
 
       return res.json({

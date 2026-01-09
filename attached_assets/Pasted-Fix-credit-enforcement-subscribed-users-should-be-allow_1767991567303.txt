@@ -1,0 +1,44 @@
+Fix credit enforcement: subscribed users should be allowed to go into overage and NOT be blocked when credits reach 0.
+
+Current behavior:
+- Anonymous users: when credits run out, they are blocked (GOOD)
+- Signed-in non-subscribed users: when credits run out, they are blocked (GOOD)
+- Signed-in subscribed users (plan_status='active'): they are ALSO blocked at 0 credits (BAD)
+
+Desired behavior:
+1) Anonymous users:
+- Hard stop when balance < CREDITS_PER_TRANSLATION
+- Return requires_signup=true
+
+2) Signed-in users without an active subscription:
+- Hard stop when balance < CREDITS_PER_TRANSLATION
+- Return requires_subscription=true (or reuse requires_signup if you prefer)
+
+3) Signed-in users with active subscription (plan_status='active'):
+- DO NOT hard stop at 0
+- Allow balance to go negative (overage)
+- Track overage usage in profiles.overage_unreported_credits
+- When overage_unreported_credits hits the batch threshold (e.g. 50,000 credits), report usage to Stripe for the user’s stripe_overage_subscription_item_id and then decrement/reset the unreported amount accordingly.
+- The user should continue to use the app even if balance is negative.
+
+Implementation notes:
+- Update POST /api/translate credit-check logic:
+  - If owner is USER and plan_status='active': skip the “insufficient credits” rejection.
+  - Still charge credits by inserting into credit_ledger (so balance decreases into negative).
+  - If the translation cost causes the user to go below 0, add the overage amount to profiles.overage_unreported_credits.
+  - Ensure idempotency: if request_id already processed, do not double-charge and do not double-add overage.
+
+- Ensure the UI messaging matches:
+  - For subscribers: show something like “Overage will be billed monthly” instead of blocking.
+  - For non-subscribers/anon: keep the “out of credits” block.
+
+- Add a quick test plan:
+  1) Create user with plan_status='active'
+  2) Set user balance to 0 (or low)
+  3) Call /api/translate and confirm:
+     - It succeeds
+     - balance becomes negative
+     - overage_unreported_credits increases
+  4) Confirm anon and non-subscribed users are still blocked at 0.
+
+Do NOT change anonymous logic or non-subscriber logic—only fix the subscriber overage case.
