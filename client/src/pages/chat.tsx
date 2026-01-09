@@ -12,6 +12,13 @@ import { useAuth } from "@/lib/authContext";
 import type { ChatMessage } from "@shared/schema";
 import { AuthStatus } from "@/components/auth-status";
 import { CreditsIndicator } from "@/components/credits-indicator";
+import { OutOfCreditsModal, type OutOfCreditsReason } from "@/components/out-of-credits-modal";
+import { AuthModal } from "@/components/auth-modal";
+
+interface ApiError extends Error {
+  requires_signup?: boolean;
+  requires_subscription?: boolean;
+}
 
 function renderTextWithLinks(text: string): (string | JSX.Element)[] {
   const urlRegex = /(https?:\/\/[^\s<>"{}|\\^`[\]]+)/g;
@@ -42,6 +49,9 @@ export default function Chat() {
   const [input, setInput] = useState("");
   const scrollRef = useRef<HTMLDivElement>(null);
   const messagesRef = useRef<ChatMessage[]>([]);
+  const [creditsModalOpen, setCreditsModalOpen] = useState(false);
+  const [creditsReason, setCreditsReason] = useState<OutOfCreditsReason>(null);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
   const { toast } = useToast();
   const { session } = useAuth();
 
@@ -79,7 +89,10 @@ export default function Chat() {
       });
       const data = await response.json();
       if (!response.ok) {
-        throw new Error(data.error || data.message || "Chat failed");
+        const err = new Error(data.error || data.message || "Chat failed") as ApiError;
+        err.requires_signup = data.requires_signup;
+        err.requires_subscription = data.requires_subscription;
+        throw err;
       }
       return data;
     },
@@ -87,7 +100,17 @@ export default function Chat() {
       setMessages((prev) => [...prev, data.message]);
       queryClient.invalidateQueries({ queryKey: ['/api/balance'] });
     },
-    onError: (error: Error) => {
+    onError: (error: ApiError) => {
+      if (error.requires_signup) {
+        setCreditsReason("requires_signup");
+        setCreditsModalOpen(true);
+        return;
+      }
+      if (error.requires_subscription) {
+        setCreditsReason("requires_subscription");
+        setCreditsModalOpen(true);
+        return;
+      }
       toast({
         title: "Chat Failed",
         description: error.message || "An error occurred while chatting.",
@@ -256,6 +279,18 @@ export default function Chat() {
           </div>
         </Card>
       </main>
+
+      <OutOfCreditsModal
+        open={creditsModalOpen}
+        onOpenChange={setCreditsModalOpen}
+        reason={creditsReason}
+        onOpenAuthModal={() => setAuthModalOpen(true)}
+      />
+
+      <AuthModal
+        open={authModalOpen}
+        onOpenChange={setAuthModalOpen}
+      />
     </div>
   );
 }

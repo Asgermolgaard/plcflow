@@ -10,11 +10,21 @@ import { queryClient } from "@/lib/queryClient";
 import { useAuth } from "@/lib/authContext";
 import { AuthStatus } from "@/components/auth-status";
 import { CreditsIndicator } from "@/components/credits-indicator";
+import { OutOfCreditsModal, type OutOfCreditsReason } from "@/components/out-of-credits-modal";
+import { AuthModal } from "@/components/auth-modal";
+
+interface ApiError extends Error {
+  requires_signup?: boolean;
+  requires_subscription?: boolean;
+}
 
 export default function SclToRockwell() {
   const [sclInput, setSclInput] = useState("");
   const [rockwellOutput, setRockwellOutput] = useState("");
   const [copied, setCopied] = useState(false);
+  const [creditsModalOpen, setCreditsModalOpen] = useState(false);
+  const [creditsReason, setCreditsReason] = useState<OutOfCreditsReason>(null);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
   const { toast } = useToast();
   const { session } = useAuth();
 
@@ -37,7 +47,10 @@ export default function SclToRockwell() {
       });
       const data = await response.json();
       if (!response.ok) {
-        throw new Error(data.error || data.message || "Conversion failed");
+        const err = new Error(data.error || data.message || "Conversion failed") as ApiError;
+        err.requires_signup = data.requires_signup;
+        err.requires_subscription = data.requires_subscription;
+        throw err;
       }
       return data;
     },
@@ -49,7 +62,17 @@ export default function SclToRockwell() {
         description: "Your SCL code has been converted to Rockwell ST successfully.",
       });
     },
-    onError: (error: Error) => {
+    onError: (error: ApiError) => {
+      if (error.requires_signup) {
+        setCreditsReason("requires_signup");
+        setCreditsModalOpen(true);
+        return;
+      }
+      if (error.requires_subscription) {
+        setCreditsReason("requires_subscription");
+        setCreditsModalOpen(true);
+        return;
+      }
       toast({
         title: "Conversion Failed",
         description: error.message || "An error occurred during conversion.",
@@ -296,6 +319,18 @@ export default function SclToRockwell() {
           </p>
         </div>
       </footer>
+
+      <OutOfCreditsModal
+        open={creditsModalOpen}
+        onOpenChange={setCreditsModalOpen}
+        reason={creditsReason}
+        onOpenAuthModal={() => setAuthModalOpen(true)}
+      />
+
+      <AuthModal
+        open={authModalOpen}
+        onOpenChange={setAuthModalOpen}
+      />
     </div>
   );
 }

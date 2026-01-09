@@ -1,0 +1,54 @@
+Improve the UI when users run out of credits.
+
+Current behavior:
+- When an anonymous user runs out of credits and tries to use a feature, they get a generic “out of credits” error.
+- When a signed-in user runs out of credits (not subscribed), they get the same generic error.
+
+Desired UI behavior:
+
+A) Anonymous user out of credits
+When backend indicates the anon user is out of credits (e.g. requires_signup true / insufficient credits for anon):
+- Show a clear message:
+  Title: “You’ve used your free credits”
+  Body: “Create an account to get 10,000 more credits.”
+- Show a primary CTA button:
+  “Create free account”
+  -> opens the existing sign-up/sign-in UI (or navigates to /login)
+- Show a secondary CTA:
+  “Sign in” (if they already have an account)
+
+B) Signed-in user (not subscribed) out of credits
+When backend indicates the user is out of credits AND their plan_status is not active:
+- Show a clear message:
+  Title: “You’re out of credits”
+  Body: “Subscribe to continue using PLCflow.”
+- Primary CTA:
+  “View subscriptions”
+  -> navigates to /subscribe
+- Secondary CTA:
+  “Back” or “Cancel”
+
+C) Subscribed users (plan_status='active')
+- Do NOT show an out-of-credits blocking modal. Subscribed users should be allowed to continue (overage billed later). If they are still blocked, keep the error visible but also show “This shouldn’t happen: subscribed users should be allowed overage” and link to /subscribe for now.
+
+Implementation details:
+1) Detect these cases based on the API response from /api/translate:
+- If response.requires_signup === true OR response.error indicates anon insufficient credits:
+   show Anonymous out-of-credits modal (A)
+- Else if response.ok === false AND response.error indicates insufficient credits AND user is signed in (AuthContext has user) AND plan_status != 'active':
+   show Signed-in out-of-credits modal (B)
+
+2) If you already have /api/balance returning owner and plan_status, use it to determine:
+- owner: 'anon' | 'user'
+- plan_status: 'active' | 'inactive' | 'past_due' etc.
+If /api/balance does not include plan/plan_status, extend it to include:
+{ owner, balance, plan, plan_status }
+
+3) Keep the UI consistent with existing design:
+- Use an existing modal component (or create a small one)
+- Do not break the chat/translate flow
+- Add nice copy and clear CTA buttons
+
+After implementing, tell me:
+- Which files were changed
+- How to reproduce each modal (anon out of credits; signed-in out of credits)
