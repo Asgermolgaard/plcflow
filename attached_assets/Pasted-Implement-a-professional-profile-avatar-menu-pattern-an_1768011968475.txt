@@ -1,0 +1,100 @@
+Implement a professional profile-avatar menu pattern and clean up the navbar (React frontend). Do NOT change backend credit logic; only UI + (optional) add minimal endpoints if needed.
+
+Goal:
+- Replace confusing navbar buttons (Sign in / Subscribe / Credits) with a single avatar on the right.
+- Clicking avatar opens a dropdown menu with account actions + status.
+- Credits display is calm and professional; for active subscribers clamp display to 0 (no negative shown).
+- Keep existing auth + credits system; just reorganize UX.
+
+Frontend requirements:
+
+1) Navbar changes
+- Left: PLCflow logo/title (keep existing nav links if any).
+- Right: a circular avatar button.
+  - Anonymous: generic user icon or “G” for Guest.
+  - Signed-in: show initials from email (first letters) or profile avatar if available.
+- Remove “Sign in”, “Subscribe”, and “Credits” buttons/labels from the navbar itself.
+
+2) Avatar dropdown menu (desktop)
+On click, show a dropdown with sections. Use existing UI system (shadcn/ui if present) and match current styling.
+
+A) Anonymous menu
+- Header: “Guest”
+- Line: “Credits: X / 10,000”
+- Primary CTA button: “Create free account (+10,000 credits)”
+- Secondary button/link: “Sign in”
+- Divider
+- Link: “About” (optional)
+
+Behavior:
+- “Create free account” and “Sign in” should open/navigate to your existing auth UI (/login modal/page).
+- After signup/login, credits and menu should refresh automatically.
+
+B) Signed-in free user menu (plan_status not active)
+- Header: show email (or name if you have it)
+- Line: “Credits: X”
+- Line: “Plan: Free”
+- CTA: “Subscribe” -> navigate to /subscribe
+- Divider
+- Link: “Profile & billing” -> navigate to /account (new page, see below)
+- Link: “Sign out”
+
+C) Signed-in subscribed user menu (plan_status === 'active')
+- Header: email/name
+- Line: “Credits: max(0, balance)” (never show negative)
+- Line: “Plan: Starter/Pro”
+- Subtext: “Overage billed monthly” when displayed credits is 0
+- CTA: “Manage billing” -> call backend portal endpoint if it exists; otherwise navigate to /account with a placeholder
+- Divider
+- Link: “Profile & billing” -> /account
+- Link: “Sign out”
+
+3) Add /account page (“Profile & billing”)
+Create a simple account hub page with 3 sections:
+- Profile
+  - Show email
+  - (Optional) Avatar upload UI placeholder (we can wire later)
+- Credits & usage
+  - Show Credits (clamp at 0 if subscribed)
+  - Show “1 translation ≈ 1000 credits”
+  - Show “Overage billed monthly” if plan_status active
+- Subscription
+  - Show Plan + Status
+  - Button: “Subscribe/Upgrade” -> /subscribe if not active
+  - Button: “Manage billing” -> Stripe portal if available (else placeholder)
+
+4) Data requirements (credits/plan/owner)
+Use a single source of truth in the frontend (a hook or context), e.g. useAccountStatus():
+- Fetch from existing GET /api/balance if it exists.
+- Ensure /api/balance returns (extend if necessary):
+  { ok:true, owner:'anon'|'user', balance:number, plan:string, plan_status:string, credits_per_translation:1000 }
+- When logged in, include Authorization Bearer token on the /api/balance call.
+- Always use credentials:'include'.
+
+5) UI balance clamping rule
+- Only clamp displayBalance = Math.max(0, balance) when:
+  owner === 'user' AND plan_status === 'active'
+- Otherwise show real balance.
+
+6) Refresh behavior
+- When translate succeeds: update account status using the response balance (immediate) and/or refetch /api/balance.
+- When login/signup completes: call merge endpoint, then refetch /api/balance, and update menu UI.
+- When logout: refetch /api/balance and show Guest menu.
+
+7) Mobile behavior
+- On small screens, dropdown can become a simple sheet/drawer triggered by the avatar.
+- Keep same menu items.
+
+Backend (only if necessary):
+- If /api/balance does not currently return plan + plan_status, extend it to include those from profiles when owner is user.
+- If you already have POST /api/stripe/portal, use it for “Manage billing”.
+- If not, leave “Manage billing” as a placeholder button that navigates to /subscribe or shows “Coming soon”.
+
+Deliverables:
+- Updated navbar with avatar menu
+- New /account page
+- Remove confusing navbar actions
+- Confirm exact files changed and how to test:
+  - anonymous view
+  - signed-in free view
+  - subscribed view

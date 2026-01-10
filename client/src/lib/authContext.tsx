@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { initSupabase, getSupabase } from "./supabaseClient";
 import type { User, Session, SupabaseClient } from "@supabase/supabase-js";
+import { queryClient } from "./queryClient";
 
 interface AuthContextType {
   user: User | null;
@@ -110,6 +111,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const client = getSupabase();
     if (!client) return;
     await client.auth.signOut();
+    queryClient.removeQueries({ queryKey: ['/api/balance', 'user'] });
+    queryClient.invalidateQueries({ queryKey: ['/api/balance'] });
   };
 
   return (

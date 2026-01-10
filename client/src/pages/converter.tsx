@@ -9,8 +9,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Cpu, ArrowRight, ArrowLeftRight, ArrowUpCircle, Copy, Check, Loader2, AlertCircle, Sparkles, MessageCircle } from "lucide-react";
 import { queryClient } from "@/lib/queryClient";
 import { useAuth } from "@/lib/authContext";
-import { AuthStatus } from "@/components/auth-status";
-import { CreditsIndicator } from "@/components/credits-indicator";
+import { ProfileAvatarMenu } from "@/components/profile-avatar-menu";
 import { OutOfCreditsModal, type OutOfCreditsReason } from "@/components/out-of-credits-modal";
 import { AuthModal } from "@/components/auth-modal";
 
@@ -192,8 +191,7 @@ export default function Converter() {
                 </Link>
               </Button>
               <div className="border-l h-6 mx-1" />
-              <CreditsIndicator />
-              <AuthStatus />
+              <ProfileAvatarMenu />
             </div>
           </div>
         </div>
