@@ -1,16 +1,19 @@
 import type { Express, Request } from "express";
 import express from "express";
 import { createServer, type Server } from "http";
-import Anthropic from "@anthropic-ai/sdk";
-import { readFileSync, existsSync } from "fs";
-import { join, dirname } from "path";
-import { fileURLToPath } from "url";
+import OpenAI from "openai";
 import { sclGenerateRequestSchema, sclGenerateResultSchema, sclRenameRequestSchema, chatRequestSchema, contactRequestSchema } from "@shared/schema";
 import { renameSclIdentifiers } from "./utils/renameSclIdentifiers";
 import { getResendClient } from "./resend";
 import { supabaseAdmin, supabasePublic, getSupabaseConfig } from "./supabaseClient";
 import { randomUUID } from "crypto";
 import Stripe from "stripe";
+import {
+  PLCFLOW_ASSISTANT_PROMPT,
+  SCL_GENERATOR_PROMPT,
+  SCL_TO_ROCKWELL_PROMPT,
+  getStlConversionPrompt,
+} from "./prompts";
 
 // Credit system constants
 const TRANSLATION_COST_CREDITS = 1000;
@@ -29,51 +32,18 @@ const stripe = stripeSecretKey ? new Stripe(stripeSecretKey, {
   apiVersion: '2025-02-24.acacia', // Pin to version supporting legacy metered billing
 }) : null;
 
-// Get directory path for ES modules
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(__filename);
+// OpenAI client (initialized on first use)
+let openai: OpenAI | null = null;
 
-// Prompt file mapping based on source and target selections
-const PROMPT_FILES: Record<string, string> = {
-  "s7-300_s7-1500": "s7_300_to_1500.prompt",
-  "s7-300_s7-1200": "s7_300_to_1200.prompt",
-  "s7-400_s7-1500": "s7_400_to_1500.prompt",
-  "s7-400_s7-1200": "s7_400_to_1200.prompt",
-};
-
-// Try multiple paths for prompt files (works in both dev and production)
-function resolvePromptPath(filename: string): string {
-  const possiblePaths = [
-    join(__dirname, "prompts", filename),               // Development: relative to source
-    join(process.cwd(), "dist", "prompts", filename),   // Production: copied to dist/prompts
-    join(process.cwd(), "server", "prompts", filename), // Production fallback: source location
-    join(process.cwd(), "prompts", filename),           // Alternative production path
-  ];
-  
-  for (const p of possiblePaths) {
-    try {
-      if (existsSync(p)) {
-        return p;
-      }
-    } catch {
-      // Continue to next path
+function getOpenAIClient(): OpenAI {
+  if (!openai) {
+    const apiKey = process.env.OPENAI_API_KEY;
+    if (!apiKey) {
+      throw new Error("OPENAI_API_KEY environment variable is not set");
     }
+    openai = new OpenAI({ apiKey });
   }
-  
-  throw new Error(`Prompt file not found: ${filename}. Tried: ${possiblePaths.join(", ")}`);
-}
-
-// Load prompt from file
-function loadPrompt(stlSource: string, sclTarget: string): string {
-  const key = `${stlSource}_${sclTarget}`;
-  const filename = PROMPT_FILES[key];
-  
-  if (!filename) {
-    throw new Error(`No prompt file found for conversion: ${stlSource} → ${sclTarget}`);
-  }
-  
-  const promptPath = resolvePromptPath(filename);
-  return readFileSync(promptPath, "utf-8");
+  return openai;
 }
 
 export async function registerRoutes(
@@ -1068,7 +1038,7 @@ export async function registerRoutes(
     }
   });
 
-  // POST /api/convert - Convert STL to SCL using Claude
+  // POST /api/convert - Convert STL to SCL using OpenAI GPT-5
   app.post("/api/convert", async (req, res) => {
     try {
       const { stlCode, stlSource = "s7-300", sclTarget = "s7-1500" } = req.body;
@@ -1105,41 +1075,42 @@ export async function registerRoutes(
         });
       }
 
-      const apiKey = process.env.ANTHROPIC_API_KEY;
-      if (!apiKey) {
+      // Get OpenAI client
+      let client: OpenAI;
+      try {
+        client = getOpenAIClient();
+      } catch (error) {
         return res.status(500).json({
           error: "Configuration error",
           message: "API key not configured. Please contact the administrator.",
         });
       }
 
-      // Load the appropriate prompt file based on selection
+      // Get the appropriate prompt based on selection
       let systemPrompt: string;
       try {
-        systemPrompt = loadPrompt(stlSource, sclTarget);
+        systemPrompt = getStlConversionPrompt(stlSource, sclTarget);
       } catch (error) {
-        console.error("Failed to load prompt file:", error);
+        console.error("Failed to get conversion prompt:", error);
         return res.status(500).json({
           error: "Configuration error",
           message: "Failed to load conversion prompt.",
         });
       }
 
-      // Initialize Anthropic client
-      const anthropic = new Anthropic({
-        apiKey: apiKey,
-      });
-
       // Format source/target for user message
       const sourceLabel = stlSource.toUpperCase().replace("-", "-");
       const targetLabel = sclTarget.toUpperCase().replace("-", "-");
 
-      // Call Claude with the loaded prompt
-      const message = await anthropic.messages.create({
-        model: "claude-sonnet-4-20250514",
+      // Call OpenAI GPT-5
+      const completion = await client.chat.completions.create({
+        model: "gpt-5",
         max_tokens: 8192,
-        system: systemPrompt,
         messages: [
+          {
+            role: "system",
+            content: systemPrompt,
+          },
           {
             role: "user",
             content: `Convert the following ${sourceLabel} STL code to ${targetLabel} SCL code:\n\n${stlCode}`,
@@ -1148,8 +1119,8 @@ export async function registerRoutes(
       });
 
       // Extract the text content from the response
-      const textContent = message.content.find((block) => block.type === "text");
-      if (!textContent || textContent.type !== "text") {
+      const textContent = completion.choices[0]?.message?.content;
+      if (!textContent) {
         return res.status(500).json({
           error: "Conversion error",
           message: "Failed to get a valid response from the AI model.",
@@ -1157,17 +1128,17 @@ export async function registerRoutes(
       }
 
       return res.json({
-        sclCode: textContent.text,
+        sclCode: textContent,
         usage: {
-          inputTokens: message.usage.input_tokens,
-          outputTokens: message.usage.output_tokens,
+          inputTokens: completion.usage?.prompt_tokens || 0,
+          outputTokens: completion.usage?.completion_tokens || 0,
         },
       });
     } catch (error: unknown) {
       console.error("Conversion error:", error);
 
-      // Handle Anthropic API errors
-      if (error instanceof Anthropic.APIError) {
+      // Handle OpenAI API errors
+      if (error instanceof OpenAI.APIError) {
         return res.status(error.status || 500).json({
           error: "API error",
           message: error.message || "An error occurred while calling the AI model.",
