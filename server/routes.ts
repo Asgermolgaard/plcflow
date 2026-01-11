@@ -501,32 +501,32 @@ export async function registerRoutes(
 
       let translationResult;
       try {
-        const apiKey = process.env.ANTHROPIC_API_KEY;
-        if (!apiKey) {
-          throw new Error("API key not configured");
-        }
-
-        const systemPrompt = loadPrompt(stlSource, sclTarget);
-        const anthropic = new Anthropic({ apiKey });
+        const client = getOpenAIClient();
+        const systemPrompt = getStlConversionPrompt(stlSource, sclTarget);
         const sourceLabel = stlSource.toUpperCase();
         const targetLabel = sclTarget.toUpperCase();
 
-        const message = await anthropic.messages.create({
-          model: "claude-sonnet-4-20250514",
+        const completion = await client.chat.completions.create({
+          model: "gpt-5",
           max_tokens: 8192,
-          system: systemPrompt,
-          messages: [{
-            role: "user",
-            content: `Convert the following ${sourceLabel} STL code to ${targetLabel} SCL code:\n\n${stlCode}`,
-          }],
+          messages: [
+            {
+              role: "system",
+              content: systemPrompt,
+            },
+            {
+              role: "user",
+              content: `Convert the following ${sourceLabel} STL code to ${targetLabel} SCL code:\n\n${stlCode}`,
+            },
+          ],
         });
 
-        const textContent = message.content.find((block) => block.type === "text");
-        if (!textContent || textContent.type !== "text") {
+        const textContent = completion.choices[0]?.message?.content;
+        if (!textContent) {
           throw new Error("Invalid AI response");
         }
 
-        translationResult = { sclCode: textContent.text };
+        translationResult = { sclCode: textContent };
       } catch (translationError) {
         console.error('Translation failed:', translationError);
 
@@ -1391,7 +1391,19 @@ export async function registerRoutes(
       // Parse the JSON response
       let parsedResult;
       try {
-        parsedResult = JSON.parse(responseText);
+        // Remove any potential markdown code blocks
+        let jsonText = responseText.trim();
+        if (jsonText.startsWith("```json")) {
+          jsonText = jsonText.slice(7);
+        } else if (jsonText.startsWith("```")) {
+          jsonText = jsonText.slice(3);
+        }
+        if (jsonText.endsWith("```")) {
+          jsonText = jsonText.slice(0, -3);
+        }
+        jsonText = jsonText.trim();
+        
+        parsedResult = JSON.parse(jsonText);
       } catch (parseError) {
         console.error("Failed to parse AI response as JSON:", parseError);
         return res.status(500).json({
