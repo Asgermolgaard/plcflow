@@ -499,7 +499,7 @@ export async function registerRoutes(
         return res.status(500).json({ ok: false, error: "Failed to process payment" });
       }
 
-      let translationResult;
+      let translationResult: { sclCode: string; usage?: { inputTokens: number; outputTokens: number } };
       try {
         const client = getOpenAIClient();
         const systemPrompt = getStlConversionPrompt(stlSource, sclTarget);
@@ -526,7 +526,13 @@ export async function registerRoutes(
           throw new Error("Invalid AI response");
         }
 
-        translationResult = { sclCode: textContent };
+        translationResult = { 
+          sclCode: textContent,
+          usage: {
+            inputTokens: completion.usage?.prompt_tokens || 0,
+            outputTokens: completion.usage?.completion_tokens || 0,
+          },
+        };
       } catch (translationError) {
         console.error('Translation failed:', translationError);
 
