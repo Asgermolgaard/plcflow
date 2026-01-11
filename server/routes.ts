@@ -1,19 +1,16 @@
 import type { Express, Request } from "express";
 import express from "express";
 import { createServer, type Server } from "http";
-import OpenAI from "openai";
+import Anthropic from "@anthropic-ai/sdk";
+import { readFileSync, existsSync } from "fs";
+import { join, dirname } from "path";
+import { fileURLToPath } from "url";
 import { sclGenerateRequestSchema, sclGenerateResultSchema, sclRenameRequestSchema, chatRequestSchema, contactRequestSchema } from "@shared/schema";
 import { renameSclIdentifiers } from "./utils/renameSclIdentifiers";
 import { getResendClient } from "./resend";
 import { supabaseAdmin, supabasePublic, getSupabaseConfig } from "./supabaseClient";
 import { randomUUID } from "crypto";
 import Stripe from "stripe";
-import {
-  PLCFLOW_ASSISTANT_PROMPT,
-  SCL_GENERATOR_PROMPT,
-  SCL_TO_ROCKWELL_PROMPT,
-  getStlConversionPrompt,
-} from "./prompts";
 
 // Credit system constants
 const TRANSLATION_COST_CREDITS = 1000;
@@ -32,18 +29,51 @@ const stripe = stripeSecretKey ? new Stripe(stripeSecretKey, {
   apiVersion: '2025-02-24.acacia', // Pin to version supporting legacy metered billing
 }) : null;
 
-// OpenAI client (initialized on first use)
-let openai: OpenAI | null = null;
+// Get directory path for ES modules
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
 
-function getOpenAIClient(): OpenAI {
-  if (!openai) {
-    const apiKey = process.env.OPENAI_API_KEY;
-    if (!apiKey) {
-      throw new Error("OPENAI_API_KEY environment variable is not set");
+// Prompt file mapping based on source and target selections
+const PROMPT_FILES: Record<string, string> = {
+  "s7-300_s7-1500": "s7_300_to_1500.prompt",
+  "s7-300_s7-1200": "s7_300_to_1200.prompt",
+  "s7-400_s7-1500": "s7_400_to_1500.prompt",
+  "s7-400_s7-1200": "s7_400_to_1200.prompt",
+};
+
+// Try multiple paths for prompt files (works in both dev and production)
+function resolvePromptPath(filename: string): string {
+  const possiblePaths = [
+    join(__dirname, "prompts", filename),               // Development: relative to source
+    join(process.cwd(), "dist", "prompts", filename),   // Production: copied to dist/prompts
+    join(process.cwd(), "server", "prompts", filename), // Production fallback: source location
+    join(process.cwd(), "prompts", filename),           // Alternative production path
+  ];
+  
+  for (const p of possiblePaths) {
+    try {
+      if (existsSync(p)) {
+        return p;
+      }
+    } catch {
+      // Continue to next path
     }
-    openai = new OpenAI({ apiKey });
   }
-  return openai;
+  
+  throw new Error(`Prompt file not found: ${filename}. Tried: ${possiblePaths.join(", ")}`);
+}
+
+// Load prompt from file
+function loadPrompt(stlSource: string, sclTarget: string): string {
+  const key = `${stlSource}_${sclTarget}`;
+  const filename = PROMPT_FILES[key];
+  
+  if (!filename) {
+    throw new Error(`No prompt file found for conversion: ${stlSource} → ${sclTarget}`);
+  }
+  
+  const promptPath = resolvePromptPath(filename);
+  return readFileSync(promptPath, "utf-8");
 }
 
 export async function registerRoutes(
@@ -499,40 +529,34 @@ export async function registerRoutes(
         return res.status(500).json({ ok: false, error: "Failed to process payment" });
       }
 
-      let translationResult: { sclCode: string; usage?: { inputTokens: number; outputTokens: number } };
+      let translationResult;
       try {
-        const client = getOpenAIClient();
-        const systemPrompt = getStlConversionPrompt(stlSource, sclTarget);
+        const apiKey = process.env.ANTHROPIC_API_KEY;
+        if (!apiKey) {
+          throw new Error("API key not configured");
+        }
+
+        const systemPrompt = loadPrompt(stlSource, sclTarget);
+        const anthropic = new Anthropic({ apiKey });
         const sourceLabel = stlSource.toUpperCase();
         const targetLabel = sclTarget.toUpperCase();
 
-        const completion = await client.chat.completions.create({
-          model: "gpt-5",
+        const message = await anthropic.messages.create({
+          model: "claude-sonnet-4-20250514",
           max_tokens: 8192,
-          messages: [
-            {
-              role: "system",
-              content: systemPrompt,
-            },
-            {
-              role: "user",
-              content: `Convert the following ${sourceLabel} STL code to ${targetLabel} SCL code:\n\n${stlCode}`,
-            },
-          ],
+          system: systemPrompt,
+          messages: [{
+            role: "user",
+            content: `Convert the following ${sourceLabel} STL code to ${targetLabel} SCL code:\n\n${stlCode}`,
+          }],
         });
 
-        const textContent = completion.choices[0]?.message?.content;
-        if (!textContent) {
+        const textContent = message.content.find((block) => block.type === "text");
+        if (!textContent || textContent.type !== "text") {
           throw new Error("Invalid AI response");
         }
 
-        translationResult = { 
-          sclCode: textContent,
-          usage: {
-            inputTokens: completion.usage?.prompt_tokens || 0,
-            outputTokens: completion.usage?.completion_tokens || 0,
-          },
-        };
+        translationResult = { sclCode: textContent.text };
       } catch (translationError) {
         console.error('Translation failed:', translationError);
 
@@ -1044,7 +1068,7 @@ export async function registerRoutes(
     }
   });
 
-  // POST /api/convert - Convert STL to SCL using OpenAI GPT-5
+  // POST /api/convert - Convert STL to SCL using Claude
   app.post("/api/convert", async (req, res) => {
     try {
       const { stlCode, stlSource = "s7-300", sclTarget = "s7-1500" } = req.body;
@@ -1081,42 +1105,41 @@ export async function registerRoutes(
         });
       }
 
-      // Get OpenAI client
-      let client: OpenAI;
-      try {
-        client = getOpenAIClient();
-      } catch (error) {
+      const apiKey = process.env.ANTHROPIC_API_KEY;
+      if (!apiKey) {
         return res.status(500).json({
           error: "Configuration error",
           message: "API key not configured. Please contact the administrator.",
         });
       }
 
-      // Get the appropriate prompt based on selection
+      // Load the appropriate prompt file based on selection
       let systemPrompt: string;
       try {
-        systemPrompt = getStlConversionPrompt(stlSource, sclTarget);
+        systemPrompt = loadPrompt(stlSource, sclTarget);
       } catch (error) {
-        console.error("Failed to get conversion prompt:", error);
+        console.error("Failed to load prompt file:", error);
         return res.status(500).json({
           error: "Configuration error",
           message: "Failed to load conversion prompt.",
         });
       }
 
+      // Initialize Anthropic client
+      const anthropic = new Anthropic({
+        apiKey: apiKey,
+      });
+
       // Format source/target for user message
       const sourceLabel = stlSource.toUpperCase().replace("-", "-");
       const targetLabel = sclTarget.toUpperCase().replace("-", "-");
 
-      // Call OpenAI GPT-5
-      const completion = await client.chat.completions.create({
-        model: "gpt-5",
+      // Call Claude with the loaded prompt
+      const message = await anthropic.messages.create({
+        model: "claude-sonnet-4-20250514",
         max_tokens: 8192,
+        system: systemPrompt,
         messages: [
-          {
-            role: "system",
-            content: systemPrompt,
-          },
           {
             role: "user",
             content: `Convert the following ${sourceLabel} STL code to ${targetLabel} SCL code:\n\n${stlCode}`,
@@ -1125,8 +1148,8 @@ export async function registerRoutes(
       });
 
       // Extract the text content from the response
-      const textContent = completion.choices[0]?.message?.content;
-      if (!textContent) {
+      const textContent = message.content.find((block) => block.type === "text");
+      if (!textContent || textContent.type !== "text") {
         return res.status(500).json({
           error: "Conversion error",
           message: "Failed to get a valid response from the AI model.",
@@ -1134,17 +1157,17 @@ export async function registerRoutes(
       }
 
       return res.json({
-        sclCode: textContent,
+        sclCode: textContent.text,
         usage: {
-          inputTokens: completion.usage?.prompt_tokens || 0,
-          outputTokens: completion.usage?.completion_tokens || 0,
+          inputTokens: message.usage.input_tokens,
+          outputTokens: message.usage.output_tokens,
         },
       });
     } catch (error: unknown) {
       console.error("Conversion error:", error);
 
-      // Handle OpenAI API errors
-      if (error instanceof OpenAI.APIError) {
+      // Handle Anthropic API errors
+      if (error instanceof Anthropic.APIError) {
         return res.status(error.status || 500).json({
           error: "API error",
           message: error.message || "An error occurred while calling the AI model.",
@@ -1183,11 +1206,8 @@ export async function registerRoutes(
         });
       }
 
-      // Get OpenAI client
-      let client: OpenAI;
-      try {
-        client = getOpenAIClient();
-      } catch (error) {
+      const apiKey = process.env.ANTHROPIC_API_KEY;
+      if (!apiKey) {
         if (chargeResult.ownerType && chargeResult.ownerId) {
           await refundCredits(chargeResult.ownerType, chargeResult.ownerId, requestId);
         }
@@ -1197,15 +1217,26 @@ export async function registerRoutes(
         });
       }
 
-      // Call OpenAI GPT-5
-      const completion = await client.chat.completions.create({
-        model: "gpt-5",
+      // Load the SCL generator prompt
+      let systemPrompt: string;
+      try {
+        const promptPath = resolvePromptPath("scl_generator.prompt");
+        systemPrompt = readFileSync(promptPath, "utf-8");
+      } catch (error) {
+        console.error("Failed to load SCL generator prompt:", error);
+        return res.status(500).json({
+          error: "Configuration error",
+          message: "Failed to load generation prompt.",
+        });
+      }
+
+      const anthropic = new Anthropic({ apiKey });
+
+      const message = await anthropic.messages.create({
+        model: "claude-sonnet-4-20250514",
         max_tokens: 8192,
+        system: systemPrompt,
         messages: [
-          {
-            role: "system",
-            content: SCL_GENERATOR_PROMPT,
-          },
           {
             role: "user",
             content: `<description>\n${description}\n</description>`,
@@ -1213,8 +1244,8 @@ export async function registerRoutes(
         ],
       });
 
-      const responseText = completion.choices[0]?.message?.content;
-      if (!responseText) {
+      const textContent = message.content.find((block) => block.type === "text");
+      if (!textContent || textContent.type !== "text") {
         return res.status(500).json({
           error: "Generation error",
           message: "Failed to get a valid response from the AI model.",
@@ -1225,7 +1256,7 @@ export async function registerRoutes(
       let parsedResult;
       try {
         // Remove any potential markdown code blocks
-        let jsonText = responseText.trim();
+        let jsonText = textContent.text.trim();
         if (jsonText.startsWith("```json")) {
           jsonText = jsonText.slice(7);
         } else if (jsonText.startsWith("```")) {
@@ -1238,7 +1269,7 @@ export async function registerRoutes(
 
         parsedResult = JSON.parse(jsonText);
       } catch (parseError) {
-        console.error("Failed to parse AI response as JSON:", responseText);
+        console.error("Failed to parse AI response as JSON:", textContent.text);
         return res.status(500).json({
           error: "Generation error",
           message: "The AI returned an invalid response. Try again.",
@@ -1267,14 +1298,14 @@ export async function registerRoutes(
         owner: chargeResult.ownerType === 'ANON' ? 'anon' : 'user',
         cost: TRANSLATION_COST_CREDITS,
         usage: {
-          inputTokens: completion.usage?.prompt_tokens || 0,
-          outputTokens: completion.usage?.completion_tokens || 0,
+          inputTokens: message.usage.input_tokens,
+          outputTokens: message.usage.output_tokens,
         },
       });
     } catch (error: unknown) {
       console.error("SCL generation error:", error);
 
-      if (error instanceof OpenAI.APIError) {
+      if (error instanceof Anthropic.APIError) {
         return res.status(error.status || 500).json({
           error: "API error",
           message: error.message || "An error occurred while calling the AI model.",
@@ -1356,11 +1387,8 @@ export async function registerRoutes(
         });
       }
 
-      // Get OpenAI client
-      let client: OpenAI;
-      try {
-        client = getOpenAIClient();
-      } catch (error) {
+      const apiKey = process.env.ANTHROPIC_API_KEY;
+      if (!apiKey) {
         if (chargeResult.ownerType && chargeResult.ownerId) {
           await refundCredits(chargeResult.ownerType, chargeResult.ownerId, requestId);
         }
@@ -1370,15 +1398,26 @@ export async function registerRoutes(
         });
       }
 
-      // Call OpenAI GPT-5
-      const completion = await client.chat.completions.create({
-        model: "gpt-5",
+      // Load the SCL to Rockwell prompt
+      let systemPrompt: string;
+      try {
+        const promptPath = resolvePromptPath("scl_to_rockwell.prompt");
+        systemPrompt = readFileSync(promptPath, "utf-8");
+      } catch (error) {
+        console.error("Failed to load SCL to Rockwell prompt:", error);
+        return res.status(500).json({
+          error: "Configuration error",
+          message: "Failed to load conversion prompt.",
+        });
+      }
+
+      const anthropic = new Anthropic({ apiKey });
+
+      const message = await anthropic.messages.create({
+        model: "claude-sonnet-4-20250514",
         max_tokens: 8192,
+        system: systemPrompt,
         messages: [
-          {
-            role: "system",
-            content: SCL_TO_ROCKWELL_PROMPT,
-          },
           {
             role: "user",
             content: `<description>\n<<<ST\n${sclCode}\nST>>>\n</description>`,
@@ -1386,32 +1425,20 @@ export async function registerRoutes(
         ],
       });
 
-      const responseText = completion.choices[0]?.message?.content;
-      if (!responseText) {
+      const textContent = message.content.find((block) => block.type === "text");
+      if (!textContent || textContent.type !== "text") {
         return res.status(500).json({
           error: "Conversion error",
           message: "Failed to get a valid response from the AI model.",
         });
       }
 
-      // Parse the JSON response
+      // Parse the JSON response from Claude
       let parsedResult;
       try {
-        // Remove any potential markdown code blocks
-        let jsonText = responseText.trim();
-        if (jsonText.startsWith("```json")) {
-          jsonText = jsonText.slice(7);
-        } else if (jsonText.startsWith("```")) {
-          jsonText = jsonText.slice(3);
-        }
-        if (jsonText.endsWith("```")) {
-          jsonText = jsonText.slice(0, -3);
-        }
-        jsonText = jsonText.trim();
-        
-        parsedResult = JSON.parse(jsonText);
+        parsedResult = JSON.parse(textContent.text);
       } catch (parseError) {
-        console.error("Failed to parse AI response as JSON:", parseError);
+        console.error("Failed to parse Claude response as JSON:", parseError);
         return res.status(500).json({
           error: "Conversion error",
           message: "Failed to parse the AI response. The model may have returned invalid JSON.",
@@ -1441,14 +1468,14 @@ export async function registerRoutes(
         owner: chargeResult.ownerType === 'ANON' ? 'anon' : 'user',
         cost: TRANSLATION_COST_CREDITS,
         usage: {
-          inputTokens: completion.usage?.prompt_tokens || 0,
-          outputTokens: completion.usage?.completion_tokens || 0,
+          inputTokens: message.usage.input_tokens,
+          outputTokens: message.usage.output_tokens,
         },
       });
     } catch (error: unknown) {
       console.error("SCL to Rockwell conversion error:", error);
 
-      if (error instanceof OpenAI.APIError) {
+      if (error instanceof Anthropic.APIError) {
         return res.status(error.status || 500).json({
           error: "API error",
           message: error.message || "An error occurred while calling the AI model.",
@@ -1569,11 +1596,8 @@ export async function registerRoutes(
         });
       }
 
-      // Get OpenAI client
-      let client: OpenAI;
-      try {
-        client = getOpenAIClient();
-      } catch (error) {
+      const apiKey = process.env.ANTHROPIC_API_KEY;
+      if (!apiKey) {
         if (chargeResult.ownerType && chargeResult.ownerId) {
           await refundCredits(chargeResult.ownerType, chargeResult.ownerId, requestId);
         }
@@ -1583,27 +1607,36 @@ export async function registerRoutes(
         });
       }
 
-      // Convert messages to OpenAI format
-      const openaiMessages: Array<{ role: "system" | "user" | "assistant"; content: string }> = [
-        {
-          role: "system",
-          content: PLCFLOW_ASSISTANT_PROMPT,
-        },
-        ...messages.map((msg) => ({
-          role: msg.role as "user" | "assistant",
-          content: msg.content,
-        })),
-      ];
+      // Load the PLCflow Assistant prompt
+      let systemPrompt: string;
+      try {
+        const promptPath = resolvePromptPath("plcflow_assistant.prompt");
+        systemPrompt = readFileSync(promptPath, "utf-8");
+      } catch (error) {
+        console.error("Failed to load PLCflow Assistant prompt:", error);
+        return res.status(500).json({
+          error: "Configuration error",
+          message: "Failed to load assistant prompt.",
+        });
+      }
 
-      // Call OpenAI GPT-5
-      const completion = await client.chat.completions.create({
-        model: "gpt-5",
+      const anthropic = new Anthropic({ apiKey });
+
+      // Convert messages to Anthropic format
+      const anthropicMessages = messages.map((msg) => ({
+        role: msg.role as "user" | "assistant",
+        content: msg.content,
+      }));
+
+      const message = await anthropic.messages.create({
+        model: "claude-sonnet-4-20250514",
         max_tokens: 4096,
-        messages: openaiMessages,
+        system: systemPrompt,
+        messages: anthropicMessages,
       });
 
-      const responseText = completion.choices[0]?.message?.content;
-      if (!responseText) {
+      const textContent = message.content.find((block) => block.type === "text");
+      if (!textContent || textContent.type !== "text") {
         return res.status(500).json({
           error: "Chat error",
           message: "Failed to get a valid response from the AI model.",
@@ -1618,20 +1651,20 @@ export async function registerRoutes(
       return res.json({
         message: {
           role: "assistant",
-          content: responseText,
+          content: textContent.text,
         },
         balance: chargeResult.balance,
         owner: chargeResult.ownerType === 'ANON' ? 'anon' : 'user',
         cost: TRANSLATION_COST_CREDITS,
         usage: {
-          inputTokens: completion.usage?.prompt_tokens || 0,
-          outputTokens: completion.usage?.completion_tokens || 0,
+          inputTokens: message.usage.input_tokens,
+          outputTokens: message.usage.output_tokens,
         },
       });
     } catch (error: unknown) {
       console.error("Chat error:", error);
 
-      if (error instanceof OpenAI.APIError) {
+      if (error instanceof Anthropic.APIError) {
         return res.status(error.status || 500).json({
           error: "API error",
           message: error.message || "An error occurred while calling the AI model.",
