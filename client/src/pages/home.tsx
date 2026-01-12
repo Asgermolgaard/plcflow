@@ -135,7 +135,7 @@ export default function Home() {
         </div>
       </header>
 
-      <section className="min-h-screen flex items-center border-b bg-section-hero bg-noise bg-circuit bg-animate-drift" data-testid="section-hero">
+      <section className="min-h-screen flex items-center border-b bg-gradient-radial hero-glow bg-noise bg-circuit" data-testid="section-hero">
         <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-8">
           <div className="text-center relative z-10 max-w-xl ml-0 lg:-ml-44" style={{ transform: 'scale(1.35)', transformOrigin: 'left center' }}>
             <h2 className="text-4xl lg:text-5xl font-semibold tracking-tight mb-6">
@@ -159,7 +159,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="min-h-screen flex items-center justify-center border-b bg-section-a bg-noise" data-testid="section-why-evolve">
+      <section className="min-h-screen flex items-center justify-center border-b bg-glow-accent bg-noise" data-testid="section-why-evolve">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
           <FadeIn className="flex flex-col items-center justify-center gap-3 mb-10">
             <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-muted">
