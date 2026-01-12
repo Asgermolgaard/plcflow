@@ -153,7 +153,7 @@ export default function Home() {
               </Button>
             </div>
           </div>
-          <div className="hidden lg:flex items-center justify-center absolute right-[1%]">
+          <div className="hidden lg:flex items-center justify-center absolute right-[1%] z-10">
             <PLCLoader />
           </div>
         </div>
