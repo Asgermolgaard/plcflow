@@ -753,14 +753,53 @@ export async function registerRoutes(
         const { data: { user }, error: authError } = await supabasePublic.auth.getUser(token);
         
         if (!authError && user) {
-          const balance = await getBalance('USER', user.id);
+          const userId = user.id;
           
-          // Fetch plan info from profiles
-          const { data: profile } = await supabaseAdmin
+          // Ensure profile exists
+          const { data: existingProfile } = await supabaseAdmin
             .from('profiles')
-            .select('plan, plan_status')
-            .eq('id', user.id)
-            .single();
+            .select('id, plan, plan_status, overage_unreported_credits')
+            .eq('id', userId)
+            .maybeSingle();
+          
+          let profile = existingProfile;
+          if (!existingProfile) {
+            await supabaseAdmin
+              .from('profiles')
+              .insert({ id: userId, plan: 'free', plan_status: 'inactive', overage_unreported_credits: 0 });
+            profile = { id: userId, plan: 'free', plan_status: 'inactive', overage_unreported_credits: 0 };
+          }
+          
+          // Check and grant signup bonus if not already granted (using upsert with request_id for idempotency)
+          const { data: existingBonus } = await supabaseAdmin
+            .from('credit_ledger')
+            .select('id')
+            .eq('owner_type', 'USER')
+            .eq('owner_id', userId)
+            .eq('reason', 'signup_bonus')
+            .maybeSingle();
+          
+          if (!existingBonus) {
+            const SIGNUP_BONUS_AMOUNT = 10000;
+            const bonusRequestId = `signup_bonus:${userId}`;
+            
+            // Use upsert with request_id to prevent duplicate grants from concurrent requests
+            const { error: insertError } = await supabaseAdmin
+              .from('credit_ledger')
+              .upsert({
+                owner_type: 'USER',
+                owner_id: userId,
+                amount: SIGNUP_BONUS_AMOUNT,
+                reason: 'signup_bonus',
+                request_id: bonusRequestId
+              }, { onConflict: 'request_id', ignoreDuplicates: true });
+            
+            if (!insertError) {
+              console.log(`Granted signup bonus of ${SIGNUP_BONUS_AMOUNT} credits to user ${userId}`);
+            }
+          }
+          
+          const balance = await getBalance('USER', userId);
           
           return res.json({
             ok: true,
