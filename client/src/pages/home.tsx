@@ -403,10 +403,25 @@ export default function Home() {
                     <ChevronRight className="w-4 h-4 text-primary" />
                     Available Now
                   </h4>
-                  <ul className="space-y-2 text-sm text-muted-foreground ml-6">
-                    <li>Siemens S7-300/S7-400 STL to S7-1200/S7-1500 SCL conversion</li>
-                    <li>AI-powered translation with structure preservation</li>
-                  </ul>
+                  <div className="space-y-4 text-sm ml-6">
+                    <div>
+                      <p className="font-medium">AI Assistant (PLC Engineering)</p>
+                      <p className="text-muted-foreground">AI assistant that helps with analysis, troubleshooting, and modernization of PLC logic.</p>
+                    </div>
+                    <div>
+                      <p className="font-medium">Code Converter</p>
+                      <p className="text-muted-foreground">Convert PLC code while preserving structure and intent.</p>
+                    </div>
+                    <div>
+                      <p className="font-medium">Code Generation</p>
+                      <p className="text-muted-foreground">Generate PLC code from requirements and patterns.</p>
+                    </div>
+                    <div>
+                      <p className="font-medium">Siemens STL to SCL Conversion</p>
+                      <p className="text-muted-foreground">Siemens S7-300/S7-400 STL to S7-1200/S7-1500 SCL conversion with structure preservation.</p>
+                    </div>
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-4 ml-6">Supported languages/platforms: Siemens (ST). Rockwell support: partial.</p>
                 </div>
                 <div>
                   <h4 className="font-medium mb-3 flex items-center gap-2">
@@ -415,24 +430,20 @@ export default function Home() {
                   </h4>
                   <div className="space-y-4 text-sm ml-6">
                     <div>
-                      <p className="font-medium">AI Translation Across PLC Vendors</p>
-                      <p className="text-muted-foreground">AI-powered translation between PLC vendors, enabling seamless migration without rewrites or loss of logic.</p>
+                      <p className="font-medium">Support Across All Vendors</p>
+                      <p className="text-muted-foreground">Expand conversion and assistance across all major PLC vendors.</p>
                     </div>
                     <div>
-                      <p className="font-medium">AI Translation Across PLC Generations</p>
-                      <p className="text-muted-foreground">AI-driven conversion from legacy PLC versions to modern platforms while preserving behavior and execution semantics.</p>
+                      <p className="font-medium">Wiring Diagrams</p>
+                      <p className="text-muted-foreground">Generate and interpret wiring diagrams and I/O documentation.</p>
                     </div>
                     <div>
-                      <p className="font-medium">AI Assistant for PLC Engineering</p>
-                      <p className="text-muted-foreground">An AI assistant that supports engineers with analysis, generation, troubleshooting, and modernization of PLC logic.</p>
+                      <p className="font-medium">Code Simulation</p>
+                      <p className="text-muted-foreground">Simulate PLC logic and validate behavior before deployment.</p>
                     </div>
                     <div>
                       <p className="font-medium">Automated Documentation</p>
-                      <p className="text-muted-foreground">Automatically generate clear code comments and technical documentation, eliminating manual work engineers consistently dislike.</p>
-                    </div>
-                    <div>
-                      <p className="font-medium">AI-Based Code Optimization</p>
-                      <p className="text-muted-foreground">AI identifies redundant or inefficient logic and optimizes PLC programs for performance, clarity, and maintainability.</p>
+                      <p className="text-muted-foreground">Automatically generate clear comments and technical documentation.</p>
                     </div>
                   </div>
                 </div>
