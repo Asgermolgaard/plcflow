@@ -271,7 +271,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="h-[75vh] flex flex-col justify-center border-b bg-section-b bg-circuit" data-testid="section-developers">
+      <section className="h-[75vh] flex flex-col justify-center border-b bg-circuit" data-testid="section-developers">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
           <FadeIn className="flex flex-col items-center justify-center gap-3 mb-10">
             <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-muted">
@@ -342,7 +342,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="min-h-[75vh] flex items-center justify-center border-b bg-section-advantages bg-noise" data-testid="section-differentiators">
+      <section className="min-h-[75vh] flex items-center justify-center border-b bg-noise" data-testid="section-differentiators">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
           <FadeIn className="flex flex-col items-center justify-center gap-3 mb-14">
             <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-muted">
@@ -387,7 +387,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="min-h-screen flex items-center justify-center border-b bg-section-cta bg-noise bg-circuit" data-testid="section-roadmap">
+      <section className="min-h-screen flex items-center justify-center border-b bg-glow-accent bg-noise bg-circuit" data-testid="section-roadmap">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
           <div className="grid gap-12 lg:grid-cols-2 lg:gap-16">
             <FadeIn direction="left">
