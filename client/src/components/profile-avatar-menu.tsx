@@ -125,13 +125,13 @@ export function ProfileAvatarMenu() {
             <DropdownMenuSeparator />
             <div className="p-2 space-y-2">
               <Button
-                className="w-full justify-center gap-2"
+                className="w-full justify-center gap-2 overflow-hidden"
                 size="sm"
                 onClick={() => setAuthModalOpen(true)}
                 data-testid="button-create-account"
               >
-                <Sparkles className="w-3.5 h-3.5" />
-                Create free account (+10,000 credits)
+                <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">Create free account (+10,000 credits)</span>
               </Button>
               <Button
                 variant="outline"
