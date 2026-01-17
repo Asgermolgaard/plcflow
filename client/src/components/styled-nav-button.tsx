@@ -25,12 +25,12 @@ const StyledWrapper = styled.div`
     --btn-bg-1: hsla(194 100% 69% / 1);
     --btn-bg-2: hsla(217 100% 56% / 1);
     --btn-bg-color: hsla(360 100% 100% / 1);
-    --radii: 0.5em;
+    --radii: 0.4em;
     cursor: pointer;
-    padding: 0.5em 1em;
-    min-width: 100px;
-    min-height: 36px;
-    font-size: 0.875rem;
+    padding: 0.35em 0.75em;
+    min-width: 80px;
+    min-height: 30px;
+    font-size: 0.8rem;
     font-weight: 500;
     transition: 0.8s;
     background-size: 280% auto;
