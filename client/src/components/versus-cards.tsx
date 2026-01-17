@@ -249,12 +249,12 @@ const ManualCard = styled.div`
     gap: 1rem;
   }
 
-  .card .check--large {
+  .card .card__list .card__list_item .check.check--large {
     width: 2.5rem;
     height: 2.5rem;
   }
 
-  .card .check_icon--large {
+  .card .card__list .card__list_item .check .check_icon.check_icon--large {
     width: 2.5rem;
     height: 2.5rem;
   }
