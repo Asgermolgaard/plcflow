@@ -125,13 +125,12 @@ const cardStyles = `
     inset: -2px;
     border-radius: 1rem;
     padding: 2px;
-    background: linear-gradient(
-      var(--glow-angle, 0deg),
-      transparent 0%,
-      var(--glow-color) 25%,
-      var(--glow-color) 50%,
-      transparent 75%,
-      transparent 100%
+    background: conic-gradient(
+      from var(--glow-angle, 0deg),
+      transparent 0deg,
+      var(--glow-color) 60deg,
+      transparent 120deg,
+      transparent 360deg
     );
     -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
     mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
