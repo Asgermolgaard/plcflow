@@ -7,7 +7,7 @@ import { FadeIn } from "@/components/fade-in";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { ProfileAvatarMenu } from "@/components/profile-avatar-menu";
-import Squares from "@/components/ui/squares";
+import RippleGrid from "@/components/ui/ripple-grid";
 
 const advantages = [
   {
@@ -84,13 +84,16 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-background flex flex-col relative">
-      <div className="fixed inset-0 z-0">
-        <Squares
-          direction="diagonal"
-          borderColor="#2b3478"
-          hoverFillColor="#171935"
-          squareSize={70}
-          speed={0.1}
+      <div className="fixed inset-0 z-0 overflow-hidden">
+        <RippleGrid
+          enableRainbow={false}
+          gridColor="#ffffff"
+          rippleIntensity={0.05}
+          gridSize={10}
+          gridThickness={15}
+          mouseInteraction={true}
+          mouseInteractionRadius={1.2}
+          opacity={0.8}
         />
       </div>
       <header className="sticky top-0 z-50 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
