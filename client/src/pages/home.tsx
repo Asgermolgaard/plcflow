@@ -7,6 +7,7 @@ import { FadeIn } from "@/components/fade-in";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { ProfileAvatarMenu } from "@/components/profile-avatar-menu";
+import Squares from "@/components/ui/squares";
 
 const advantages = [
   {
@@ -82,7 +83,14 @@ export default function Home() {
   };
 
   return (
-    <div className="min-h-screen bg-background flex flex-col bg-grid-pattern">
+    <div className="min-h-screen bg-background flex flex-col relative">
+      <div className="fixed inset-0 z-0">
+        <Squares
+          borderColor="#2b3478"
+          hoverFillColor="#171935"
+          speed={0.11}
+        />
+      </div>
       <header className="sticky top-0 z-50 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between gap-4 h-16">
