@@ -119,42 +119,41 @@ const cardStyles = `
     box-shadow: 0px -16px 24px 0px rgba(255, 255, 255, 0.25) inset;
   }
 
-  .card .card__border {
-    overflow: hidden;
-    pointer-events: none;
-    position: absolute;
-    z-index: -10;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    width: calc(100% + 2px);
-    height: calc(100% + 2px);
-    background-image: linear-gradient(
-      0deg,
-      hsl(0, 0%, 100%) -50%,
-      hsl(0, 0%, 40%) 100%
-    );
-    border-radius: 1rem;
-  }
-
-  .card .card__border::before {
+  .card::before {
     content: "";
-    pointer-events: none;
     position: absolute;
-    z-index: 200;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%) rotate(0deg);
-    transform-origin: center;
-    width: 250%;
-    height: 10rem;
-    animation: rotate 8s linear infinite;
+    inset: -2px;
+    border-radius: 1rem;
+    padding: 2px;
+    background: linear-gradient(
+      var(--glow-angle, 0deg),
+      transparent 0%,
+      var(--glow-color) 25%,
+      var(--glow-color) 50%,
+      transparent 75%,
+      transparent 100%
+    );
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    animation: glow-rotate 4s linear infinite;
+    pointer-events: none;
   }
 
-  @keyframes rotate {
-    to {
-      transform: translate(-50%, -50%) rotate(360deg);
-    }
+  @keyframes glow-rotate {
+    0% { --glow-angle: 0deg; }
+    100% { --glow-angle: 360deg; }
+  }
+
+  @property --glow-angle {
+    syntax: "<angle>";
+    initial-value: 0deg;
+    inherits: false;
+  }
+
+  .card .card__border {
+    display: none;
   }
 
   .card .card_title__container {
@@ -225,6 +224,7 @@ const ManualCard = styled.div`
 
   .card {
     --primary: hsl(0, 72%, 51%);
+    --glow-color: hsl(0, 85%, 50%);
     background-image: radial-gradient(
         at 88% 40%,
         hsla(240, 15%, 9%, 1) 0px,
@@ -232,19 +232,9 @@ const ManualCard = styled.div`
       ),
       radial-gradient(at 49% 30%, hsla(240, 15%, 9%, 1) 0px, transparent 85%),
       radial-gradient(at 14% 26%, hsla(240, 15%, 9%, 1) 0px, transparent 85%),
-      radial-gradient(at 0% 64%, hsl(0, 70%, 26%) 0px, transparent 85%),
-      radial-gradient(at 41% 94%, hsl(0, 65%, 30%) 0px, transparent 85%),
-      radial-gradient(at 100% 99%, hsl(0, 60%, 18%) 0px, transparent 85%);
-  }
-
-  .card .card__border::before {
-    background-image: linear-gradient(
-      0deg,
-      hsla(0, 0%, 100%, 0) 0%,
-      hsl(0, 85%, 50%) 40%,
-      hsl(0, 85%, 50%) 60%,
-      hsla(0, 0%, 40%, 0) 100%
-    );
+      radial-gradient(at 0% 64%, hsl(0, 70%, 35%) 0px, transparent 85%),
+      radial-gradient(at 41% 94%, hsl(0, 65%, 40%) 0px, transparent 85%),
+      radial-gradient(at 100% 99%, hsl(0, 60%, 25%) 0px, transparent 85%);
   }
 
   .card .card_title__container .card_title {
@@ -261,6 +251,7 @@ const AICard = styled.div`
 
   .card {
     --primary: hsl(189, 92%, 58%);
+    --glow-color: hsl(189, 100%, 50%);
     background-image: radial-gradient(
         at 88% 40%,
         hsla(240, 15%, 9%, 1) 0px,
@@ -271,16 +262,6 @@ const AICard = styled.div`
       radial-gradient(at 0% 64%, hsl(189, 99%, 55%) 0px, transparent 70%),
       radial-gradient(at 41% 94%, hsl(189, 97%, 60%) 0px, transparent 70%),
       radial-gradient(at 100% 99%, hsl(188, 94%, 45%) 0px, transparent 70%);
-  }
-
-  .card .card__border::before {
-    background-image: linear-gradient(
-      0deg,
-      hsla(0, 0%, 100%, 0) 0%,
-      hsl(189, 100%, 50%) 40%,
-      hsl(189, 100%, 50%) 60%,
-      hsla(0, 0%, 40%, 0) 100%
-    );
   }
 
   .card .card_title__container .card_title {
