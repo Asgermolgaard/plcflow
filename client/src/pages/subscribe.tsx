@@ -222,7 +222,7 @@ export default function Subscribe() {
                 </Card>
               )}
 
-              <div className="grid md:grid-cols-2 gap-8">
+              <div className="grid md:grid-cols-2 gap-8 items-stretch">
                 <GlowingPricingCard
                   title="Starter"
                   subtitle="For individual engineers and small teams"

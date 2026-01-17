@@ -76,7 +76,10 @@ export function GlowingPricingCard({
 }
 
 const StyledWrapper = styled.div<{ $isCurrentPlan?: boolean }>`
+  height: 100%;
+  
   .card {
+    height: 100%;
     --white: hsl(0, 0%, 100%);
     --black: hsl(240, 15%, 9%);
     --paragraph: hsl(0, 0%, 83%);
@@ -89,7 +92,6 @@ const StyledWrapper = styled.div<{ $isCurrentPlan?: boolean }>`
     gap: 1.25rem;
     padding: 1.5rem;
     width: 100%;
-    min-height: 420px;
     background-color: hsla(240, 15%, 9%, 1);
     background-image: radial-gradient(
         at 88% 40%,
