@@ -22,33 +22,33 @@ export function VersusCards() {
   return (
     <Wrapper>
       <div className="versus-container" data-testid="versus-cards">
-        <ManualCard>
+        <ManualCard className="manual-card">
           <div className="card">
-            <div className="card__border" />
             <div className="card_title__container">
               <span className="card_title">without plcflow</span>
               <p className="card_paragraph">High cost & slow speed.</p>
             </div>
             <hr className="line" />
-            <ul className="card__list card__list--spaced">
+            <ul className="card__list">
               {manualItems.map((item, i) => (
                 <li key={i} className="card__list_item">
-                  <span className="check check--large">
-                    <X className="check_icon check_icon--large" />
+                  <span className="check">
+                    <X className="check_icon" />
                   </span>
                   <span className="list_text">{item}</span>
                 </li>
               ))}
             </ul>
-            <div className="card__footer">⚠ Outcome: High Risk</div>
+            <div className="card__footer">Outcome: High Risk</div>
           </div>
         </ManualCard>
 
-        <div className="vs-badge">VS</div>
+        <div className="vs-badge">
+          <span>VS</span>
+        </div>
 
-        <AICard>
+        <AICard className="ai-card">
           <div className="card">
-            <div className="card__border" />
             <div className="card_title__container">
               <span className="card_title">with plcflow</span>
               <p className="card_paragraph">High speed & low cost.</p>
@@ -64,9 +64,10 @@ export function VersusCards() {
                 </li>
               ))}
             </ul>
+            <div className="card__footer card__footer--success">Outcome: Predictable Delivery</div>
             <div className="card__cta">
-              <StyledNavButton href="/subscribe" data-testid="link-versus-subscribe">
-                Subscribe
+              <StyledNavButton href="/converter" data-testid="link-versus-cta">
+                Try the Converter
               </StyledNavButton>
             </div>
           </div>
@@ -77,16 +78,21 @@ export function VersusCards() {
 }
 
 const Wrapper = styled.div`
+  position: relative;
+  padding: 2rem 0;
+
   .versus-container {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 1.5rem;
+    gap: 1rem;
+    position: relative;
     
     @media (min-width: 1024px) {
       flex-direction: row;
       justify-content: center;
-      gap: 2rem;
+      align-items: stretch;
+      gap: 0;
     }
   }
 
@@ -94,108 +100,118 @@ const Wrapper = styled.div`
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 3rem;
-    height: 3rem;
+    width: 3.5rem;
+    height: 3.5rem;
     border-radius: 50%;
-    background: hsl(240, 15%, 15%);
-    border: 2px solid hsl(210, 100%, 50%);
-    font-weight: 700;
+    background: linear-gradient(135deg, hsl(220, 25%, 12%) 0%, hsl(220, 20%, 8%) 100%);
+    border: 2px solid hsl(200, 100%, 50%);
+    font-weight: 800;
     font-size: 0.875rem;
-    color: hsl(210, 100%, 70%);
+    letter-spacing: 0.05em;
+    color: hsl(200, 100%, 70%);
     flex-shrink: 0;
+    z-index: 10;
     box-shadow: 
-      0 0 15px hsla(210, 100%, 50%, 0.5),
-      0 0 30px hsla(210, 100%, 50%, 0.3),
-      0 0 45px hsla(210, 100%, 50%, 0.15);
+      0 0 20px hsla(200, 100%, 50%, 0.4),
+      0 0 40px hsla(200, 100%, 50%, 0.2),
+      inset 0 0 15px hsla(200, 100%, 50%, 0.1);
+    animation: vs-pulse 3s ease-in-out infinite;
+    
+    @media (min-width: 1024px) {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+    }
+  }
+
+  @keyframes vs-pulse {
+    0%, 100% {
+      box-shadow: 
+        0 0 20px hsla(200, 100%, 50%, 0.4),
+        0 0 40px hsla(200, 100%, 50%, 0.2),
+        inset 0 0 15px hsla(200, 100%, 50%, 0.1);
+    }
+    50% {
+      box-shadow: 
+        0 0 25px hsla(200, 100%, 50%, 0.6),
+        0 0 50px hsla(200, 100%, 50%, 0.3),
+        inset 0 0 20px hsla(200, 100%, 50%, 0.15);
+    }
+  }
+
+  .manual-card {
+    @media (min-width: 1024px) {
+      transform: scale(0.95);
+      opacity: 0.9;
+    }
+  }
+
+  .ai-card {
+    @media (min-width: 1024px) {
+      transform: scale(1.02);
+      z-index: 5;
+    }
   }
 `;
 
-const cardStyles = `
+const cardBase = `
   .card {
     --white: hsl(0, 0%, 100%);
-    --black: hsl(240, 15%, 9%);
-    --paragraph: hsl(0, 0%, 83%);
-    --line: hsl(240, 9%, 17%);
+    --paragraph: hsl(0, 0%, 80%);
+    --line: hsla(0, 0%, 100%, 0.1);
 
     position: relative;
     display: flex;
     flex-direction: column;
-    gap: 1rem;
-    padding: 2rem;
+    gap: 1.25rem;
+    padding: 2rem 2.25rem;
     width: 100%;
-    max-width: 28rem;
-    min-height: 420px;
-    background-color: hsla(240, 15%, 9%, 1);
+    max-width: 26rem;
+    min-height: 400px;
+    background: rgba(12, 16, 24, 0.7);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
     border-radius: 1.5rem;
-    box-shadow: 0px -16px 24px 0px rgba(255, 255, 255, 0.25) inset;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    transition: all 0.3s ease;
   }
 
-  .card::before {
-    content: "";
-    position: absolute;
-    inset: -2px;
-    border-radius: 1.5rem;
-    padding: 2px;
-    background: conic-gradient(
-      from var(--glow-angle, 0deg),
-      transparent 0deg,
-      var(--glow-color) 60deg,
-      transparent 120deg,
-      transparent 360deg
-    );
-    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-    mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-    -webkit-mask-composite: xor;
-    mask-composite: exclude;
-    animation: glow-rotate 8s linear infinite;
-    pointer-events: none;
-  }
-
-  @keyframes glow-rotate {
-    0% { --glow-angle: 0deg; }
-    100% { --glow-angle: 360deg; }
-  }
-
-  @property --glow-angle {
-    syntax: "<angle>";
-    initial-value: 0deg;
-    inherits: false;
-  }
-
-  .card .card__border {
-    display: none;
+  .card:hover {
+    transform: translateY(-4px);
   }
 
   .card .card_title__container {
     display: flex;
     flex-direction: column;
-    gap: 0.25rem;
+    gap: 0.375rem;
   }
 
   .card .card_title__container .card_title {
     font-size: 1.5rem;
     font-weight: 700;
-    color: var(--white);
+    letter-spacing: -0.02em;
   }
 
   .card .card_title__container .card_paragraph {
-    font-size: 1rem;
+    font-size: 0.95rem;
     color: var(--paragraph);
     margin: 0;
+    opacity: 0.8;
   }
 
   .card .line {
     width: 100%;
     height: 1px;
-    background-color: var(--line);
+    background: linear-gradient(90deg, transparent 0%, var(--line) 50%, transparent 100%);
     border: none;
-    margin: 0.5rem 0;
+    margin: 0.25rem 0;
   }
 
   .card .card__list {
     display: flex;
     flex-direction: column;
-    gap: 0.875rem;
+    gap: 1rem;
     list-style: none;
     padding: 0;
     margin: 0;
@@ -204,7 +220,7 @@ const cardStyles = `
   .card .card__list .card__list_item {
     display: flex;
     align-items: flex-start;
-    gap: 0.75rem;
+    gap: 0.875rem;
   }
 
   .card .card__list .card__list_item .check {
@@ -214,107 +230,93 @@ const cardStyles = `
     width: 1.25rem;
     height: 1.25rem;
     flex-shrink: 0;
-    margin-top: 0.15rem;
+    margin-top: 0.1rem;
   }
 
   .card .card__list .card__list_item .check .check_icon {
-    width: 1.25rem;
-    height: 1.25rem;
+    width: 1.125rem;
+    height: 1.125rem;
   }
 
   .card .card__list .card__list_item .list_text {
-    font-size: 1rem;
+    font-size: 0.95rem;
     color: var(--paragraph);
     line-height: 1.5;
-  }
-`;
-
-const ManualCard = styled.div`
-  ${cardStyles}
-
-  .card {
-    --primary: hsl(0, 72%, 51%);
-    --glow-color: hsl(0, 85%, 50%);
-    background-image: radial-gradient(
-        at 88% 40%,
-        hsla(240, 15%, 9%, 1) 0px,
-        transparent 85%
-      ),
-      radial-gradient(at 49% 30%, hsla(240, 15%, 9%, 1) 0px, transparent 85%),
-      radial-gradient(at 14% 26%, hsla(240, 15%, 9%, 1) 0px, transparent 85%),
-      radial-gradient(at 0% 64%, hsl(0, 70%, 35%) 0px, transparent 85%),
-      radial-gradient(at 41% 94%, hsl(0, 65%, 40%) 0px, transparent 85%),
-      radial-gradient(at 100% 99%, hsl(0, 60%, 25%) 0px, transparent 85%);
-  }
-
-  .card .card_title__container .card_title {
-    color: hsl(0, 85%, 65%);
-  }
-
-  .card .card__list .card__list_item .check {
-    color: hsl(0, 85%, 55%);
-  }
-
-  .card .card__list--spaced {
-    gap: 1.25rem;
-  }
-
-  .card .card__list .card__list_item .check.check--large {
-    width: 1.25rem;
-    height: 1.25rem;
-    margin-top: 0.15rem;
-  }
-
-  .card .card__list .card__list_item .check .check_icon.check_icon--large {
-    width: 1.25rem;
-    height: 1.25rem;
   }
 
   .card .card__footer {
     margin-top: auto;
     padding-top: 1rem;
-    text-align: center;
-    font-size: 1rem;
+    font-size: 0.85rem;
     font-weight: 600;
-    color: hsl(0, 70%, 55%);
+    opacity: 0.9;
+  }
+
+  .card .card__cta {
+    padding-top: 0.5rem;
+    display: flex;
+    justify-content: flex-start;
+  }
+`;
+
+const ManualCard = styled.div`
+  ${cardBase}
+
+  .card {
+    box-shadow: 
+      0 4px 24px rgba(0, 0, 0, 0.3),
+      0 0 60px rgba(220, 38, 38, 0.08);
+    border-color: rgba(220, 38, 38, 0.15);
+  }
+
+  .card:hover {
+    box-shadow: 
+      0 8px 32px rgba(0, 0, 0, 0.4),
+      0 0 80px rgba(220, 38, 38, 0.12);
+    border-color: rgba(220, 38, 38, 0.25);
+  }
+
+  .card .card_title__container .card_title {
+    color: hsl(0, 75%, 65%);
+  }
+
+  .card .card__list .card__list_item .check {
+    color: hsl(0, 80%, 55%);
+  }
+
+  .card .card__footer {
+    color: hsl(0, 70%, 60%);
   }
 `;
 
 const AICard = styled.div`
-  ${cardStyles}
+  ${cardBase}
 
   .card {
-    --primary: hsl(189, 92%, 58%);
-    --glow-color: hsl(189, 100%, 60%);
-    border: 1px solid hsla(189, 100%, 50%, 0.4);
-    background-image: radial-gradient(
-        at 88% 40%,
-        hsla(200, 20%, 12%, 1) 0px,
-        transparent 85%
-      ),
-      radial-gradient(at 49% 30%, hsla(200, 20%, 12%, 1) 0px, transparent 85%),
-      radial-gradient(at 14% 26%, hsla(200, 20%, 12%, 1) 0px, transparent 85%),
-      radial-gradient(at 0% 64%, hsl(189, 100%, 50%) 0px, transparent 60%),
-      radial-gradient(at 41% 94%, hsl(200, 100%, 55%) 0px, transparent 60%),
-      radial-gradient(at 100% 99%, hsl(210, 100%, 50%) 0px, transparent 60%);
+    border-color: rgba(56, 189, 248, 0.2);
     box-shadow: 
-      0 0 30px hsla(189, 100%, 50%, 0.15),
-      0 0 60px hsla(189, 100%, 50%, 0.08),
-      inset 0 1px 0 hsla(189, 100%, 70%, 0.1);
+      0 4px 24px rgba(0, 0, 0, 0.3),
+      0 0 60px rgba(56, 189, 248, 0.1),
+      0 0 100px rgba(56, 189, 248, 0.05);
+  }
+
+  .card:hover {
+    box-shadow: 
+      0 8px 32px rgba(0, 0, 0, 0.4),
+      0 0 80px rgba(56, 189, 248, 0.15),
+      0 0 120px rgba(56, 189, 248, 0.08);
+    border-color: rgba(56, 189, 248, 0.35);
   }
 
   .card .card_title__container .card_title {
-    color: hsl(189, 100%, 70%);
+    color: hsl(195, 100%, 70%);
   }
 
   .card .card__list .card__list_item .check {
-    color: hsl(189, 100%, 60%);
+    color: hsl(160, 80%, 50%);
   }
 
-  .card .card__cta {
-    margin-top: auto;
-    padding-top: 1.5rem;
-    display: flex;
-    justify-content: center;
+  .card .card__footer--success {
+    color: hsl(160, 70%, 55%);
   }
 `;
