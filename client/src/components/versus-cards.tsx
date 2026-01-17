@@ -2,19 +2,19 @@ import styled from 'styled-components';
 import { X, Check } from 'lucide-react';
 
 const manualItems = [
-  "Manual logic is slow & error-prone",
-  "Vendor lock-in limits flexibility",
-  "Legacy code is fragile/risky",
-  "Scaling and reuse is difficult",
-  "Shortage of skilled engineers"
+  "Manual coding is slow & hard",
+  "Vendor formats are incompatible",
+  "Legacy code is hard to update",
+  "Outdated, expensive software",
+  "Severe talent bottlenecks"
 ];
 
 const aiItems = [
-  "Generates & verifies code instantly",
-  "Translates logic across vendors (Siemens/Rockwell)",
-  "Modernizes legacy spaghetti code automatically",
-  "Auto-refactors for consistent structure",
-  "AI acts as a force multiplier"
+  "Instant code generation",
+  "Seamless cross-vendor translation",
+  "Automated legacy modernization",
+  "Modern, cost-effective tools",
+  "Faster & cheaper delivery"
 ];
 
 export function VersusCards() {
@@ -25,8 +25,8 @@ export function VersusCards() {
           <div className="card">
             <div className="card__border" />
             <div className="card_title__container">
-              <span className="card_title">Manual Development</span>
-              <p className="card_paragraph">High risk & slow deployment</p>
+              <span className="card_title">without plcflow</span>
+              <p className="card_paragraph">High cost & slow speed.</p>
             </div>
             <hr className="line" />
             <ul className="card__list">
@@ -48,8 +48,8 @@ export function VersusCards() {
           <div className="card">
             <div className="card__border" />
             <div className="card_title__container">
-              <span className="card_title">plcflow AI Platform</span>
-              <p className="card_paragraph">10x Faster Deployment</p>
+              <span className="card_title">with plcflow</span>
+              <p className="card_paragraph">High speed & low cost.</p>
             </div>
             <hr className="line" />
             <ul className="card__list">
