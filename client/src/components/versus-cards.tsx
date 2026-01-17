@@ -317,4 +317,12 @@ const AICard = styled.div`
     display: flex;
     justify-content: center;
   }
+
+  .card .card__cta button {
+    padding: 0.75em 2em;
+    min-width: 140px;
+    min-height: 48px;
+    font-size: 1.1rem;
+    font-weight: 600;
+  }
 `;

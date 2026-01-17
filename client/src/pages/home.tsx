@@ -150,11 +150,11 @@ export default function Home() {
 
       <section className="min-h-screen flex items-center justify-center border-b bg-glow-accent" data-testid="section-why-evolve">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
-          <FadeIn className="flex flex-col items-center justify-center gap-3 mb-12">
-            <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-muted">
-              <Clock className="w-5 h-5 text-muted-foreground" />
+          <FadeIn className="flex flex-col items-center justify-center gap-4 mb-12">
+            <div className="flex items-center justify-center w-16 h-16 rounded-xl bg-muted">
+              <Clock className="w-8 h-8 text-muted-foreground" />
             </div>
-            <h3 className="text-xl font-semibold text-center">How AI Is Changing PLC Programming</h3>
+            <h3 className="text-3xl font-bold text-center">How AI Is Changing PLC Programming</h3>
           </FadeIn>
           
           <FadeIn delay={0.1}>
