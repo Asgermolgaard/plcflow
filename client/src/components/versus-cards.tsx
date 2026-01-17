@@ -1,5 +1,6 @@
 import styled from 'styled-components';
 import { X, Check } from 'lucide-react';
+import { StyledNavButton } from './styled-nav-button';
 
 const manualItems = [
   "Manual coding is slow & hard",
@@ -63,6 +64,11 @@ export function VersusCards() {
                 </li>
               ))}
             </ul>
+            <div className="card__cta">
+              <StyledNavButton href="/subscribe" data-testid="link-versus-subscribe">
+                Subscribe
+              </StyledNavButton>
+            </div>
           </div>
         </AICard>
       </div>
@@ -275,24 +281,36 @@ const AICard = styled.div`
 
   .card {
     --primary: hsl(189, 92%, 58%);
-    --glow-color: hsl(189, 100%, 50%);
+    --glow-color: hsl(189, 100%, 60%);
+    border: 1px solid hsla(189, 100%, 50%, 0.4);
     background-image: radial-gradient(
         at 88% 40%,
-        hsla(240, 15%, 9%, 1) 0px,
+        hsla(200, 20%, 12%, 1) 0px,
         transparent 85%
       ),
-      radial-gradient(at 49% 30%, hsla(240, 15%, 9%, 1) 0px, transparent 85%),
-      radial-gradient(at 14% 26%, hsla(240, 15%, 9%, 1) 0px, transparent 85%),
-      radial-gradient(at 0% 64%, hsl(189, 99%, 55%) 0px, transparent 70%),
-      radial-gradient(at 41% 94%, hsl(189, 97%, 60%) 0px, transparent 70%),
-      radial-gradient(at 100% 99%, hsl(188, 94%, 45%) 0px, transparent 70%);
+      radial-gradient(at 49% 30%, hsla(200, 20%, 12%, 1) 0px, transparent 85%),
+      radial-gradient(at 14% 26%, hsla(200, 20%, 12%, 1) 0px, transparent 85%),
+      radial-gradient(at 0% 64%, hsl(189, 100%, 50%) 0px, transparent 60%),
+      radial-gradient(at 41% 94%, hsl(200, 100%, 55%) 0px, transparent 60%),
+      radial-gradient(at 100% 99%, hsl(210, 100%, 50%) 0px, transparent 60%);
+    box-shadow: 
+      0 0 30px hsla(189, 100%, 50%, 0.15),
+      0 0 60px hsla(189, 100%, 50%, 0.08),
+      inset 0 1px 0 hsla(189, 100%, 70%, 0.1);
   }
 
   .card .card_title__container .card_title {
-    color: hsl(189, 92%, 65%);
+    color: hsl(189, 100%, 70%);
   }
 
   .card .card__list .card__list_item .check {
-    color: hsl(189, 92%, 58%);
+    color: hsl(189, 100%, 60%);
+  }
+
+  .card .card__cta {
+    margin-top: auto;
+    padding-top: 1rem;
+    display: flex;
+    justify-content: center;
   }
 `;
