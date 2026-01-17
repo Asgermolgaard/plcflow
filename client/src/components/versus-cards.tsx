@@ -146,13 +146,19 @@ const ManualCard = styled.div`
     -webkit-mask-composite: xor;
     mask-composite: exclude;
     animation: spin 4s linear infinite;
-    z-index: -1;
+    z-index: 1;
+    pointer-events: none;
   }
 
   @keyframes spin {
     to {
       transform: rotate(360deg);
     }
+  }
+
+  & > * {
+    position: relative;
+    z-index: 2;
   }
 
   .card_title__container {
@@ -272,13 +278,19 @@ const AICard = styled.div`
     -webkit-mask-composite: xor;
     mask-composite: exclude;
     animation: spin-ai 4s linear infinite;
-    z-index: -1;
+    z-index: 1;
+    pointer-events: none;
   }
 
   @keyframes spin-ai {
     to {
       transform: rotate(360deg);
     }
+  }
+
+  & > * {
+    position: relative;
+    z-index: 2;
   }
 
   .card_title__container {
