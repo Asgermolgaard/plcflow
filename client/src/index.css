@@ -180,7 +180,80 @@ html {
   }
 }
 
-/* Enhanced background styles */
+/* Premium App Background - Layered depth with subtle effects */
+.app-bg {
+  position: relative;
+  background: 
+    /* Layer 1: Base deep navy radial gradient - top-left highlight */
+    radial-gradient(ellipse 120% 80% at 15% 10%, hsl(217 50% 18%) 0%, hsl(222 47% 11%) 50%, hsl(222 50% 8%) 100%);
+}
+
+.app-bg::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    /* Layer 2: Diagonal gradient overlay for richness */
+    linear-gradient(135deg, rgba(59, 130, 246, 0.03) 0%, transparent 40%, rgba(139, 92, 246, 0.02) 100%),
+    /* Layer 3: Subtle vignette - darkening corners */
+    radial-gradient(ellipse 80% 60% at 50% 50%, transparent 30%, rgba(0, 0, 0, 0.4) 100%),
+    /* Layer 4: Refined grid pattern at very low opacity */
+    repeating-linear-gradient(0deg, transparent, transparent 59px, rgba(255, 255, 255, 0.015) 59px, rgba(255, 255, 255, 0.015) 60px),
+    repeating-linear-gradient(90deg, transparent, transparent 59px, rgba(255, 255, 255, 0.015) 59px, rgba(255, 255, 255, 0.015) 60px);
+}
+
+.app-bg::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  /* Layer 5: Subtle noise texture using SVG data URI */
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+  opacity: 0.025;
+  mix-blend-mode: overlay;
+}
+
+/* Bokeh glow blobs - soft ambient glows */
+.app-bg-bokeh {
+  position: relative;
+}
+
+.app-bg-bokeh .bokeh-blob {
+  position: fixed;
+  border-radius: 50%;
+  filter: blur(80px);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.app-bg-bokeh .bokeh-blob-1 {
+  width: 400px;
+  height: 400px;
+  top: 10%;
+  left: 5%;
+  background: radial-gradient(circle, rgba(59, 130, 246, 0.08) 0%, transparent 70%);
+}
+
+.app-bg-bokeh .bokeh-blob-2 {
+  width: 350px;
+  height: 350px;
+  top: 60%;
+  right: 8%;
+  background: radial-gradient(circle, rgba(139, 92, 246, 0.06) 0%, transparent 70%);
+}
+
+.app-bg-bokeh .bokeh-blob-3 {
+  width: 300px;
+  height: 300px;
+  bottom: 15%;
+  left: 20%;
+  background: radial-gradient(circle, rgba(6, 182, 212, 0.05) 0%, transparent 70%);
+}
+
+/* Legacy background styles - kept for backwards compatibility */
 .bg-grid-pattern {
   background-image: 
     linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
