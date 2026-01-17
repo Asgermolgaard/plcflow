@@ -184,8 +184,8 @@ html {
 .app-bg {
   position: relative;
   background: 
-    /* Layer 1: Base deep navy radial gradient - top-left highlight */
-    radial-gradient(ellipse 120% 80% at 15% 10%, hsl(217 50% 18%) 0%, hsl(222 47% 11%) 50%, hsl(222 50% 8%) 100%);
+    /* Layer 1: Base navy radial gradient - top-left highlight (lightened) */
+    radial-gradient(ellipse 120% 80% at 15% 10%, hsl(217 42% 26%) 0%, hsl(222 38% 18%) 50%, hsl(222 40% 14%) 100%);
 }
 
 .app-bg::before {
@@ -197,8 +197,8 @@ html {
   background:
     /* Layer 2: Diagonal gradient overlay for richness */
     linear-gradient(135deg, rgba(59, 130, 246, 0.03) 0%, transparent 40%, rgba(139, 92, 246, 0.02) 100%),
-    /* Layer 3: Subtle vignette - darkening corners */
-    radial-gradient(ellipse 80% 60% at 50% 50%, transparent 30%, rgba(0, 0, 0, 0.4) 100%),
+    /* Layer 3: Subtle vignette - softly darkening corners */
+    radial-gradient(ellipse 80% 60% at 50% 50%, transparent 40%, rgba(0, 0, 0, 0.25) 100%),
     /* Layer 4: Refined grid pattern at very low opacity */
     repeating-linear-gradient(0deg, transparent, transparent 59px, rgba(255, 255, 255, 0.015) 59px, rgba(255, 255, 255, 0.015) 60px),
     repeating-linear-gradient(90deg, transparent, transparent 59px, rgba(255, 255, 255, 0.015) 59px, rgba(255, 255, 255, 0.015) 60px);
