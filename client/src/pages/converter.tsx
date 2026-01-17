@@ -184,6 +184,10 @@ export default function Converter() {
                 <MessageCircle className="w-3.5 h-3.5" />
               </StyledNavButton>
               <div className="border-l h-6 mx-1" />
+              <StyledNavButton href="/subscribe" data-testid="button-nav-subscribe">
+                Subscribe
+              </StyledNavButton>
+              <div className="border-l h-6 mx-1" />
               <ProfileAvatarMenu />
             </div>
           </div>
