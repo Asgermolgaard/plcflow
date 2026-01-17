@@ -86,14 +86,17 @@ export default function Home() {
     <div className="min-h-screen bg-background flex flex-col relative">
       <div className="fixed inset-0 z-0 bg-black">
         <Particles
-          particleColors={['#ffffff', '#ffffff']}
-          particleCount={200}
-          particleSpread={10}
-          speed={0.1}
+          particleCount={1000}
+          particleSpread={20}
+          speed={0.2}
+          particleColors={["#301282"]}
+          moveParticlesOnHover={false}
+          particleHoverFactor={1}
+          alphaParticles={true}
           particleBaseSize={100}
-          moveParticlesOnHover={true}
-          alphaParticles={false}
-          disableRotation={false}
+          sizeRandomness={1}
+          cameraDistance={20}
+          disableRotation={true}
         />
       </div>
       <header className="sticky top-0 z-50 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
