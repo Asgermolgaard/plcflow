@@ -7,7 +7,6 @@ import { FadeIn } from "@/components/fade-in";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { ProfileAvatarMenu } from "@/components/profile-avatar-menu";
-import { StyledCtaButton } from "@/components/styled-cta-button";
 import { StyledNavButton } from "@/components/styled-nav-button";
 
 const advantages = [
@@ -137,9 +136,9 @@ export default function Home() {
               AI is revolutionizing PLC programming by eliminating manual translation and boilerplate, enabling engineers to deliver systems faster, safer, and at dramatically lower cost.
             </p>
             <div className="flex flex-wrap items-center justify-center gap-3 w-full">
-              <StyledCtaButton href="/scl-generator" data-testid="button-hero-cta">
+              <StyledNavButton href="/scl-generator" data-testid="button-hero-cta">
                 Try our Generator
-              </StyledCtaButton>
+              </StyledNavButton>
             </div>
           </div>
           <div className="hidden lg:flex items-center justify-center absolute right-[1%]">
@@ -366,9 +365,9 @@ export default function Home() {
             })}
           </div>
           <FadeIn delay={0.3} className="flex justify-center mt-10">
-            <StyledCtaButton href="/chat" data-testid="button-advantage-cta">
+            <StyledNavButton href="/chat" data-testid="button-advantage-cta">
               Try our AI Assistant
-            </StyledCtaButton>
+            </StyledNavButton>
           </FadeIn>
         </div>
       </section>
