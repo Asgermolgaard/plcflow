@@ -227,6 +227,9 @@ const cardStyles = `
 
 const ManualCard = styled.div`
   ${cardStyles}
+  
+  transform: scale(0.95);
+  opacity: 0.9;
 
   .card {
     --primary: hsl(0, 72%, 51%);
@@ -278,11 +281,16 @@ const ManualCard = styled.div`
 
 const AICard = styled.div`
   ${cardStyles}
+  
+  transform: scale(1.12);
+  z-index: 10;
+  position: relative;
 
   .card {
     --primary: hsl(189, 92%, 58%);
     --glow-color: hsl(189, 100%, 60%);
-    border: 1px solid hsla(189, 100%, 50%, 0.4);
+    min-height: 400px;
+    border: 2px solid hsla(189, 100%, 50%, 0.5);
     background-image: radial-gradient(
         at 88% 40%,
         hsla(200, 20%, 12%, 1) 0px,
@@ -294,13 +302,16 @@ const AICard = styled.div`
       radial-gradient(at 41% 94%, hsl(200, 100%, 55%) 0px, transparent 60%),
       radial-gradient(at 100% 99%, hsl(210, 100%, 50%) 0px, transparent 60%);
     box-shadow: 
-      0 0 30px hsla(189, 100%, 50%, 0.15),
-      0 0 60px hsla(189, 100%, 50%, 0.08),
-      inset 0 1px 0 hsla(189, 100%, 70%, 0.1);
+      0 0 40px hsla(189, 100%, 50%, 0.3),
+      0 0 80px hsla(189, 100%, 50%, 0.2),
+      0 0 120px hsla(189, 100%, 50%, 0.1),
+      0 20px 40px hsla(0, 0%, 0%, 0.4),
+      inset 0 1px 0 hsla(189, 100%, 70%, 0.15);
   }
 
   .card .card_title__container .card_title {
     color: hsl(189, 100%, 70%);
+    font-size: 1.25rem;
   }
 
   .card .card__list .card__list_item .check {
@@ -309,8 +320,16 @@ const AICard = styled.div`
 
   .card .card__cta {
     margin-top: auto;
-    padding-top: 1rem;
+    padding-top: 1.5rem;
     display: flex;
     justify-content: center;
+  }
+
+  .card .card__cta button {
+    width: 100%;
+    min-height: 3.5rem;
+    font-size: 1.1rem;
+    font-weight: 700;
+    padding: 1rem 1.5rem;
   }
 `;
