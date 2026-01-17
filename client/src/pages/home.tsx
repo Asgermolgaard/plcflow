@@ -7,7 +7,6 @@ import { FadeIn } from "@/components/fade-in";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { ProfileAvatarMenu } from "@/components/profile-avatar-menu";
-import RippleGrid from "@/components/ui/ripple-grid";
 
 const advantages = [
   {
@@ -84,18 +83,7 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-background flex flex-col relative">
-      <div className="fixed inset-0 z-0 overflow-hidden">
-        <RippleGrid
-          enableRainbow={false}
-          gridColor="#ffffff"
-          rippleIntensity={0.05}
-          gridSize={10}
-          gridThickness={15}
-          mouseInteraction={true}
-          mouseInteractionRadius={1.2}
-          opacity={0.8}
-        />
-      </div>
+      <div className="fixed inset-0 z-0 bg-black" />
       <header className="sticky top-0 z-50 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between gap-4 h-16">
