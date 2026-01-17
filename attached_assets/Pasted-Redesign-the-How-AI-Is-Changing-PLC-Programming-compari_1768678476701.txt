@@ -1,0 +1,38 @@
+Redesign the “How AI Is Changing PLC Programming” comparison section to match the visual style of the reference (glassmorphism, neon glow, layered cards, premium UI). Keep the content concept (without plcflow vs with plcflow), but overhaul layout + styling.
+
+Layout:
+- Centered section heading + short subheading at top.
+- Two glass cards side-by-side with a circular “VS” badge floating between them.
+- Left card (“without plcflow”) should be smaller/less dominant.
+- Right card (“with plcflow”) should be larger and feel like the “hero” card (slight overlap/foreground effect like the reference).
+
+Card styling (match reference):
+- Glass panels: semi-transparent dark background (e.g. rgba(10,15,25,0.55)), backdrop-blur (14–20px), subtle 1px border (rgba white 8–12%), large radius (24–32px), soft shadow.
+- Add a colored glow behind each card:
+  - Left: subtle red/magenta glow.
+  - Right: stronger cyan/blue/green glow (dominant).
+- Add a faint noise/texture overlay + vignette to the section background (very subtle).
+- Keep the existing grid background, but make it more “premium” (lower contrast) so the cards pop.
+
+Content formatting inside cards:
+- Add a small label line at top of each card (e.g. “High cost & slow speed” vs “High speed & low cost”).
+- Use icon bullets with consistent spacing:
+  - Left: red “x” icons.
+  - Right: green/blue check icons.
+- Add a small “Outcome” line at the bottom of each card (left = risk, right = predictable delivery).
+- Replace the small “Subscribe” button with a real CTA that matches the site (“Try the Converter” or “Get Started Now”), full-width inside the right card, large, glossy/gradient, with hover glow.
+
+Typography / spacing:
+- Increase card padding and line-height; make headings bolder.
+- Tighten the overall section so it feels intentional, not empty: increase card sizes, reduce blank space around the comparison.
+- Ensure the right card has stronger visual hierarchy (bigger title, brighter border/glow).
+
+Micro-interactions:
+- On hover: cards lift slightly + glow intensifies.
+- “VS” badge gently pulses or has a subtle rotating ring.
+- Add scroll-in animation for the section (fade up + slight slide) but keep it subtle/professional.
+
+Responsive:
+- On mobile: stack cards vertically with the “with plcflow” card first, and keep the “VS” badge as a separator between cards.
+
+Do not change other sections—only this comparison section and its styles/components.
