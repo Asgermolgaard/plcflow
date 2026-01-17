@@ -1,13 +1,14 @@
 import { useState, useEffect } from "react";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Cpu, ArrowLeft, Check, Loader2, CreditCard, Zap, Star, User, CheckCircle, XCircle, ExternalLink } from "lucide-react";
+import { Cpu, ArrowLeft, Check, Loader2, User, CheckCircle, XCircle } from "lucide-react";
 import { useAuth } from "@/lib/authContext";
 import { useCreditsBalance } from "@/hooks/useCreditsBalance";
 import { ProfileAvatarMenu } from "@/components/profile-avatar-menu";
 import { AuthModal } from "@/components/auth-modal";
+import { GlowingPricingCard } from "@/components/glowing-pricing-card";
 
 export default function Subscribe() {
   const { session, loading: authLoading } = useAuth();
@@ -110,7 +111,7 @@ export default function Subscribe() {
   const isLoading = authLoading || balanceLoading;
 
   return (
-    <div className="min-h-screen bg-background flex flex-col bg-grid-pattern">
+    <div className="min-h-screen flex flex-col app-bg">
       <header className="sticky top-0 z-50 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between gap-4 h-16">
@@ -221,144 +222,47 @@ export default function Subscribe() {
                 </Card>
               )}
 
-              <div className="grid md:grid-cols-2 gap-6">
-                <Card className={plan === 'starter' && planStatus === 'active' ? 'border-primary' : ''}>
-                  <CardHeader>
-                    <div className="flex items-center justify-between gap-2">
-                      <CardTitle className="flex items-center gap-2">
-                        <Zap className="w-5 h-5 text-primary" />
-                        Starter
-                      </CardTitle>
-                      {plan === 'starter' && planStatus === 'active' && (
-                        <Badge>Current</Badge>
-                      )}
-                    </div>
-                    <CardDescription>For individual engineers and small teams</CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="mb-6">
-                      <span className="text-4xl font-bold">149</span>
-                      <span className="text-muted-foreground ml-1">DKK/month</span>
-                    </div>
-                    <ul className="space-y-3 mb-6">
-                      <li className="flex items-center gap-2 text-sm">
-                        <Check className="w-4 h-4 text-primary" />
-                        <span>50,000 credits/month</span>
-                      </li>
-                      <li className="flex items-center gap-2 text-sm">
-                        <Check className="w-4 h-4 text-primary" />
-                        <span>All conversion tools</span>
-                      </li>
-                      <li className="flex items-center gap-2 text-sm">
-                        <Check className="w-4 h-4 text-primary" />
-                        <span>SCL Generator access</span>
-                      </li>
-                      <li className="flex items-center gap-2 text-sm">
-                        <Check className="w-4 h-4 text-primary" />
-                        <span>PLCflow Assistant</span>
-                      </li>
-                    </ul>
-                    {isSubscribed ? (
-                      <Button 
-                        variant="outline" 
-                        className="w-full" 
-                        onClick={handleManageBilling}
-                        disabled={portalLoading}
-                        data-testid="button-manage-starter"
-                      >
-                        {portalLoading ? (
-                          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                        ) : (
-                          <ExternalLink className="w-4 h-4 mr-2" />
-                        )}
-                        Manage Billing
-                      </Button>
-                    ) : (
-                      <Button 
-                        className="w-full" 
-                        onClick={() => handleSubscribe('starter')}
-                        disabled={checkoutLoading !== null || portalLoading}
-                        data-testid="button-subscribe-starter"
-                      >
-                        {checkoutLoading === 'starter' ? (
-                          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                        ) : null}
-                        Subscribe Starter
-                      </Button>
-                    )}
-                  </CardContent>
-                </Card>
+              <div className="grid md:grid-cols-2 gap-8">
+                <GlowingPricingCard
+                  title="Starter"
+                  subtitle="For individual engineers and small teams"
+                  price="149 DKK/month"
+                  buttonText="Subscribe Starter"
+                  features={[
+                    "50,000 credits/month",
+                    "All conversion tools",
+                    "SCL Generator access",
+                    "PLCflow Assistant"
+                  ]}
+                  isCurrentPlan={plan === 'starter' && planStatus === 'active'}
+                  isSubscribed={isSubscribed}
+                  isLoading={checkoutLoading === 'starter' || portalLoading}
+                  disabled={checkoutLoading !== null || portalLoading}
+                  onSubscribe={() => handleSubscribe('starter')}
+                  onManageBilling={handleManageBilling}
+                  testId={isSubscribed ? "button-manage-starter" : "button-subscribe-starter"}
+                />
 
-                <Card className={plan === 'pro' && planStatus === 'active' ? 'border-primary' : ''}>
-                  <CardHeader>
-                    <div className="flex items-center justify-between gap-2">
-                      <CardTitle className="flex items-center gap-2">
-                        <Star className="w-5 h-5 text-primary" />
-                        Pro
-                      </CardTitle>
-                      {plan === 'pro' && planStatus === 'active' && (
-                        <Badge>Current</Badge>
-                      )}
-                    </div>
-                    <CardDescription>For companies and power users</CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="mb-6">
-                      <span className="text-4xl font-bold">299</span>
-                      <span className="text-muted-foreground ml-1">DKK/month</span>
-                    </div>
-                    <ul className="space-y-3 mb-6">
-                      <li className="flex items-center gap-2 text-sm">
-                        <Check className="w-4 h-4 text-primary" />
-                        <span>200,000 credits/month</span>
-                      </li>
-                      <li className="flex items-center gap-2 text-sm">
-                        <Check className="w-4 h-4 text-primary" />
-                        <span>All conversion tools</span>
-                      </li>
-                      <li className="flex items-center gap-2 text-sm">
-                        <Check className="w-4 h-4 text-primary" />
-                        <span>SCL Generator access</span>
-                      </li>
-                      <li className="flex items-center gap-2 text-sm">
-                        <Check className="w-4 h-4 text-primary" />
-                        <span>PLCflow Assistant</span>
-                      </li>
-                      <li className="flex items-center gap-2 text-sm">
-                        <Check className="w-4 h-4 text-primary" />
-                        <span>Priority support</span>
-                      </li>
-                    </ul>
-                    {isSubscribed ? (
-                      <Button 
-                        variant="outline" 
-                        className="w-full" 
-                        onClick={handleManageBilling}
-                        disabled={portalLoading}
-                        data-testid="button-manage-pro"
-                      >
-                        {portalLoading ? (
-                          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                        ) : (
-                          <ExternalLink className="w-4 h-4 mr-2" />
-                        )}
-                        Manage Billing
-                      </Button>
-                    ) : (
-                      <Button 
-                        className="w-full" 
-                        onClick={() => handleSubscribe('pro')}
-                        disabled={checkoutLoading !== null || portalLoading}
-                        data-testid="button-subscribe-pro"
-                      >
-                        {checkoutLoading === 'pro' ? (
-                          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                        ) : null}
-                        Subscribe Pro
-                      </Button>
-                    )}
-                  </CardContent>
-                </Card>
+                <GlowingPricingCard
+                  title="Pro"
+                  subtitle="For companies and power users"
+                  price="299 DKK/month"
+                  buttonText="Subscribe Pro"
+                  features={[
+                    "200,000 credits/month",
+                    "All conversion tools",
+                    "SCL Generator access",
+                    "PLCflow Assistant",
+                    "Priority support"
+                  ]}
+                  isCurrentPlan={plan === 'pro' && planStatus === 'active'}
+                  isSubscribed={isSubscribed}
+                  isLoading={checkoutLoading === 'pro' || portalLoading}
+                  disabled={checkoutLoading !== null || portalLoading}
+                  onSubscribe={() => handleSubscribe('pro')}
+                  onManageBilling={handleManageBilling}
+                  testId={isSubscribed ? "button-manage-pro" : "button-subscribe-pro"}
+                />
               </div>
 
               <p className="text-center text-sm text-muted-foreground mt-8">

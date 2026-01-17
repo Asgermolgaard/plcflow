@@ -1,0 +1,59 @@
+Act as a senior React developer.
+
+I need to redesign my "Choose Your Plan" pricing section.
+Currently, I have two simple cards (Starter and Pro).
+I want to replace the design of these cards with a new, premium "Glowing Card" component, while keeping all the existing text and functionality exactly the same.
+
+### Instructions
+1. **The Component Structure:** Use the "Glowing Card" code provided below as the template for BOTH the Starter and Pro cards.
+2. **The Content Mapping:**
+   - **Card 1 (Starter):**
+     - Title: "Starter"
+     - Subtitle: "For individual engineers and small teams"
+     - Price: "149 DKK/month"
+     - Button Text: "Subscribe Starter"
+     - List Items:
+       1. 50,000 credits/month
+       2. All conversion tools
+       3. SCL Generator access
+       4. PLCflow Assistant
+   - **Card 2 (Pro):**
+     - Title: "Pro"
+     - Subtitle: "For companies and power users"
+     - Price: "299 DKK/month"
+     - Button Text: "Subscribe Pro"
+     - List Items:
+       1. 200,000 credits/month
+       2. All conversion tools
+       3. SCL Generator access
+       4. PLCflow Assistant
+       5. Priority support
+3. **Styling Adjustments:**
+   - Ensure the `width` of the cards is responsive (not fixed to `19rem`).
+   - Use the provided SVG checkmark icons for the list items.
+   - Keep the `StyledWrapper` CSS exactly as provided in the reference code.
+
+### The New Design Code (Reference)
+```javascript
+import React from 'react';
+import styled from 'styled-components';
+
+const Card = () => {
+  return (
+    <StyledWrapper>
+      <div className="card">
+        <div className="card__border" />
+        <div className="card_title__container">
+          <span className="card_title">TITLE HERE</span>
+          <p className="card_paragraph">SUBTITLE HERE</p>
+        </div>
+        <hr className="line" />
+        <ul className="card__list">
+          {/* Map list items here with the checkmark SVG */}
+        </ul>
+        <button className="button">BUTTON TEXT</button>
+      </div>
+    </StyledWrapper>
+  );
+}
+/* ... Include the rest of the StyledWrapper CSS here ... */
