@@ -7,6 +7,7 @@ import { FadeIn } from "@/components/fade-in";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { ProfileAvatarMenu } from "@/components/profile-avatar-menu";
+import Particles from "@/components/ui/particles";
 
 const advantages = [
   {
@@ -83,7 +84,18 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-background flex flex-col relative">
-      <div className="fixed inset-0 z-0 bg-black" />
+      <div className="fixed inset-0 z-0 bg-black">
+        <Particles
+          particleColors={['#ffffff', '#ffffff']}
+          particleCount={200}
+          particleSpread={10}
+          speed={0.1}
+          particleBaseSize={100}
+          moveParticlesOnHover={true}
+          alphaParticles={false}
+          disableRotation={false}
+        />
+      </div>
       <header className="sticky top-0 z-50 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between gap-4 h-16">
