@@ -162,16 +162,16 @@ export default function Home() {
           </FadeIn>
           
           <FadeIn delay={0.3} className="mt-12 text-center">
-            <p className="text-base text-muted-foreground max-w-2xl mx-auto">
+            <p className="text-lg text-muted-foreground max-w-3xl mx-auto">
               PLC development shifts from manual, vendor-bound work to fast, predictable, AI-assisted engineering — with fewer errors, preserved behavior, and dramatically lower effort.
             </p>
             <a 
               href="/scl-to-rockwell" 
-              className="inline-flex items-center gap-1 mt-4 text-sm text-muted-foreground hover:text-foreground"
+              className="inline-flex items-center gap-2 mt-6 text-base text-muted-foreground hover:text-foreground"
               data-testid="link-try-plc-code"
             >
               Try one of our features
-              <ArrowRight className="w-3 h-3" />
+              <ArrowRight className="w-4 h-4" />
             </a>
           </FadeIn>
         </div>
