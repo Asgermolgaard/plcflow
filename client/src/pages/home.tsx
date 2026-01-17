@@ -89,7 +89,8 @@ export default function Home() {
           direction="diagonal"
           borderColor="#2b3478"
           hoverFillColor="#171935"
-          speed={0.11}
+          squareSize={70}
+          speed={0.1}
         />
       </div>
       <header className="sticky top-0 z-50 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
