@@ -4,7 +4,6 @@ import { Button } from "@/components/ui/button";
 import { Cpu, ArrowRight, ArrowUpCircle, ArrowLeftRight, Clock, Zap, FileCode, ChevronRight, ChevronDown, Users, Sparkles, MessageCircle, Loader2 } from "lucide-react";
 import { PLCLoader } from "@/components/plc-loader";
 import { FadeIn } from "@/components/fade-in";
-import { ScrambledText } from "@/components/scrambled-text";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { ProfileAvatarMenu } from "@/components/profile-avatar-menu";
@@ -139,20 +138,12 @@ export default function Home() {
       <section className="min-h-screen flex items-center border-b bg-gradient-radial hero-glow" data-testid="section-hero">
         <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-8">
           <div className="text-center relative z-10 max-w-xl ml-0 lg:-ml-44" style={{ transform: 'scale(1.35)', transformOrigin: 'left center' }}>
-            <ScrambledText 
-              className="text-4xl lg:text-5xl font-semibold tracking-tight mb-6"
-              scrambleSpeed={40}
-              hoverRadius={80}
-            >
+            <h2 className="text-4xl lg:text-5xl font-semibold tracking-tight mb-6">
               AI-Powered PLC Development Platform
-            </ScrambledText>
-            <ScrambledText 
-              className="text-xl lg:text-2xl text-muted-foreground mb-10"
-              scrambleSpeed={30}
-              hoverRadius={60}
-            >
+            </h2>
+            <p className="text-xl lg:text-2xl text-muted-foreground mb-10">
               AI is revolutionizing PLC programming by eliminating manual translation and boilerplate, enabling engineers to deliver systems faster, safer, and at dramatically lower cost.
-            </ScrambledText>
+            </p>
             <div className="flex flex-wrap items-center justify-center gap-3 w-full">
               <Button size="lg" asChild data-testid="button-hero-cta">
                 <Link href="/scl-generator">
