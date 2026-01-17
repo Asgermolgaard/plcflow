@@ -268,9 +268,9 @@ const AICard = styled.div`
       ),
       radial-gradient(at 49% 30%, hsla(240, 15%, 9%, 1) 0px, transparent 85%),
       radial-gradient(at 14% 26%, hsla(240, 15%, 9%, 1) 0px, transparent 85%),
-      radial-gradient(at 0% 64%, hsl(189, 99%, 26%) 0px, transparent 85%),
-      radial-gradient(at 41% 94%, hsl(189, 97%, 36%) 0px, transparent 85%),
-      radial-gradient(at 100% 99%, hsl(188, 94%, 13%) 0px, transparent 85%);
+      radial-gradient(at 0% 64%, hsl(189, 99%, 35%) 0px, transparent 85%),
+      radial-gradient(at 41% 94%, hsl(189, 97%, 45%) 0px, transparent 85%),
+      radial-gradient(at 100% 99%, hsl(188, 94%, 25%) 0px, transparent 85%);
   }
 
   .card .card__border::before {
