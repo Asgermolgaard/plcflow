@@ -7,6 +7,7 @@ import { FadeIn } from "@/components/fade-in";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { ProfileAvatarMenu } from "@/components/profile-avatar-menu";
+import { StyledCtaButton } from "@/components/styled-cta-button";
 
 const advantages = [
   {
@@ -377,12 +378,9 @@ export default function Home() {
             })}
           </div>
           <FadeIn delay={0.3} className="flex justify-center mt-10">
-            <Button variant="outline" asChild data-testid="button-advantage-cta">
-              <Link href="/chat">
-                Try our AI Assistant
-                <ArrowRight className="w-4 h-4 ml-2" />
-              </Link>
-            </Button>
+            <StyledCtaButton href="/chat" data-testid="button-advantage-cta">
+              Try our AI Assistant
+            </StyledCtaButton>
           </FadeIn>
         </div>
       </section>
