@@ -1,4 +1,4 @@
-import styled, { keyframes } from 'styled-components';
+import styled from 'styled-components';
 import { X, Check } from 'lucide-react';
 
 const manualItems = [
@@ -21,11 +21,9 @@ export function VersusCards() {
   return (
     <Wrapper>
       <div className="versus-container" data-testid="versus-cards">
-        <CardWrapper $variant="manual" data-testid="card-manual">
-          <div className="glow-border">
-            <div className="glow-line" />
-          </div>
-          <div className="card-content">
+        <ManualCard>
+          <div className="card">
+            <div className="card__border" />
             <div className="card_title__container">
               <span className="card_title">Manual Development</span>
               <p className="card_paragraph">High risk & slow deployment</p>
@@ -42,15 +40,13 @@ export function VersusCards() {
               ))}
             </ul>
           </div>
-        </CardWrapper>
+        </ManualCard>
 
         <div className="vs-badge">VS</div>
 
-        <CardWrapper $variant="ai" data-testid="card-ai">
-          <div className="glow-border">
-            <div className="glow-line" />
-          </div>
-          <div className="card-content">
+        <AICard>
+          <div className="card">
+            <div className="card__border" />
             <div className="card_title__container">
               <span className="card_title">plcflow AI Platform</span>
               <p className="card_paragraph">10x Faster Deployment</p>
@@ -67,7 +63,7 @@ export function VersusCards() {
               ))}
             </ul>
           </div>
-        </CardWrapper>
+        </AICard>
       </div>
     </Wrapper>
   );
@@ -103,123 +99,91 @@ const Wrapper = styled.div`
   }
 `;
 
-const spin = keyframes`
-  0% {
-    transform: rotate(0deg);
-  }
-  100% {
-    transform: rotate(360deg);
-  }
-`;
+const cardStyles = `
+  .card {
+    --white: hsl(0, 0%, 100%);
+    --black: hsl(240, 15%, 9%);
+    --paragraph: hsl(0, 0%, 83%);
+    --line: hsl(240, 9%, 17%);
 
-const CardWrapper = styled.div<{ $variant: 'manual' | 'ai' }>`
-  position: relative;
-  width: 100%;
-  max-width: 22rem;
-  min-height: 320px;
-  border-radius: 1rem;
-
-  .glow-border {
-    position: absolute;
-    inset: 0;
-    border-radius: 1rem;
-    overflow: hidden;
-    z-index: 0;
-  }
-
-  .glow-line {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: 150%;
-    height: 150%;
-    transform-origin: center center;
-    animation: ${spin} 4s linear infinite;
-    background: ${props => props.$variant === 'manual' 
-      ? `conic-gradient(
-          from 0deg at 50% 50%,
-          transparent 0deg,
-          transparent 340deg,
-          hsl(0, 85%, 50%) 350deg,
-          hsl(0, 90%, 60%) 360deg
-        )`
-      : `conic-gradient(
-          from 0deg at 50% 50%,
-          transparent 0deg,
-          transparent 340deg,
-          hsl(189, 100%, 50%) 350deg,
-          hsl(189, 100%, 60%) 360deg
-        )`
-    };
-    transform: translate(-50%, -50%) rotate(0deg);
-  }
-
-  .card-content {
     position: relative;
-    z-index: 1;
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
     padding: 1.25rem;
+    width: 100%;
+    max-width: 22rem;
     min-height: 320px;
-    border-radius: calc(1rem - 2px);
-    margin: 2px;
     background-color: hsla(240, 15%, 9%, 1);
-    background-image: ${props => props.$variant === 'manual'
-      ? `radial-gradient(
-          at 88% 40%,
-          hsla(240, 15%, 9%, 1) 0px,
-          transparent 85%
-        ),
-        radial-gradient(at 49% 30%, hsla(240, 15%, 9%, 1) 0px, transparent 85%),
-        radial-gradient(at 14% 26%, hsla(240, 15%, 9%, 1) 0px, transparent 85%),
-        radial-gradient(at 0% 64%, hsl(0, 70%, 26%) 0px, transparent 85%),
-        radial-gradient(at 41% 94%, hsl(0, 65%, 30%) 0px, transparent 85%),
-        radial-gradient(at 100% 99%, hsl(0, 60%, 18%) 0px, transparent 85%)`
-      : `radial-gradient(
-          at 88% 40%,
-          hsla(240, 15%, 9%, 1) 0px,
-          transparent 85%
-        ),
-        radial-gradient(at 49% 30%, hsla(240, 15%, 9%, 1) 0px, transparent 85%),
-        radial-gradient(at 14% 26%, hsla(240, 15%, 9%, 1) 0px, transparent 85%),
-        radial-gradient(at 0% 64%, hsl(189, 99%, 55%) 0px, transparent 70%),
-        radial-gradient(at 41% 94%, hsl(189, 97%, 60%) 0px, transparent 70%),
-        radial-gradient(at 100% 99%, hsl(188, 94%, 45%) 0px, transparent 70%)`
-    };
+    border-radius: 1rem;
     box-shadow: 0px -16px 24px 0px rgba(255, 255, 255, 0.25) inset;
   }
 
-  .card_title__container {
+  .card .card__border {
+    overflow: hidden;
+    pointer-events: none;
+    position: absolute;
+    z-index: -10;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: calc(100% + 2px);
+    height: calc(100% + 2px);
+    background-image: linear-gradient(
+      0deg,
+      hsl(0, 0%, 100%) -50%,
+      hsl(0, 0%, 40%) 100%
+    );
+    border-radius: 1rem;
+  }
+
+  .card .card__border::before {
+    content: "";
+    pointer-events: none;
+    position: fixed;
+    z-index: 200;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) rotate(0deg);
+    transform-origin: left;
+    width: 200%;
+    height: 10rem;
+    animation: rotate 8s linear infinite;
+  }
+
+  @keyframes rotate {
+    to {
+      transform: translate(-50%, -50%) rotate(360deg);
+    }
+  }
+
+  .card .card_title__container {
     display: flex;
     flex-direction: column;
     gap: 0.25rem;
   }
 
-  .card_title__container .card_title {
+  .card .card_title__container .card_title {
     font-size: 1.125rem;
     font-weight: 700;
-    color: ${props => props.$variant === 'manual' 
-      ? 'hsl(0, 85%, 65%)' 
-      : 'hsl(189, 92%, 65%)'
-    };
+    color: var(--white);
   }
 
-  .card_title__container .card_paragraph {
+  .card .card_title__container .card_paragraph {
     font-size: 0.8rem;
-    color: hsl(0, 0%, 83%);
+    color: var(--paragraph);
     margin: 0;
   }
 
-  .line {
+  .card .line {
     width: 100%;
     height: 1px;
-    background-color: hsl(240, 9%, 17%);
+    background-color: var(--line);
     border: none;
     margin: 0.25rem 0;
   }
 
-  .card__list {
+  .card .card__list {
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
@@ -228,13 +192,13 @@ const CardWrapper = styled.div<{ $variant: 'manual' | 'ai' }>`
     margin: 0;
   }
 
-  .card__list .card__list_item {
+  .card .card__list .card__list_item {
     display: flex;
     align-items: flex-start;
     gap: 0.5rem;
   }
 
-  .card__list .card__list_item .check {
+  .card .card__list .card__list_item .check {
     display: flex;
     justify-content: center;
     align-items: center;
@@ -242,20 +206,88 @@ const CardWrapper = styled.div<{ $variant: 'manual' | 'ai' }>`
     height: 1rem;
     flex-shrink: 0;
     margin-top: 0.125rem;
-    color: ${props => props.$variant === 'manual' 
-      ? 'hsl(0, 85%, 55%)' 
-      : 'hsl(189, 92%, 58%)'
-    };
   }
 
-  .card__list .card__list_item .check .check_icon {
+  .card .card__list .card__list_item .check .check_icon {
     width: 0.75rem;
     height: 0.75rem;
   }
 
-  .card__list .card__list_item .list_text {
+  .card .card__list .card__list_item .list_text {
     font-size: 0.8rem;
-    color: hsl(0, 0%, 83%);
+    color: var(--paragraph);
     line-height: 1.4;
+  }
+`;
+
+const ManualCard = styled.div`
+  ${cardStyles}
+
+  .card {
+    --primary: hsl(0, 72%, 51%);
+    background-image: radial-gradient(
+        at 88% 40%,
+        hsla(240, 15%, 9%, 1) 0px,
+        transparent 85%
+      ),
+      radial-gradient(at 49% 30%, hsla(240, 15%, 9%, 1) 0px, transparent 85%),
+      radial-gradient(at 14% 26%, hsla(240, 15%, 9%, 1) 0px, transparent 85%),
+      radial-gradient(at 0% 64%, hsl(0, 70%, 26%) 0px, transparent 85%),
+      radial-gradient(at 41% 94%, hsl(0, 65%, 30%) 0px, transparent 85%),
+      radial-gradient(at 100% 99%, hsl(0, 60%, 18%) 0px, transparent 85%);
+  }
+
+  .card .card__border::before {
+    background-image: linear-gradient(
+      0deg,
+      hsla(0, 0%, 100%, 0) 0%,
+      hsl(0, 85%, 50%) 40%,
+      hsl(0, 85%, 50%) 60%,
+      hsla(0, 0%, 40%, 0) 100%
+    );
+  }
+
+  .card .card_title__container .card_title {
+    color: hsl(0, 85%, 65%);
+  }
+
+  .card .card__list .card__list_item .check {
+    color: hsl(0, 85%, 55%);
+  }
+`;
+
+const AICard = styled.div`
+  ${cardStyles}
+
+  .card {
+    --primary: hsl(189, 92%, 58%);
+    background-image: radial-gradient(
+        at 88% 40%,
+        hsla(240, 15%, 9%, 1) 0px,
+        transparent 85%
+      ),
+      radial-gradient(at 49% 30%, hsla(240, 15%, 9%, 1) 0px, transparent 85%),
+      radial-gradient(at 14% 26%, hsla(240, 15%, 9%, 1) 0px, transparent 85%),
+      radial-gradient(at 0% 64%, hsl(189, 99%, 55%) 0px, transparent 70%),
+      radial-gradient(at 41% 94%, hsl(189, 97%, 60%) 0px, transparent 70%),
+      radial-gradient(at 100% 99%, hsl(188, 94%, 45%) 0px, transparent 70%);
+  }
+
+  .card .card__border::before {
+    background-image: linear-gradient(
+      0deg,
+      hsla(0, 0%, 100%, 0) 0%,
+      hsl(189, 100%, 50%) 40%,
+      hsl(189, 100%, 50%) 60%,
+      hsla(0, 0%, 40%, 0) 100%
+    );
+  }
+
+  .card .card_title__container .card_title {
+    color: hsl(189, 92%, 65%);
+  }
+
+  .card .card__list .card__list_item .check {
+    color: hsl(189, 92%, 58%);
   }
 `;
