@@ -98,11 +98,15 @@ const Wrapper = styled.div`
     height: 3rem;
     border-radius: 50%;
     background: hsl(240, 15%, 15%);
-    border: 2px solid hsl(240, 9%, 25%);
+    border: 2px solid hsl(210, 100%, 50%);
     font-weight: 700;
     font-size: 0.875rem;
-    color: hsl(0, 0%, 70%);
+    color: hsl(210, 100%, 70%);
     flex-shrink: 0;
+    box-shadow: 
+      0 0 15px hsla(210, 100%, 50%, 0.5),
+      0 0 30px hsla(210, 100%, 50%, 0.3),
+      0 0 45px hsla(210, 100%, 50%, 0.15);
   }
 `;
 
