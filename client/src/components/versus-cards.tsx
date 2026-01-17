@@ -316,13 +316,19 @@ const AICard = styled.div`
     padding-top: 1.5rem;
     display: flex;
     justify-content: center;
+    width: 100%;
+  }
+
+  .card .card__cta > div {
+    width: 100%;
   }
 
   .card .card__cta button {
-    padding: 0.75em 2em;
-    min-width: 140px;
-    min-height: 48px;
-    font-size: 1.1rem;
+    width: 100%;
+    padding: 0.875em 2em;
+    min-height: 44px;
+    font-size: 1rem;
     font-weight: 600;
+    border-radius: 0.5rem;
   }
 `;
