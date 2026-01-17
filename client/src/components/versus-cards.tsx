@@ -29,16 +29,17 @@ export function VersusCards() {
               <p className="card_paragraph">High cost & slow speed.</p>
             </div>
             <hr className="line" />
-            <ul className="card__list">
+            <ul className="card__list card__list--spaced">
               {manualItems.map((item, i) => (
                 <li key={i} className="card__list_item">
-                  <span className="check">
-                    <X className="check_icon" />
+                  <span className="check check--large">
+                    <X className="check_icon check_icon--large" />
                   </span>
                   <span className="list_text">{item}</span>
                 </li>
               ))}
             </ul>
+            <div className="card__footer">⚠ Outcome: High Risk</div>
           </div>
         </ManualCard>
 
@@ -242,6 +243,29 @@ const ManualCard = styled.div`
 
   .card .card__list .card__list_item .check {
     color: hsl(0, 85%, 55%);
+  }
+
+  .card .card__list--spaced {
+    gap: 1rem;
+  }
+
+  .card .check--large {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+
+  .card .check_icon--large {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+
+  .card .card__footer {
+    margin-top: auto;
+    padding-top: 0.75rem;
+    text-align: center;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: hsl(0, 70%, 55%);
   }
 `;
 
