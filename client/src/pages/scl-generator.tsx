@@ -17,6 +17,7 @@ import type { SclGenerateResult, SemanticTag } from "@shared/schema";
 import { ProfileAvatarMenu } from "@/components/profile-avatar-menu";
 import { OutOfCreditsModal, type OutOfCreditsReason } from "@/components/out-of-credits-modal";
 import { AuthModal } from "@/components/auth-modal";
+import { StyledNavButton } from "@/components/styled-nav-button";
 
 interface ApiError extends Error {
   requires_signup?: boolean;
@@ -243,30 +244,22 @@ export default function SclGenerator() {
               </div>
             </Link>
             <div className="flex items-center gap-2">
-              <Button variant="outline" size="sm" className="w-24 justify-center" asChild data-testid="button-nav-converter">
-                <Link href="/converter">
-                  <ArrowUpCircle className="w-3.5 h-3.5 mr-1.5" />
-                  Upgrade
-                </Link>
-              </Button>
-              <Button variant="secondary" size="sm" className="w-24 justify-center" asChild data-testid="button-nav-generator">
-                <Link href="/scl-generator">
-                  <Sparkles className="w-3.5 h-3.5 mr-1.5" />
-                  Generator
-                </Link>
-              </Button>
-              <Button variant="outline" size="sm" className="w-24 justify-center" asChild data-testid="button-nav-scl-to-rockwell">
-                <Link href="/scl-to-rockwell">
-                  <ArrowLeftRight className="w-3.5 h-3.5 mr-1.5" />
-                  Convert
-                </Link>
-              </Button>
-              <Button variant="outline" size="sm" className="w-24 justify-center" asChild data-testid="button-nav-chat">
-                <Link href="/chat">
-                  Chat
-                  <MessageCircle className="w-3.5 h-3.5 ml-1.5" />
-                </Link>
-              </Button>
+              <StyledNavButton href="/converter" data-testid="button-nav-converter">
+                <ArrowUpCircle className="w-3.5 h-3.5" />
+                Upgrade
+              </StyledNavButton>
+              <StyledNavButton href="/scl-generator" data-testid="button-nav-generator">
+                <Sparkles className="w-3.5 h-3.5" />
+                Generator
+              </StyledNavButton>
+              <StyledNavButton href="/scl-to-rockwell" data-testid="button-nav-scl-to-rockwell">
+                <ArrowLeftRight className="w-3.5 h-3.5" />
+                Convert
+              </StyledNavButton>
+              <StyledNavButton href="/chat" data-testid="button-nav-chat">
+                Chat
+                <MessageCircle className="w-3.5 h-3.5" />
+              </StyledNavButton>
               <div className="border-l h-6 mx-1" />
               <ProfileAvatarMenu />
             </div>
