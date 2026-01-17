@@ -140,13 +140,13 @@ const cardStyles = `
   .card .card__border::before {
     content: "";
     pointer-events: none;
-    position: fixed;
+    position: absolute;
     z-index: 200;
     top: 50%;
     left: 50%;
     transform: translate(-50%, -50%) rotate(0deg);
-    transform-origin: left;
-    width: 200%;
+    transform-origin: center;
+    width: 250%;
     height: 10rem;
     animation: rotate 8s linear infinite;
   }
