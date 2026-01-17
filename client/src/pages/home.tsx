@@ -148,7 +148,7 @@ export default function Home() {
         </div>
       </header>
 
-      <section className="min-h-screen flex items-center border-b bg-gradient-radial hero-glow" data-testid="section-hero">
+      <section className="min-h-screen flex items-center border-b bg-gradient-radial hero-glow relative z-10" data-testid="section-hero">
         <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-8">
           <div className="text-center relative z-10 max-w-xl ml-0 lg:-ml-44" style={{ transform: 'scale(1.35)', transformOrigin: 'left center' }}>
             <h2 className="text-4xl lg:text-5xl font-semibold tracking-tight mb-6">
@@ -172,7 +172,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="min-h-screen flex items-center justify-center border-b bg-glow-accent" data-testid="section-why-evolve">
+      <section className="min-h-screen flex items-center justify-center border-b bg-glow-accent relative z-10" data-testid="section-why-evolve">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
           <FadeIn className="flex flex-col items-center justify-center gap-3 mb-10">
             <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-muted">
@@ -284,7 +284,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="h-[75vh] flex flex-col justify-center border-b" data-testid="section-developers">
+      <section className="h-[75vh] flex flex-col justify-center border-b relative z-10" data-testid="section-developers">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
           <FadeIn className="flex flex-col items-center justify-center gap-3 mb-10">
             <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-muted">
@@ -355,7 +355,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="min-h-[75vh] flex items-center justify-center border-b" data-testid="section-differentiators">
+      <section className="min-h-[75vh] flex items-center justify-center border-b relative z-10" data-testid="section-differentiators">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
           <FadeIn className="flex flex-col items-center justify-center gap-3 mb-14">
             <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-muted">
@@ -400,7 +400,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="min-h-screen flex items-center justify-center border-b" data-testid="section-roadmap">
+      <section className="min-h-screen flex items-center justify-center border-b relative z-10" data-testid="section-roadmap">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
           <div className="grid gap-12 lg:grid-cols-2 lg:gap-16">
             <FadeIn direction="left">
@@ -539,7 +539,7 @@ export default function Home() {
         </div>
       </section>
 
-      <footer className="border-t py-6">
+      <footer className="border-t py-6 relative z-10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col items-center gap-6">
             <button
