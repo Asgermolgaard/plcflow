@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
-import { Cpu, ArrowRight, ArrowUpCircle, ArrowLeftRight, Zap, FileCode, ChevronRight, ChevronDown, Users, Sparkles, MessageCircle, Loader2 } from "lucide-react";
+import { Cpu, ArrowRight, ArrowUpCircle, ArrowLeftRight, Clock, Zap, FileCode, ChevronRight, ChevronDown, Users, Sparkles, MessageCircle, Loader2 } from "lucide-react";
 import { PLCLoader } from "@/components/plc-loader";
 import { FadeIn } from "@/components/fade-in";
 import { useToast } from "@/hooks/use-toast";
@@ -148,28 +148,26 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="min-h-screen flex items-center justify-center border-b" style={{ background: 'linear-gradient(180deg, hsl(222, 47%, 7%) 0%, hsl(222, 35%, 10%) 100%)' }} data-testid="section-why-evolve">
+      <section className="min-h-screen flex items-center justify-center border-b bg-glow-accent" data-testid="section-why-evolve">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
-          <FadeIn className="flex flex-col items-center justify-center gap-3 mb-16">
-            <h3 className="text-4xl md:text-5xl font-bold text-center tracking-tight" style={{ letterSpacing: '-0.02em' }}>
-              How AI Is Changing PLC Programming
-            </h3>
-            <p className="text-lg text-muted-foreground text-center max-w-2xl mt-2">
-              See the difference between traditional PLC development and AI-powered engineering.
-            </p>
+          <FadeIn className="flex flex-col items-center justify-center gap-4 mb-12">
+            <div className="flex items-center justify-center w-16 h-16 rounded-xl bg-muted">
+              <Clock className="w-8 h-8 text-muted-foreground" />
+            </div>
+            <h3 className="text-3xl font-bold text-center">How AI Is Changing PLC Programming</h3>
           </FadeIn>
           
           <FadeIn delay={0.1}>
             <VersusCards />
           </FadeIn>
           
-          <FadeIn delay={0.3} className="mt-16 text-center">
-            <p className="text-lg md:text-xl text-muted-foreground max-w-3xl mx-auto leading-relaxed">
+          <FadeIn delay={0.3} className="mt-12 text-center">
+            <p className="text-lg text-muted-foreground max-w-3xl mx-auto">
               PLC development shifts from manual, vendor-bound work to fast, predictable, AI-assisted engineering — with fewer errors, preserved behavior, and dramatically lower effort.
             </p>
             <a 
               href="/scl-to-rockwell" 
-              className="inline-flex items-center gap-2 mt-8 text-base text-muted-foreground hover:text-foreground transition-colors"
+              className="inline-flex items-center gap-2 mt-6 text-base text-muted-foreground hover:text-foreground"
               data-testid="link-try-plc-code"
             >
               Try one of our features
