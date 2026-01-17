@@ -8,6 +8,7 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { ProfileAvatarMenu } from "@/components/profile-avatar-menu";
 import { StyledNavButton } from "@/components/styled-nav-button";
+import { VersusCards } from "@/components/versus-cards";
 
 const advantages = [
   {
@@ -149,101 +150,18 @@ export default function Home() {
 
       <section className="min-h-screen flex items-center justify-center border-b bg-glow-accent" data-testid="section-why-evolve">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
-          <FadeIn className="flex flex-col items-center justify-center gap-3 mb-10">
+          <FadeIn className="flex flex-col items-center justify-center gap-3 mb-12">
             <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-muted">
               <Clock className="w-5 h-5 text-muted-foreground" />
             </div>
             <h3 className="text-xl font-semibold text-center">How AI Is Changing PLC Programming</h3>
           </FadeIn>
           
-          <div className="grid lg:grid-cols-2 gap-8 lg:gap-12 mb-6">
-            <FadeIn direction="left">
-              <h4 className="text-lg font-semibold text-destructive">The Problems</h4>
-            </FadeIn>
-            <FadeIn direction="right" delay={0.1}>
-              <h4 className="text-lg font-semibold text-primary">The Solutions</h4>
-            </FadeIn>
-          </div>
+          <FadeIn delay={0.1}>
+            <VersusCards />
+          </FadeIn>
           
-          <div className="space-y-6">
-            <FadeIn className="grid lg:grid-cols-2 gap-8 lg:gap-12">
-              <div className="space-y-1.5">
-                <h5 className="font-medium">1. Manual development is slow and error-prone</h5>
-                <p className="text-sm text-muted-foreground">
-                  PLC logic is still largely written, reviewed, and modified by hand. This makes development time long and increases the risk of subtle logic errors that are hard to detect and expensive to fix.
-                </p>
-              </div>
-              <div className="space-y-1.5">
-                <h5 className="font-medium">1. AI-assisted PLC code generation and transformation</h5>
-                <p className="text-sm text-muted-foreground">
-                  AI systems understand execution semantics, control flow, and write behavior, handling repetitive logic while reducing human error.
-                </p>
-              </div>
-            </FadeIn>
-            
-            <FadeIn delay={0.05} className="grid lg:grid-cols-2 gap-8 lg:gap-12">
-              <div className="space-y-1.5">
-                <h5 className="font-medium">2. Vendor lock-in limits flexibility and innovation</h5>
-                <p className="text-sm text-muted-foreground">
-                  Proprietary PLC languages, tools, and file formats make it difficult to move logic between vendors or platforms. Upgrades and migrations often require partial or full rewrites.
-                </p>
-              </div>
-              <div className="space-y-1.5">
-                <h5 className="font-medium">2. AI-powered cross-vendor translation</h5>
-                <p className="text-sm text-muted-foreground">
-                  AI models trained on vendor-specific PLC languages translate logic across platforms and export native formats such as L5X and PLCopen XML without manual rewrites.
-                </p>
-              </div>
-            </FadeIn>
-            
-            <FadeIn delay={0.1} className="grid lg:grid-cols-2 gap-8 lg:gap-12">
-              <div className="space-y-1.5">
-                <h5 className="font-medium">3. Legacy code is fragile and difficult to modernize</h5>
-                <p className="text-sm text-muted-foreground">
-                  Many PLC projects run critical infrastructure but are poorly documented, tightly coupled to hardware, and risky to change. Even small modifications can introduce unexpected behavior.
-                </p>
-              </div>
-              <div className="space-y-1.5">
-                <h5 className="font-medium">3. AI-driven legacy code modernization</h5>
-                <p className="text-sm text-muted-foreground">
-                  AI analyzes existing PLC logic to reconstruct intent and behavior, then modernizes it into structured, readable code while preserving exact runtime behavior.
-                </p>
-              </div>
-            </FadeIn>
-            
-            <FadeIn delay={0.15} className="grid lg:grid-cols-2 gap-8 lg:gap-12">
-              <div className="space-y-1.5">
-                <h5 className="font-medium">4. Scaling and reuse are hard</h5>
-                <p className="text-sm text-muted-foreground">
-                  PLC programs are often written as one-off solutions. Reusing logic across projects, teams, or sites is difficult, leading to duplicated effort and inconsistent quality.
-                </p>
-              </div>
-              <div className="space-y-1.5">
-                <h5 className="font-medium">4. AI-assisted refactoring and normalization</h5>
-                <p className="text-sm text-muted-foreground">
-                  AI transforms one-off PLC programs into consistent, reusable structures that scale across projects, teams, and installations.
-                </p>
-              </div>
-            </FadeIn>
-            
-            <FadeIn delay={0.2} className="grid lg:grid-cols-2 gap-8 lg:gap-12">
-              <div className="space-y-1.5">
-                <h5 className="font-medium">5. Shortage of skilled PLC engineers</h5>
-                <p className="text-sm text-muted-foreground">
-                  Demand for automation expertise is increasing, but experienced PLC engineers are scarce. This slows projects, raises costs, and makes knowledge transfer a serious risk.
-                </p>
-              </div>
-              <div className="space-y-1.5">
-                <h5 className="font-medium">5. AI as a force multiplier for automation engineers</h5>
-                <p className="text-sm text-muted-foreground">
-                  AI handles translation, code generation, and modernization so experienced engineers can focus on architecture, safety, and system design.
-                </p>
-              </div>
-            </FadeIn>
-          </div>
-          
-          <FadeIn delay={0.2} className="mt-12 text-center">
-            <h4 className="text-sm font-medium text-muted-foreground mb-2">What this means in practice</h4>
+          <FadeIn delay={0.3} className="mt-12 text-center">
             <p className="text-base text-muted-foreground max-w-2xl mx-auto">
               PLC development shifts from manual, vendor-bound work to fast, predictable, AI-assisted engineering — with fewer errors, preserved behavior, and dramatically lower effort.
             </p>
