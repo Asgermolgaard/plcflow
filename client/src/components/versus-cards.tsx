@@ -1,11 +1,11 @@
 import styled from 'styled-components';
-import { X, Check } from 'lucide-react';
+import { X, Check, AlertTriangle } from 'lucide-react';
 import { StyledNavButton } from './styled-nav-button';
 
 const manualItems = [
-  "Manual coding is slow & hard",
+  "Manual coding is slow & error-prone",
   "Vendor formats are incompatible",
-  "Legacy code is hard to update",
+  "Legacy code is difficult to update",
   "Outdated, expensive software",
   "Severe talent bottlenecks"
 ];
@@ -21,314 +21,440 @@ const aiItems = [
 export function VersusCards() {
   return (
     <Wrapper>
-      <div className="versus-container" data-testid="versus-cards">
-        <ManualCard>
-          <div className="card">
-            <div className="card__border" />
-            <div className="card_title__container">
-              <span className="card_title">without plcflow</span>
-              <p className="card_paragraph">High cost & slow speed.</p>
-            </div>
-            <hr className="line" />
-            <ul className="card__list card__list--spaced">
-              {manualItems.map((item, i) => (
-                <li key={i} className="card__list_item">
-                  <span className="check check--large">
-                    <X className="check_icon check_icon--large" />
+      <div className="versus-section">
+        <div className="background-effects">
+          <div className="grid-pattern" />
+          <div className="radial-glow" />
+          <div className="gradient-overlay" />
+        </div>
+        
+        <div className="content-container" data-testid="versus-cards">
+          <div className="cards-grid">
+            <div className="card-wrapper card-wrapper--left">
+              <div className="card card--manual">
+                <div className="card__header">
+                  <h3 className="card__title card__title--manual">without plcflow</h3>
+                  <p className="card__subtitle">High cost & slow speed.</p>
+                </div>
+                
+                <div className="card__divider" />
+                
+                <ul className="card__list">
+                  {manualItems.map((item, i) => (
+                    <li key={i} className="card__item">
+                      <span className="card__icon card__icon--error">
+                        <X className="icon" />
+                      </span>
+                      <span className="card__text">{item}</span>
+                    </li>
+                  ))}
+                </ul>
+                
+                <div className="card__footer">
+                  <span className="outcome-pill outcome-pill--danger">
+                    <AlertTriangle className="pill-icon" />
+                    Outcome: High Risk
                   </span>
-                  <span className="list_text">{item}</span>
-                </li>
-              ))}
-            </ul>
-            <div className="card__footer">⚠ Outcome: High Risk</div>
-          </div>
-        </ManualCard>
-
-        <div className="vs-badge">VS</div>
-
-        <AICard>
-          <div className="card">
-            <div className="card__border" />
-            <div className="card_title__container">
-              <span className="card_title">with plcflow</span>
-              <p className="card_paragraph">High speed & low cost.</p>
+                </div>
+              </div>
             </div>
-            <hr className="line" />
-            <ul className="card__list">
-              {aiItems.map((item, i) => (
-                <li key={i} className="card__list_item">
-                  <span className="check">
-                    <Check className="check_icon" />
-                  </span>
-                  <span className="list_text">{item}</span>
-                </li>
-              ))}
-            </ul>
-            <div className="card__cta">
-              <StyledNavButton href="/subscribe" data-testid="link-versus-subscribe">
-                Subscribe
-              </StyledNavButton>
+
+            <div className="vs-badge">
+              <span>VS</span>
+            </div>
+
+            <div className="card-wrapper card-wrapper--right">
+              <div className="card card--ai">
+                <div className="card__header">
+                  <h3 className="card__title card__title--ai">with plcflow</h3>
+                  <p className="card__subtitle">High speed & low cost.</p>
+                </div>
+                
+                <div className="card__divider" />
+                
+                <ul className="card__list">
+                  {aiItems.map((item, i) => (
+                    <li key={i} className="card__item">
+                      <span className="card__icon card__icon--success">
+                        <Check className="icon" />
+                      </span>
+                      <span className="card__text">{item}</span>
+                    </li>
+                  ))}
+                </ul>
+                
+                <div className="card__footer">
+                  <StyledNavButton href="/subscribe" data-testid="link-versus-subscribe" className="cta-button">
+                    Get Started
+                  </StyledNavButton>
+                </div>
+              </div>
             </div>
           </div>
-        </AICard>
+        </div>
       </div>
     </Wrapper>
   );
 }
 
 const Wrapper = styled.div`
-  .versus-container {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 1.5rem;
-    
-    @media (min-width: 1024px) {
-      flex-direction: row;
-      justify-content: center;
-      gap: 2rem;
-    }
-  }
+  --navy-dark: hsl(222, 47%, 7%);
+  --navy-mid: hsl(222, 35%, 12%);
+  --cyan-primary: hsl(189, 100%, 50%);
+  --cyan-light: hsl(189, 100%, 70%);
+  --cyan-glow: hsla(189, 100%, 50%, 0.4);
+  --red-primary: hsl(0, 72%, 50%);
+  --red-light: hsl(0, 85%, 65%);
+  --red-glow: hsla(0, 72%, 50%, 0.3);
+  --text-primary: hsl(0, 0%, 98%);
+  --text-secondary: hsl(220, 15%, 75%);
+  --border-subtle: hsla(220, 20%, 30%, 0.5);
+  
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
 
-  .vs-badge {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 3rem;
-    height: 3rem;
-    border-radius: 50%;
-    background: hsl(240, 15%, 15%);
-    border: 2px solid hsl(210, 100%, 50%);
-    font-weight: 700;
-    font-size: 0.875rem;
-    color: hsl(210, 100%, 70%);
-    flex-shrink: 0;
-    box-shadow: 
-      0 0 15px hsla(210, 100%, 50%, 0.5),
-      0 0 30px hsla(210, 100%, 50%, 0.3),
-      0 0 45px hsla(210, 100%, 50%, 0.15);
-  }
-`;
-
-const cardStyles = `
-  .card {
-    --white: hsl(0, 0%, 100%);
-    --black: hsl(240, 15%, 9%);
-    --paragraph: hsl(0, 0%, 83%);
-    --line: hsl(240, 9%, 17%);
-
+  .versus-section {
     position: relative;
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-    padding: 2rem;
     width: 100%;
-    max-width: 28rem;
-    min-height: 420px;
-    background-color: hsla(240, 15%, 9%, 1);
-    border-radius: 1.5rem;
-    box-shadow: 0px -16px 24px 0px rgba(255, 255, 255, 0.25) inset;
+    padding: 4rem 1.5rem;
   }
 
-  .card::before {
-    content: "";
+  .background-effects {
     position: absolute;
-    inset: -2px;
-    border-radius: 1.5rem;
-    padding: 2px;
-    background: conic-gradient(
-      from var(--glow-angle, 0deg),
-      transparent 0deg,
-      var(--glow-color) 60deg,
-      transparent 120deg,
-      transparent 360deg
-    );
-    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-    mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-    -webkit-mask-composite: xor;
-    mask-composite: exclude;
-    animation: glow-rotate 8s linear infinite;
+    inset: 0;
+    overflow: hidden;
     pointer-events: none;
   }
 
-  @keyframes glow-rotate {
-    0% { --glow-angle: 0deg; }
-    100% { --glow-angle: 360deg; }
+  .grid-pattern {
+    position: absolute;
+    inset: 0;
+    background-image: 
+      linear-gradient(hsla(220, 30%, 25%, 0.08) 1px, transparent 1px),
+      linear-gradient(90deg, hsla(220, 30%, 25%, 0.08) 1px, transparent 1px);
+    background-size: 40px 40px;
   }
 
-  @property --glow-angle {
-    syntax: "<angle>";
-    initial-value: 0deg;
-    inherits: false;
+  .radial-glow {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 120%;
+    height: 120%;
+    background: radial-gradient(
+      ellipse at center,
+      hsla(210, 80%, 35%, 0.12) 0%,
+      hsla(220, 60%, 20%, 0.05) 40%,
+      transparent 70%
+    );
   }
 
-  .card .card__border {
-    display: none;
+  .gradient-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      180deg,
+      transparent 0%,
+      hsla(222, 47%, 5%, 0.3) 100%
+    );
   }
 
-  .card .card_title__container {
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
+  .content-container {
+    position: relative;
+    max-width: 1150px;
+    margin: 0 auto;
   }
 
-  .card .card_title__container .card_title {
-    font-size: 1.5rem;
-    font-weight: 700;
-    color: var(--white);
+  .cards-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 2rem;
+    align-items: stretch;
+    position: relative;
+    
+    @media (min-width: 900px) {
+      grid-template-columns: 1fr auto 1fr;
+      gap: 1.5rem;
+    }
   }
 
-  .card .card_title__container .card_paragraph {
-    font-size: 1rem;
-    color: var(--paragraph);
-    margin: 0;
-  }
-
-  .card .line {
-    width: 100%;
-    height: 1px;
-    background-color: var(--line);
-    border: none;
-    margin: 0.5rem 0;
-  }
-
-  .card .card__list {
-    display: flex;
-    flex-direction: column;
-    gap: 0.875rem;
-    list-style: none;
-    padding: 0;
-    margin: 0;
-  }
-
-  .card .card__list .card__list_item {
-    display: flex;
-    align-items: flex-start;
-    gap: 0.75rem;
-  }
-
-  .card .card__list .card__list_item .check {
+  .card-wrapper {
     display: flex;
     justify-content: center;
-    align-items: center;
-    width: 1.25rem;
-    height: 1.25rem;
-    flex-shrink: 0;
-    margin-top: 0.15rem;
   }
 
-  .card .card__list .card__list_item .check .check_icon {
-    width: 1.25rem;
-    height: 1.25rem;
+  .card-wrapper--left {
+    @media (min-width: 900px) {
+      justify-content: flex-end;
+    }
   }
 
-  .card .card__list .card__list_item .list_text {
-    font-size: 1rem;
-    color: var(--paragraph);
-    line-height: 1.5;
+  .card-wrapper--right {
+    @media (min-width: 900px) {
+      justify-content: flex-start;
+    }
   }
-`;
-
-const ManualCard = styled.div`
-  ${cardStyles}
 
   .card {
-    --primary: hsl(0, 72%, 51%);
-    --glow-color: hsl(0, 85%, 50%);
-    background-image: radial-gradient(
-        at 88% 40%,
-        hsla(240, 15%, 9%, 1) 0px,
-        transparent 85%
-      ),
-      radial-gradient(at 49% 30%, hsla(240, 15%, 9%, 1) 0px, transparent 85%),
-      radial-gradient(at 14% 26%, hsla(240, 15%, 9%, 1) 0px, transparent 85%),
-      radial-gradient(at 0% 64%, hsl(0, 70%, 35%) 0px, transparent 85%),
-      radial-gradient(at 41% 94%, hsl(0, 65%, 40%) 0px, transparent 85%),
-      radial-gradient(at 100% 99%, hsl(0, 60%, 25%) 0px, transparent 85%);
+    width: 100%;
+    max-width: 420px;
+    min-height: 480px;
+    padding: 2rem 2rem 2rem;
+    border-radius: 1.25rem;
+    background: var(--navy-mid);
+    border: 1px solid var(--border-subtle);
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+    position: relative;
   }
 
-  .card .card_title__container .card_title {
-    color: hsl(0, 85%, 65%);
+  .card:hover {
+    transform: translateY(-4px) scale(1.01);
   }
 
-  .card .card__list .card__list_item .check {
-    color: hsl(0, 85%, 55%);
+  .card--manual {
+    background: linear-gradient(
+      145deg,
+      hsla(222, 35%, 14%, 1) 0%,
+      hsla(0, 20%, 12%, 0.9) 100%
+    );
+    border-color: hsla(0, 50%, 30%, 0.4);
   }
 
-  .card .card__list--spaced {
-    gap: 1.25rem;
-  }
-
-  .card .card__list .card__list_item .check.check--large {
-    width: 1.25rem;
-    height: 1.25rem;
-    margin-top: 0.15rem;
-  }
-
-  .card .card__list .card__list_item .check .check_icon.check_icon--large {
-    width: 1.25rem;
-    height: 1.25rem;
-  }
-
-  .card .card__footer {
-    margin-top: auto;
-    padding-top: 1rem;
-    text-align: center;
-    font-size: 1rem;
-    font-weight: 600;
-    color: hsl(0, 70%, 55%);
-  }
-`;
-
-const AICard = styled.div`
-  ${cardStyles}
-
-  .card {
-    --primary: hsl(189, 92%, 58%);
-    --glow-color: hsl(189, 100%, 60%);
-    border: 1px solid hsla(189, 100%, 50%, 0.4);
-    background-image: radial-gradient(
-        at 88% 40%,
-        hsla(200, 20%, 12%, 1) 0px,
-        transparent 85%
-      ),
-      radial-gradient(at 49% 30%, hsla(200, 20%, 12%, 1) 0px, transparent 85%),
-      radial-gradient(at 14% 26%, hsla(200, 20%, 12%, 1) 0px, transparent 85%),
-      radial-gradient(at 0% 64%, hsl(189, 100%, 50%) 0px, transparent 60%),
-      radial-gradient(at 41% 94%, hsl(200, 100%, 55%) 0px, transparent 60%),
-      radial-gradient(at 100% 99%, hsl(210, 100%, 50%) 0px, transparent 60%);
+  .card--manual:hover {
     box-shadow: 
-      0 0 30px hsla(189, 100%, 50%, 0.15),
-      0 0 60px hsla(189, 100%, 50%, 0.08),
+      0 20px 40px hsla(0, 0%, 0%, 0.3),
+      0 0 30px var(--red-glow);
+  }
+
+  .card--ai {
+    background: linear-gradient(
+      145deg,
+      hsla(200, 35%, 14%, 1) 0%,
+      hsla(189, 30%, 12%, 0.9) 100%
+    );
+    border-color: hsla(189, 80%, 40%, 0.4);
+    box-shadow: 
+      0 0 40px hsla(189, 100%, 50%, 0.1),
       inset 0 1px 0 hsla(189, 100%, 70%, 0.1);
   }
 
-  .card .card_title__container .card_title {
-    color: hsl(189, 100%, 70%);
+  .card--ai:hover {
+    box-shadow: 
+      0 20px 40px hsla(0, 0%, 0%, 0.3),
+      0 0 50px var(--cyan-glow),
+      inset 0 1px 0 hsla(189, 100%, 70%, 0.15);
   }
 
-  .card .card__list .card__list_item .check {
-    color: hsl(189, 100%, 60%);
+  .card__header {
+    margin-bottom: 0.5rem;
   }
 
-  .card .card__cta {
+  .card__title {
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin: 0 0 0.375rem 0;
+    letter-spacing: -0.02em;
+  }
+
+  .card__title--manual {
+    color: var(--red-light);
+  }
+
+  .card__title--ai {
+    color: var(--cyan-light);
+  }
+
+  .card__subtitle {
+    font-size: 1rem;
+    color: var(--text-secondary);
+    margin: 0;
+    line-height: 1.5;
+  }
+
+  .card__divider {
+    height: 1px;
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      var(--border-subtle) 20%,
+      var(--border-subtle) 80%,
+      transparent 100%
+    );
+    margin: 1rem 0 1.25rem;
+  }
+
+  .card__list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    flex: 1;
+  }
+
+  .card__item {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.875rem;
+  }
+
+  .card__icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.625rem;
+    height: 1.625rem;
+    border-radius: 50%;
+    flex-shrink: 0;
+    margin-top: 0.1rem;
+  }
+
+  .card__icon .icon {
+    width: 0.875rem;
+    height: 0.875rem;
+    stroke-width: 2.5;
+  }
+
+  .card__icon--error {
+    background: hsla(0, 70%, 45%, 0.2);
+    color: var(--red-light);
+    border: 1px solid hsla(0, 70%, 50%, 0.3);
+  }
+
+  .card__icon--success {
+    background: hsla(189, 80%, 40%, 0.2);
+    color: var(--cyan-light);
+    border: 1px solid hsla(189, 80%, 50%, 0.3);
+  }
+
+  .card__text {
+    font-size: 1rem;
+    line-height: 1.6;
+    color: var(--text-secondary);
+  }
+
+  .card__footer {
     margin-top: auto;
     padding-top: 1.5rem;
-    display: flex;
-    justify-content: center;
+  }
+
+  .outcome-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 1rem;
+    border-radius: 2rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+
+  .outcome-pill--danger {
+    background: hsla(0, 70%, 45%, 0.15);
+    color: var(--red-light);
+    border: 1px solid hsla(0, 70%, 50%, 0.25);
+  }
+
+  .outcome-pill .pill-icon {
+    width: 0.875rem;
+    height: 0.875rem;
+  }
+
+  .card__footer .cta-button {
     width: 100%;
   }
 
-  .card .card__cta > div {
+  .card__footer > div {
     width: 100%;
   }
 
-  .card .card__cta button {
+  .card__footer button {
     width: 100%;
-    padding: 0.875em 2em;
-    min-height: 44px;
+    min-height: 48px;
     font-size: 1rem;
     font-weight: 600;
-    border-radius: 0.5rem;
+    border-radius: 0.625rem;
+    background: linear-gradient(
+      135deg,
+      hsl(210, 100%, 50%) 0%,
+      hsl(189, 100%, 45%) 100%
+    );
+    border: none;
+    color: white;
+    cursor: pointer;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    box-shadow: 0 4px 15px hsla(200, 100%, 50%, 0.3);
+  }
+
+  .card__footer button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 25px hsla(200, 100%, 50%, 0.4);
+  }
+
+  .card__footer button:focus-visible {
+    outline: 2px solid var(--cyan-primary);
+    outline-offset: 2px;
+  }
+
+  .card__footer button:active {
+    transform: translateY(0);
+  }
+
+  .vs-badge {
+    display: none;
+    
+    @media (min-width: 900px) {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      align-self: center;
+      width: 3.5rem;
+      height: 3.5rem;
+      border-radius: 50%;
+      background: linear-gradient(145deg, hsl(222, 35%, 18%), hsl(222, 35%, 12%));
+      border: 2px solid hsl(210, 100%, 50%);
+      font-weight: 800;
+      font-size: 0.9rem;
+      color: hsl(210, 100%, 70%);
+      letter-spacing: 0.05em;
+      box-shadow: 
+        0 0 20px hsla(210, 100%, 50%, 0.4),
+        0 0 40px hsla(210, 100%, 50%, 0.2),
+        inset 0 1px 0 hsla(210, 100%, 70%, 0.2);
+      z-index: 10;
+      position: relative;
+    }
+  }
+
+  @media (max-width: 899px) {
+    .cards-grid::before {
+      content: 'VS';
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 3rem;
+      height: 3rem;
+      border-radius: 50%;
+      background: linear-gradient(145deg, hsl(222, 35%, 18%), hsl(222, 35%, 12%));
+      border: 2px solid hsl(210, 100%, 50%);
+      font-weight: 800;
+      font-size: 0.8rem;
+      color: hsl(210, 100%, 70%);
+      margin: 0 auto;
+      box-shadow: 
+        0 0 15px hsla(210, 100%, 50%, 0.4),
+        0 0 30px hsla(210, 100%, 50%, 0.2);
+      order: 1;
+    }
+    
+    .card-wrapper--left {
+      order: 0;
+    }
+    
+    .card-wrapper--right {
+      order: 2;
+    }
   }
 `;
