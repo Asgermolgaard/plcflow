@@ -249,14 +249,14 @@ const ManualCard = styled.div`
     gap: 1rem;
   }
 
-  .card .card__list .card__list_item .check.check--large {
-    width: 1.25rem;
-    height: 1.25rem;
+  .card .check--large {
+    width: 1.5rem;
+    height: 1.5rem;
   }
 
-  .card .card__list .card__list_item .check .check_icon.check_icon--large {
-    width: 1.25rem;
-    height: 1.25rem;
+  .card .check_icon--large {
+    width: 1.5rem;
+    height: 1.5rem;
   }
 
   .card .card__footer {
