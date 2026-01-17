@@ -120,13 +120,13 @@ const cardStyles = `
     position: relative;
     display: flex;
     flex-direction: column;
-    gap: 0.75rem;
-    padding: 1.25rem;
+    gap: 1rem;
+    padding: 2rem;
     width: 100%;
-    max-width: 22rem;
-    min-height: 320px;
+    max-width: 28rem;
+    min-height: 420px;
     background-color: hsla(240, 15%, 9%, 1);
-    border-radius: 1rem;
+    border-radius: 1.5rem;
     box-shadow: 0px -16px 24px 0px rgba(255, 255, 255, 0.25) inset;
   }
 
@@ -134,7 +134,7 @@ const cardStyles = `
     content: "";
     position: absolute;
     inset: -2px;
-    border-radius: 1rem;
+    border-radius: 1.5rem;
     padding: 2px;
     background: conic-gradient(
       from var(--glow-angle, 0deg),
@@ -173,13 +173,13 @@ const cardStyles = `
   }
 
   .card .card_title__container .card_title {
-    font-size: 1.125rem;
+    font-size: 1.5rem;
     font-weight: 700;
     color: var(--white);
   }
 
   .card .card_title__container .card_paragraph {
-    font-size: 0.8rem;
+    font-size: 1rem;
     color: var(--paragraph);
     margin: 0;
   }
@@ -189,13 +189,13 @@ const cardStyles = `
     height: 1px;
     background-color: var(--line);
     border: none;
-    margin: 0.25rem 0;
+    margin: 0.5rem 0;
   }
 
   .card .card__list {
     display: flex;
     flex-direction: column;
-    gap: 0.5rem;
+    gap: 0.875rem;
     list-style: none;
     padding: 0;
     margin: 0;
@@ -204,28 +204,28 @@ const cardStyles = `
   .card .card__list .card__list_item {
     display: flex;
     align-items: flex-start;
-    gap: 0.5rem;
+    gap: 0.75rem;
   }
 
   .card .card__list .card__list_item .check {
     display: flex;
     justify-content: center;
     align-items: center;
-    width: 1rem;
-    height: 1rem;
+    width: 1.25rem;
+    height: 1.25rem;
     flex-shrink: 0;
-    margin-top: 0.125rem;
+    margin-top: 0.15rem;
   }
 
   .card .card__list .card__list_item .check .check_icon {
-    width: 0.75rem;
-    height: 0.75rem;
+    width: 1.25rem;
+    height: 1.25rem;
   }
 
   .card .card__list .card__list_item .list_text {
-    font-size: 0.8rem;
+    font-size: 1rem;
     color: var(--paragraph);
-    line-height: 1.4;
+    line-height: 1.5;
   }
 `;
 
@@ -256,25 +256,25 @@ const ManualCard = styled.div`
   }
 
   .card .card__list--spaced {
-    gap: 1rem;
+    gap: 1.25rem;
   }
 
   .card .card__list .card__list_item .check.check--large {
-    width: 1rem;
-    height: 1rem;
+    width: 1.25rem;
+    height: 1.25rem;
     margin-top: 0.15rem;
   }
 
   .card .card__list .card__list_item .check .check_icon.check_icon--large {
-    width: 1rem;
-    height: 1rem;
+    width: 1.25rem;
+    height: 1.25rem;
   }
 
   .card .card__footer {
     margin-top: auto;
-    padding-top: 0.75rem;
+    padding-top: 1rem;
     text-align: center;
-    font-size: 0.8rem;
+    font-size: 1rem;
     font-weight: 600;
     color: hsl(0, 70%, 55%);
   }
@@ -313,7 +313,7 @@ const AICard = styled.div`
 
   .card .card__cta {
     margin-top: auto;
-    padding-top: 1rem;
+    padding-top: 1.5rem;
     display: flex;
     justify-content: center;
   }
