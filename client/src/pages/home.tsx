@@ -86,6 +86,7 @@ export default function Home() {
     <div className="min-h-screen bg-background flex flex-col relative">
       <div className="fixed inset-0 z-0">
         <Squares
+          direction="diagonal"
           borderColor="#2b3478"
           hoverFillColor="#171935"
           speed={0.11}
