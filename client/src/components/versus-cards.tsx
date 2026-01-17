@@ -287,16 +287,20 @@ const AICard = styled.div`
     --primary: hsl(189, 92%, 58%);
     --glow-color: hsl(189, 100%, 60%);
     border: 1px solid hsla(189, 100%, 50%, 0.4);
-    transition: transform 0.3s ease, box-shadow 0.3s ease;
-    cursor: pointer;
-  }
-
-  .card:hover {
-    transform: scale(1.07);
+    background-image: radial-gradient(
+        at 88% 40%,
+        hsla(200, 20%, 12%, 1) 0px,
+        transparent 85%
+      ),
+      radial-gradient(at 49% 30%, hsla(200, 20%, 12%, 1) 0px, transparent 85%),
+      radial-gradient(at 14% 26%, hsla(200, 20%, 12%, 1) 0px, transparent 85%),
+      radial-gradient(at 0% 64%, hsl(189, 100%, 50%) 0px, transparent 60%),
+      radial-gradient(at 41% 94%, hsl(200, 100%, 55%) 0px, transparent 60%),
+      radial-gradient(at 100% 99%, hsl(210, 100%, 50%) 0px, transparent 60%);
     box-shadow: 
-      0 0 40px hsla(189, 100%, 50%, 0.3),
-      0 0 80px hsla(189, 100%, 50%, 0.15),
-      inset 0 1px 0 hsla(189, 100%, 70%, 0.15);
+      0 0 30px hsla(189, 100%, 50%, 0.15),
+      0 0 60px hsla(189, 100%, 50%, 0.08),
+      inset 0 1px 0 hsla(189, 100%, 70%, 0.1);
   }
 
   .card .card_title__container .card_title {
