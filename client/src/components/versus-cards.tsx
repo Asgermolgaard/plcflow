@@ -137,7 +137,7 @@ const cardStyles = `
     mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
     -webkit-mask-composite: xor;
     mask-composite: exclude;
-    animation: glow-rotate 4s linear infinite;
+    animation: glow-rotate 8s linear infinite;
     pointer-events: none;
   }
 
