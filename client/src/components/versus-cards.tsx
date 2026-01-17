@@ -22,7 +22,6 @@ export function VersusCards() {
     <Wrapper>
       <div className="versus-container" data-testid="versus-cards">
         <ManualCard data-testid="card-manual">
-          <div className="card__border" />
           <div className="card_title__container">
             <span className="card_title">Manual Development</span>
             <p className="card_paragraph">High risk & slow deployment</p>
@@ -43,7 +42,6 @@ export function VersusCards() {
         <div className="vs-badge">VS</div>
 
         <AICard data-testid="card-ai">
-          <div className="card__border" />
           <div className="card_title__container">
             <span className="card_title">plcflow AI Platform</span>
             <p className="card_paragraph">10x Faster Deployment</p>
@@ -124,48 +122,36 @@ const ManualCard = styled.div`
   border-radius: 1rem;
   box-shadow: 0px -16px 24px 0px rgba(255, 255, 255, 0.25) inset;
 
-  .card__border {
-    overflow: hidden;
-    pointer-events: none;
-    position: absolute;
-    z-index: -10;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    width: calc(100% + 2px);
-    height: calc(100% + 2px);
-    background-image: linear-gradient(
-      0deg,
-      hsl(0, 0%, 100%) -50%,
-      hsl(0, 0%, 40%) 100%
-    );
-    border-radius: 1rem;
-  }
-
-  .card__border::before {
+  &::before {
     content: "";
-    pointer-events: none;
-    position: fixed;
-    z-index: 200;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%) rotate(0deg);
-    transform-origin: left;
-    width: 200%;
-    height: 10rem;
-    background-image: linear-gradient(
-      0deg,
-      hsla(0, 0%, 100%, 0) 0%,
-      hsl(0, 85%, 50%) 40%,
-      hsl(0, 85%, 50%) 60%,
-      hsla(0, 0%, 40%, 0) 100%
+    position: absolute;
+    inset: -2px;
+    border-radius: 1rem;
+    padding: 2px;
+    background: conic-gradient(
+      from 0deg,
+      transparent 0deg,
+      transparent 60deg,
+      hsl(0, 85%, 50%) 90deg,
+      hsl(0, 90%, 60%) 120deg,
+      transparent 150deg,
+      transparent 360deg
     );
-    animation: rotate 8s linear infinite;
+    -webkit-mask: 
+      linear-gradient(#fff 0 0) content-box, 
+      linear-gradient(#fff 0 0);
+    mask: 
+      linear-gradient(#fff 0 0) content-box, 
+      linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    animation: spin 4s linear infinite;
+    z-index: -1;
   }
 
-  @keyframes rotate {
+  @keyframes spin {
     to {
-      transform: translate(-50%, -50%) rotate(360deg);
+      transform: rotate(360deg);
     }
   }
 
@@ -262,48 +248,36 @@ const AICard = styled.div`
   border-radius: 1rem;
   box-shadow: 0px -16px 24px 0px rgba(255, 255, 255, 0.25) inset;
 
-  .card__border {
-    overflow: hidden;
-    pointer-events: none;
-    position: absolute;
-    z-index: -10;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    width: calc(100% + 2px);
-    height: calc(100% + 2px);
-    background-image: linear-gradient(
-      0deg,
-      hsl(0, 0%, 100%) -50%,
-      hsl(0, 0%, 40%) 100%
-    );
-    border-radius: 1rem;
-  }
-
-  .card__border::before {
+  &::before {
     content: "";
-    pointer-events: none;
-    position: fixed;
-    z-index: 200;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%) rotate(0deg);
-    transform-origin: left;
-    width: 200%;
-    height: 10rem;
-    background-image: linear-gradient(
-      0deg,
-      hsla(0, 0%, 100%, 0) 0%,
-      hsl(189, 100%, 50%) 40%,
-      hsl(189, 100%, 50%) 60%,
-      hsla(0, 0%, 40%, 0) 100%
+    position: absolute;
+    inset: -2px;
+    border-radius: 1rem;
+    padding: 2px;
+    background: conic-gradient(
+      from 0deg,
+      transparent 0deg,
+      transparent 60deg,
+      hsl(189, 100%, 50%) 90deg,
+      hsl(189, 100%, 60%) 120deg,
+      transparent 150deg,
+      transparent 360deg
     );
-    animation: rotate-ai 8s linear infinite;
+    -webkit-mask: 
+      linear-gradient(#fff 0 0) content-box, 
+      linear-gradient(#fff 0 0);
+    mask: 
+      linear-gradient(#fff 0 0) content-box, 
+      linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    animation: spin-ai 4s linear infinite;
+    z-index: -1;
   }
 
-  @keyframes rotate-ai {
+  @keyframes spin-ai {
     to {
-      transform: translate(-50%, -50%) rotate(360deg);
+      transform: rotate(360deg);
     }
   }
 
