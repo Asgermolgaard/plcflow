@@ -250,13 +250,13 @@ const ManualCard = styled.div`
   }
 
   .card .check--large {
-    width: 1.5rem;
-    height: 1.5rem;
+    width: 2rem;
+    height: 2rem;
   }
 
   .card .check_icon--large {
-    width: 1.5rem;
-    height: 1.5rem;
+    width: 2rem;
+    height: 2rem;
   }
 
   .card .card__footer {
