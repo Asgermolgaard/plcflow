@@ -4,9 +4,11 @@ import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
-import { Cpu, ArrowRight, ArrowLeftRight, ArrowUpCircle, Copy, Check, Loader2, AlertCircle, Sparkles, MessageCircle } from "lucide-react";
+import { Cpu, ArrowRight, ArrowLeftRight, ArrowUpCircle, Copy, Check, Loader2, AlertCircle, Sparkles, MessageCircle, ChevronRight, X, Zap } from "lucide-react";
 import { queryClient } from "@/lib/queryClient";
 import { useAuth } from "@/lib/authContext";
 import { ProfileAvatarMenu } from "@/components/profile-avatar-menu";
@@ -19,8 +21,29 @@ interface ApiError extends Error {
   requires_subscription?: boolean;
 }
 
+interface DataStructureItem {
+  address: string;
+  suggested_type: string;
+  symbol_name: string;
+}
+
+interface DbItem {
+  db_number: string;
+  suggested_name: string;
+  symbol_name: string;
+  db_source: string;
+}
+
+interface DataStructure {
+  inputs: DataStructureItem[];
+  outputs: DataStructureItem[];
+  memory: DataStructureItem[];
+  dbs: DbItem[];
+}
+
 type StlSourceType = "s7-300" | "s7-400";
 type SclTargetType = "s7-1200" | "s7-1500";
+type ConversionMode = "legacy" | "wizard";
 
 const STL_SOURCE_LABELS: Record<StlSourceType, string> = {
   "s7-300": "Siemens S7-300 STL",
@@ -35,14 +58,29 @@ const SCL_TARGET_LABELS: Record<SclTargetType, string> = {
 export default function Converter() {
   const [stlInput, setStlInput] = useState("");
   const [sclOutput, setSclOutput] = useState("");
+  const [translatedDBs, setTranslatedDBs] = useState<Array<{ dbName: string; translatedCode: string }>>([]);
   const [copied, setCopied] = useState(false);
   const [stlSource, setStlSource] = useState<StlSourceType>("s7-300");
   const [sclTarget, setSclTarget] = useState<SclTargetType>("s7-1500");
+  const [conversionMode, setConversionMode] = useState<ConversionMode>("wizard");
+  
+  // Wizard mode is only supported for S7-300 source → S7-1500 target (prompts are specifically designed for this path)
+  const wizardSupported = stlSource === "s7-300" && sclTarget === "s7-1500";
+  const effectiveMode = wizardSupported ? conversionMode : "legacy";
   const [creditsModalOpen, setCreditsModalOpen] = useState(false);
   const [creditsReason, setCreditsReason] = useState<OutOfCreditsReason>(null);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const { toast } = useToast();
   const { session } = useAuth();
+
+  // Wizard state
+  const [dataStructure, setDataStructure] = useState<DataStructure | null>(null);
+  const [dataStructureModalOpen, setDataStructureModalOpen] = useState(false);
+  const [dataVariablesModalOpen, setDataVariablesModalOpen] = useState(false);
+  const [editedInputs, setEditedInputs] = useState<DataStructureItem[]>([]);
+  const [editedOutputs, setEditedOutputs] = useState<DataStructureItem[]>([]);
+  const [editedMemory, setEditedMemory] = useState<DataStructureItem[]>([]);
+  const [editedDbs, setEditedDbs] = useState<DbItem[]>([]);
 
   const authHeaders = useMemo(() => {
     const headers: Record<string, string> = { "Content-Type": "application/json" };
@@ -54,7 +92,8 @@ export default function Converter() {
 
   const conversionLabel = `${STL_SOURCE_LABELS[stlSource].replace("Siemens ", "")} → ${SCL_TARGET_LABELS[sclTarget].replace("Siemens ", "")}`;
 
-  const convertMutation = useMutation({
+  // Legacy conversion mutation (original flow)
+  const legacyConvertMutation = useMutation({
     mutationFn: async (stlCode: string) => {
       const request_id = `convert-${Date.now()}-${Math.random().toString(36).slice(2)}`;
       const response = await fetch("/api/translate", {
@@ -79,6 +118,7 @@ export default function Converter() {
     },
     onSuccess: (data) => {
       setSclOutput(data.sclCode);
+      setTranslatedDBs([]);
       queryClient.invalidateQueries({ queryKey: ['/api/balance'] });
       toast({
         title: "Conversion Complete",
@@ -104,6 +144,184 @@ export default function Converter() {
     },
   });
 
+  // Wizard: Analyze STL code
+  const analyzeMutation = useMutation({
+    mutationFn: async (stlCode: string) => {
+      const response = await fetch("/api/stl/analyze", {
+        method: "POST",
+        headers: authHeaders,
+        credentials: "include",
+        body: JSON.stringify({ stlCode }),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.error || "Analysis failed");
+      }
+      return data;
+    },
+    onSuccess: (data) => {
+      const ds = data.dataStructure as DataStructure;
+      setDataStructure(ds);
+      // Deep clone for editing with explicit defaults
+      setEditedInputs(ds.inputs.map(i => ({ ...i, symbol_name: i.symbol_name || "" })));
+      setEditedOutputs(ds.outputs.map(o => ({ ...o, symbol_name: o.symbol_name || "" })));
+      setEditedMemory(ds.memory.map(m => ({ ...m, symbol_name: m.symbol_name || "" })));
+      setEditedDbs(ds.dbs.map(d => ({ ...d, symbol_name: d.symbol_name || d.suggested_name || "", db_source: d.db_source || "" })));
+      setDataStructureModalOpen(true);
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Analysis Failed",
+        description: error.message || "Failed to analyze STL code.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Wizard: Raw translation (Path 1)
+  const translateRawMutation = useMutation({
+    mutationFn: async (stlCode: string) => {
+      const request_id = `stl-raw-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      const response = await fetch("/api/stl/translate-raw", {
+        method: "POST",
+        headers: authHeaders,
+        credentials: "include",
+        body: JSON.stringify({ stlCode, request_id }),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        const err = new Error(data.error || "Translation failed") as ApiError;
+        err.requires_signup = data.requires_signup;
+        err.requires_subscription = data.requires_subscription;
+        throw err;
+      }
+      return data;
+    },
+    onSuccess: (data) => {
+      setSclOutput(data.sclCode);
+      setTranslatedDBs([]);
+      queryClient.invalidateQueries({ queryKey: ['/api/balance'] });
+      toast({
+        title: "Translation Complete",
+        description: "Quick translation completed (absolute addressing).",
+      });
+    },
+    onError: (error: ApiError) => {
+      if (error.requires_signup) {
+        setCreditsReason("requires_signup");
+        setCreditsModalOpen(true);
+        return;
+      }
+      if (error.requires_subscription) {
+        setCreditsReason("requires_subscription");
+        setCreditsModalOpen(true);
+        return;
+      }
+      toast({
+        title: "Translation Failed",
+        description: error.message || "An error occurred during translation.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Wizard: Mixed translation (Path 2)
+  const translateMixedMutation = useMutation({
+    mutationFn: async ({ stlCode, symbolTable }: { stlCode: string; symbolTable: Record<string, string> }) => {
+      const request_id = `stl-mixed-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      const response = await fetch("/api/stl/translate-mixed", {
+        method: "POST",
+        headers: authHeaders,
+        credentials: "include",
+        body: JSON.stringify({ stlCode, symbolTable, request_id }),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        const err = new Error(data.error || "Translation failed") as ApiError;
+        err.requires_signup = data.requires_signup;
+        err.requires_subscription = data.requires_subscription;
+        throw err;
+      }
+      return data;
+    },
+    onSuccess: (data) => {
+      setSclOutput(data.sclCode);
+      setTranslatedDBs([]);
+      queryClient.invalidateQueries({ queryKey: ['/api/balance'] });
+      toast({
+        title: "Translation Complete",
+        description: "Translated with symbolic names.",
+      });
+    },
+    onError: (error: ApiError) => {
+      if (error.requires_signup) {
+        setCreditsReason("requires_signup");
+        setCreditsModalOpen(true);
+        return;
+      }
+      if (error.requires_subscription) {
+        setCreditsReason("requires_subscription");
+        setCreditsModalOpen(true);
+        return;
+      }
+      toast({
+        title: "Translation Failed",
+        description: error.message || "An error occurred during translation.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Wizard: Full translation (Path 3)
+  const translateFullMutation = useMutation({
+    mutationFn: async ({ stlCode, symbolTable, dbSources }: { stlCode: string; symbolTable: Record<string, string>; dbSources: Array<{ dbName: string; dbSource: string }> }) => {
+      const request_id = `stl-full-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      const response = await fetch("/api/stl/translate-full", {
+        method: "POST",
+        headers: authHeaders,
+        credentials: "include",
+        body: JSON.stringify({ stlCode, symbolTable, dbSources, request_id }),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        const err = new Error(data.error || "Translation failed") as ApiError;
+        err.requires_signup = data.requires_signup;
+        err.requires_subscription = data.requires_subscription;
+        throw err;
+      }
+      return data;
+    },
+    onSuccess: (data) => {
+      setSclOutput(data.sclCode);
+      setTranslatedDBs(data.translatedDBs || []);
+      queryClient.invalidateQueries({ queryKey: ['/api/balance'] });
+      toast({
+        title: "Full Translation Complete",
+        description: "Translated with symbols and DB variables.",
+      });
+    },
+    onError: (error: ApiError) => {
+      if (error.requires_signup) {
+        setCreditsReason("requires_signup");
+        setCreditsModalOpen(true);
+        return;
+      }
+      if (error.requires_subscription) {
+        setCreditsReason("requires_subscription");
+        setCreditsModalOpen(true);
+        return;
+      }
+      toast({
+        title: "Translation Failed",
+        description: error.message || "An error occurred during translation.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const isLoading = legacyConvertMutation.isPending || analyzeMutation.isPending || 
+    translateRawMutation.isPending || translateMixedMutation.isPending || translateFullMutation.isPending;
+
   const handleConvert = useCallback(() => {
     if (!stlInput.trim()) {
       toast({
@@ -113,27 +331,113 @@ export default function Converter() {
       });
       return;
     }
-    convertMutation.mutate(stlInput);
-  }, [stlInput, convertMutation, toast]);
+    
+    if (effectiveMode === "legacy") {
+      legacyConvertMutation.mutate(stlInput);
+    } else {
+      analyzeMutation.mutate(stlInput);
+    }
+  }, [stlInput, effectiveMode, legacyConvertMutation, analyzeMutation, toast]);
+
+  // Build symbol table from edited data
+  const buildSymbolTable = useCallback((): Record<string, string> => {
+    const table: Record<string, string> = {};
+    editedInputs.forEach(item => {
+      if (item.symbol_name.trim()) table[item.address] = item.symbol_name;
+    });
+    editedOutputs.forEach(item => {
+      if (item.symbol_name.trim()) table[item.address] = item.symbol_name;
+    });
+    editedMemory.forEach(item => {
+      if (item.symbol_name.trim()) table[item.address] = item.symbol_name;
+    });
+    editedDbs.forEach(db => {
+      if (db.symbol_name.trim()) table[`DB ${db.db_number}`] = db.symbol_name;
+    });
+    return table;
+  }, [editedInputs, editedOutputs, editedMemory, editedDbs]);
+
+  // Data Structure Modal: Skip (Path 1)
+  const handleSkipDataStructure = useCallback(() => {
+    setDataStructureModalOpen(false);
+    translateRawMutation.mutate(stlInput);
+  }, [stlInput, translateRawMutation]);
+
+  // Data Structure Modal: Next (go to Data Variables)
+  const handleNextToDataVariables = useCallback(() => {
+    setDataStructureModalOpen(false);
+    if (editedDbs.length > 0) {
+      setDataVariablesModalOpen(true);
+    } else {
+      const symbolTable = buildSymbolTable();
+      translateMixedMutation.mutate({ stlCode: stlInput, symbolTable });
+    }
+  }, [editedDbs, stlInput, buildSymbolTable, translateMixedMutation]);
+
+  // Data Variables Modal: Skip (Path 2)
+  const handleSkipDataVariables = useCallback(() => {
+    setDataVariablesModalOpen(false);
+    const symbolTable = buildSymbolTable();
+    translateMixedMutation.mutate({ stlCode: stlInput, symbolTable });
+  }, [stlInput, buildSymbolTable, translateMixedMutation]);
+
+  // Data Variables Modal: Translate Full (Path 3)
+  const handleTranslateFull = useCallback(() => {
+    setDataVariablesModalOpen(false);
+    const symbolTable = buildSymbolTable();
+    const dbSources = editedDbs
+      .filter(db => db.db_source.trim().length > 0)
+      .map(db => ({
+        dbName: db.symbol_name || db.suggested_name || `DB${db.db_number}`,
+        dbSource: db.db_source,
+      }));
+
+    if (dbSources.length === 0) {
+      translateMixedMutation.mutate({ stlCode: stlInput, symbolTable });
+    } else {
+      translateFullMutation.mutate({ stlCode: stlInput, symbolTable, dbSources });
+    }
+  }, [editedDbs, stlInput, buildSymbolTable, translateMixedMutation, translateFullMutation]);
+
+  // Immutable state update helpers
+  const updateInput = useCallback((index: number, field: keyof DataStructureItem, value: string) => {
+    setEditedInputs(prev => prev.map((item, i) => i === index ? { ...item, [field]: value } : item));
+  }, []);
+
+  const updateOutput = useCallback((index: number, field: keyof DataStructureItem, value: string) => {
+    setEditedOutputs(prev => prev.map((item, i) => i === index ? { ...item, [field]: value } : item));
+  }, []);
+
+  const updateMemory = useCallback((index: number, field: keyof DataStructureItem, value: string) => {
+    setEditedMemory(prev => prev.map((item, i) => i === index ? { ...item, [field]: value } : item));
+  }, []);
+
+  const updateDb = useCallback((index: number, field: keyof DbItem, value: string) => {
+    setEditedDbs(prev => prev.map((item, i) => i === index ? { ...item, [field]: value } : item));
+  }, []);
 
   const handleCopy = useCallback(async () => {
     if (!sclOutput) return;
     try {
       await navigator.clipboard.writeText(sclOutput);
       setCopied(true);
-      toast({
-        title: "Copied",
-        description: "SCL code copied to clipboard.",
-      });
+      toast({ title: "Copied", description: "SCL code copied to clipboard." });
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      toast({
-        title: "Copy Failed",
-        description: "Failed to copy to clipboard.",
-        variant: "destructive",
-      });
+      toast({ title: "Copy Failed", description: "Failed to copy to clipboard.", variant: "destructive" });
     }
   }, [sclOutput, toast]);
+
+  const handleClear = useCallback(() => {
+    setStlInput("");
+    setSclOutput("");
+    setTranslatedDBs([]);
+    setDataStructure(null);
+    setEditedInputs([]);
+    setEditedOutputs([]);
+    setEditedMemory([]);
+    setEditedDbs([]);
+  }, []);
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
@@ -145,10 +449,61 @@ export default function Converter() {
     [handleConvert]
   );
 
-  const handleClear = useCallback(() => {
-    setStlInput("");
-    setSclOutput("");
-  }, []);
+  const renderAddressTable = (title: string, items: DataStructureItem[], type: "inputs" | "outputs" | "memory") => {
+    if (items.length === 0) return null;
+    const updateFn = type === "inputs" ? updateInput : type === "outputs" ? updateOutput : updateMemory;
+    
+    return (
+      <div className="mb-4">
+        <h4 className="text-sm font-medium mb-2">{title}</h4>
+        <div className="border rounded-md overflow-hidden">
+          <table className="w-full text-sm">
+            <thead className="bg-muted">
+              <tr>
+                <th className="px-3 py-2 text-left font-medium">Address</th>
+                <th className="px-3 py-2 text-left font-medium">Type</th>
+                <th className="px-3 py-2 text-left font-medium">Symbol Name</th>
+              </tr>
+            </thead>
+            <tbody>
+              {items.map((item, idx) => (
+                <tr key={`${type}-${idx}`} className="border-t">
+                  <td className="px-3 py-2 font-mono text-xs">{item.address}</td>
+                  <td className="px-3 py-2">
+                    <Select
+                      value={item.suggested_type}
+                      onValueChange={(v) => updateFn(idx, "suggested_type", v)}
+                    >
+                      <SelectTrigger className="h-8 text-xs" data-testid={`select-type-${type}-${idx}`}>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="BOOL">BOOL</SelectItem>
+                        <SelectItem value="INT">INT</SelectItem>
+                        <SelectItem value="WORD">WORD</SelectItem>
+                        <SelectItem value="DWORD">DWORD</SelectItem>
+                        <SelectItem value="REAL">REAL</SelectItem>
+                        <SelectItem value="TIMER">TIMER</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </td>
+                  <td className="px-3 py-2">
+                    <Input
+                      value={item.symbol_name}
+                      onChange={(e) => updateFn(idx, "symbol_name", e.target.value)}
+                      placeholder="Enter symbol name..."
+                      className="h-8 text-xs"
+                      data-testid={`input-symbol-${type}-${idx}`}
+                    />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    );
+  };
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
@@ -195,20 +550,55 @@ export default function Converter() {
       </header>
 
       <main className="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
+        {/* Conversion Mode & Source/Target Selection */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+          <div className="flex flex-col gap-2">
+            <label className="text-sm font-medium text-muted-foreground">Conversion Mode</label>
+            <Select 
+              value={conversionMode} 
+              onValueChange={(v) => setConversionMode(v as ConversionMode)}
+              disabled={!wizardSupported}
+            >
+              <SelectTrigger data-testid="select-conversion-mode">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="wizard">Wizard (Symbol Names)</SelectItem>
+                <SelectItem value="legacy">Quick (Direct)</SelectItem>
+              </SelectContent>
+            </Select>
+            {!wizardSupported && (
+              <p className="text-xs text-muted-foreground">Wizard mode requires S7-300 → S7-1500</p>
+            )}
+          </div>
+          <div className="flex flex-col gap-2">
+            <label className="text-sm font-medium text-muted-foreground">STL Source Type</label>
+            <Select value={stlSource} onValueChange={(v) => setStlSource(v as StlSourceType)}>
+              <SelectTrigger data-testid="select-stl-source">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="s7-300">Siemens S7-300 STL</SelectItem>
+                <SelectItem value="s7-400">Siemens S7-400 STL</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="flex flex-col gap-2">
+            <label className="text-sm font-medium text-muted-foreground">Target SCL Type</label>
+            <Select value={sclTarget} onValueChange={(v) => setSclTarget(v as SclTargetType)}>
+              <SelectTrigger data-testid="select-scl-target">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="s7-1200">Siemens S7-1200 SCL</SelectItem>
+                <SelectItem value="s7-1500">Siemens S7-1500 SCL</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <div className="flex flex-col gap-3">
-            <div className="flex flex-col gap-2">
-              <label className="text-sm font-medium text-muted-foreground">STL Source Type</label>
-              <Select value={stlSource} onValueChange={(v) => setStlSource(v as StlSourceType)}>
-                <SelectTrigger className="w-full" data-testid="select-stl-source">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="s7-300">Siemens S7-300 STL</SelectItem>
-                  <SelectItem value="s7-400">Siemens S7-400 STL</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
             <div className="flex items-center justify-between gap-4">
               <label className="text-sm font-medium">
                 Input STL Code
@@ -230,18 +620,6 @@ export default function Converter() {
           </div>
 
           <div className="flex flex-col gap-3">
-            <div className="flex flex-col gap-2">
-              <label className="text-sm font-medium text-muted-foreground">Target SCL Type</label>
-              <Select value={sclTarget} onValueChange={(v) => setSclTarget(v as SclTargetType)}>
-                <SelectTrigger className="w-full" data-testid="select-scl-target">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="s7-1200">Siemens S7-1200 SCL</SelectItem>
-                  <SelectItem value="s7-1500">Siemens S7-1500 SCL</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
             <div className="flex items-center justify-between gap-4">
               <label className="text-sm font-medium">
                 Generated SCL Code
@@ -269,42 +647,39 @@ export default function Converter() {
               )}
             </div>
             <Card className="flex-1 min-h-[55vh] p-0 overflow-hidden relative">
-              {convertMutation.isPending ? (
+              {isLoading ? (
                 <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-card">
                   <div className="relative">
                     <div className="w-16 h-16 rounded-full border-4 border-muted" />
                     <div className="absolute inset-0 w-16 h-16 rounded-full border-4 border-primary border-t-transparent animate-spin" />
                   </div>
                   <div className="flex flex-col items-center gap-1">
-                    <p className="text-sm font-medium">Converting...</p>
-                    <p className="text-xs text-muted-foreground">Analyzing STL structure</p>
-                  </div>
-                </div>
-              ) : convertMutation.isError ? (
-                <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-card p-6">
-                  <div className="w-16 h-16 rounded-full bg-destructive/10 flex items-center justify-center">
-                    <AlertCircle className="w-8 h-8 text-destructive" />
-                  </div>
-                  <div className="flex flex-col items-center gap-1 text-center">
-                    <p className="text-sm font-medium">Conversion Failed</p>
-                    <p className="text-xs text-muted-foreground max-w-xs">
-                      {convertMutation.error?.message || "An error occurred. Please try again."}
+                    <p className="text-sm font-medium">
+                      {analyzeMutation.isPending ? "Analyzing..." : "Converting..."}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {analyzeMutation.isPending ? "Extracting data structure" : "Processing STL code"}
                     </p>
                   </div>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => convertMutation.reset()}
-                    data-testid="button-retry"
-                  >
-                    Try Again
-                  </Button>
                 </div>
               ) : sclOutput ? (
                 <div className="h-full min-h-[55vh] overflow-auto">
                   <pre className="p-4 font-mono text-sm whitespace-pre-wrap break-words" data-testid="text-scl-output">
                     {sclOutput}
                   </pre>
+                  {translatedDBs.length > 0 && (
+                    <div className="border-t p-4">
+                      <h4 className="text-sm font-medium mb-3">Translated Data Blocks</h4>
+                      {translatedDBs.map((db, idx) => (
+                        <div key={idx} className="mb-4">
+                          <p className="text-xs font-medium text-muted-foreground mb-1">{db.dbName}</p>
+                          <pre className="p-3 bg-muted rounded-md font-mono text-xs whitespace-pre-wrap break-words">
+                            {db.translatedCode}
+                          </pre>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               ) : (
                 <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-card p-6">
@@ -324,19 +699,24 @@ export default function Converter() {
           <Button
             size="lg"
             onClick={handleConvert}
-            disabled={convertMutation.isPending || !stlInput.trim()}
+            disabled={isLoading || !stlInput.trim()}
             className="w-full sm:w-auto px-8 gap-2"
             data-testid="button-convert"
           >
-            {convertMutation.isPending ? (
+            {isLoading ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin" />
-                Converting...
+                {analyzeMutation.isPending ? "Analyzing..." : "Converting..."}
+              </>
+            ) : effectiveMode === "wizard" ? (
+              <>
+                Start Wizard
+                <ChevronRight className="w-4 h-4" />
               </>
             ) : (
               <>
-                Convert to SCL
-                <ArrowRight className="w-4 h-4" />
+                <Zap className="w-4 h-4" />
+                Quick Convert
               </>
             )}
           </Button>
@@ -361,6 +741,107 @@ export default function Converter() {
           </p>
         </div>
       </footer>
+
+      {/* Data Structure Modal (Step 2) */}
+      <Dialog open={dataStructureModalOpen} onOpenChange={setDataStructureModalOpen}>
+        <DialogContent className="max-w-3xl max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Data Structure Analysis</DialogTitle>
+            <DialogDescription>
+              We found the following addresses in your STL code. Fill in the symbol names for a cleaner translation, or skip for quick output with absolute addresses.
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="py-4">
+            {renderAddressTable("Inputs (I)", editedInputs, "inputs")}
+            {renderAddressTable("Outputs (Q)", editedOutputs, "outputs")}
+            {renderAddressTable("Memory (M)", editedMemory, "memory")}
+            
+            {editedDbs.length > 0 && (
+              <div className="mb-4">
+                <h4 className="text-sm font-medium mb-2">Data Blocks (DB)</h4>
+                <div className="border rounded-md overflow-hidden">
+                  <table className="w-full text-sm">
+                    <thead className="bg-muted">
+                      <tr>
+                        <th className="px-3 py-2 text-left font-medium">DB Number</th>
+                        <th className="px-3 py-2 text-left font-medium">Symbol Name</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {editedDbs.map((db, idx) => (
+                        <tr key={`db-${idx}`} className="border-t">
+                          <td className="px-3 py-2 font-mono text-xs">DB {db.db_number}</td>
+                          <td className="px-3 py-2">
+                            <Input
+                              value={db.symbol_name}
+                              onChange={(e) => updateDb(idx, "symbol_name", e.target.value)}
+                              placeholder="Enter DB name..."
+                              className="h-8 text-xs"
+                              data-testid={`input-db-symbol-${idx}`}
+                            />
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button variant="outline" onClick={handleSkipDataStructure} data-testid="button-skip-structure">
+              <X className="w-4 h-4 mr-2" />
+              Skip (Quick Translation)
+            </Button>
+            <Button onClick={handleNextToDataVariables} data-testid="button-next-variables">
+              Next
+              <ChevronRight className="w-4 h-4 ml-2" />
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Data Variables Modal (Step 3) */}
+      <Dialog open={dataVariablesModalOpen} onOpenChange={setDataVariablesModalOpen}>
+        <DialogContent className="max-w-3xl max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Data Block Variables</DialogTitle>
+            <DialogDescription>
+              Paste the DB source code (STRUCT...END_STRUCT) to auto-translate internal variables. Skip if you only want symbol names.
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="py-4 space-y-4">
+            {editedDbs.map((db, idx) => (
+              <div key={`db-source-${idx}`}>
+                <label className="text-sm font-medium mb-2 block">
+                  {db.symbol_name || db.suggested_name || `DB ${db.db_number}`}
+                </label>
+                <Textarea
+                  value={db.db_source}
+                  onChange={(e) => updateDb(idx, "db_source", e.target.value)}
+                  placeholder={`Paste STRUCT...END_STRUCT code for DB ${db.db_number}...`}
+                  className="font-mono text-xs min-h-[150px]"
+                  data-testid={`input-db-source-${idx}`}
+                />
+              </div>
+            ))}
+          </div>
+
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button variant="outline" onClick={handleSkipDataVariables} data-testid="button-skip-variables">
+              <X className="w-4 h-4 mr-2" />
+              Skip (Without DB Variables)
+            </Button>
+            <Button onClick={handleTranslateFull} data-testid="button-translate-full">
+              Translate Full
+              <ChevronRight className="w-4 h-4 ml-2" />
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <OutOfCreditsModal
         open={creditsModalOpen}

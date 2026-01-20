@@ -1602,6 +1602,336 @@ export async function registerRoutes(
     }
   });
 
+  // ==========================================
+  // STL WIZARD ENDPOINTS (3-tier workflow)
+  // ==========================================
+
+  // POST /api/stl/analyze - Step 1: Analyze STL code to extract data structure
+  app.post("/api/stl/analyze", async (req, res) => {
+    try {
+      const { stlCode } = req.body;
+
+      if (!stlCode || typeof stlCode !== "string" || stlCode.trim().length === 0) {
+        return res.status(400).json({ error: "STL code is required" });
+      }
+
+      const apiKey = process.env.ANTHROPIC_API_KEY;
+      if (!apiKey) {
+        return res.status(500).json({ error: "API key not configured" });
+      }
+
+      let systemPrompt: string;
+      try {
+        const promptPath = resolvePromptPath("stl300_scl1500_data_structure.prompt");
+        systemPrompt = readFileSync(promptPath, "utf-8");
+      } catch (error) {
+        console.error("Failed to load data structure prompt:", error);
+        return res.status(500).json({ error: "Failed to load analysis prompt" });
+      }
+
+      const anthropic = new Anthropic({ apiKey });
+
+      const message = await anthropic.messages.create({
+        model: "claude-sonnet-4-20250514",
+        max_tokens: 4096,
+        system: systemPrompt.replace("{INSERT_RAW_STL_CODE_HERE}", stlCode),
+        messages: [{ role: "user", content: stlCode }],
+      });
+
+      const textContent = message.content.find((block) => block.type === "text");
+      if (!textContent || textContent.type !== "text") {
+        return res.status(500).json({ error: "Failed to analyze code" });
+      }
+
+      let parsedResult;
+      try {
+        let jsonText = textContent.text.trim();
+        if (jsonText.startsWith("```json")) jsonText = jsonText.slice(7);
+        else if (jsonText.startsWith("```")) jsonText = jsonText.slice(3);
+        if (jsonText.endsWith("```")) jsonText = jsonText.slice(0, -3);
+        parsedResult = JSON.parse(jsonText.trim());
+      } catch (parseError) {
+        console.error("Failed to parse analysis JSON:", textContent.text);
+        return res.status(500).json({ error: "Failed to parse analysis result" });
+      }
+
+      return res.json({
+        ok: true,
+        dataStructure: parsedResult,
+      });
+    } catch (error: unknown) {
+      console.error("STL analysis error:", error);
+      return res.status(500).json({ error: "Analysis failed" });
+    }
+  });
+
+  // POST /api/stl/translate-raw - Path 1: Quick & dirty translation (no symbols)
+  app.post("/api/stl/translate-raw", async (req, res) => {
+    const requestId = req.body.request_id || `stl-raw-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    let chargeResult: Awaited<ReturnType<typeof chargeCredits>> | null = null;
+
+    try {
+      const { stlCode } = req.body;
+
+      if (!stlCode || typeof stlCode !== "string" || stlCode.trim().length === 0) {
+        return res.status(400).json({ error: "STL code is required" });
+      }
+
+      chargeResult = await chargeCredits(req, requestId);
+      if (!chargeResult.ok) {
+        return res.status(chargeResult.status || 500).json({
+          error: chargeResult.error,
+          requires_signup: chargeResult.requires_signup,
+          requires_subscription: chargeResult.requires_subscription,
+        });
+      }
+
+      const apiKey = process.env.ANTHROPIC_API_KEY;
+      if (!apiKey) {
+        throw new Error("API key not configured");
+      }
+
+      let systemPrompt: string;
+      try {
+        const promptPath = resolvePromptPath("stl300_scl1500_prompt_1.prompt");
+        systemPrompt = readFileSync(promptPath, "utf-8");
+      } catch (error) {
+        console.error("Failed to load prompt_1:", error);
+        throw new Error("Failed to load translation prompt");
+      }
+
+      const anthropic = new Anthropic({ apiKey });
+
+      const message = await anthropic.messages.create({
+        model: "claude-sonnet-4-20250514",
+        max_tokens: 8192,
+        system: systemPrompt.replace("{INSERT_RAW_STL_CODE_HERE}", stlCode),
+        messages: [{ role: "user", content: stlCode }],
+      });
+
+      const textContent = message.content.find((block) => block.type === "text");
+      if (!textContent || textContent.type !== "text") {
+        throw new Error("Failed to translate code");
+      }
+
+      if (chargeResult.userId && chargeResult.isActiveSubscriber && chargeResult.previousBalance !== undefined) {
+        await trackOverageIfNeeded(chargeResult.userId, chargeResult.previousBalance, chargeResult.balance || 0);
+      }
+
+      return res.json({
+        ok: true,
+        sclCode: textContent.text,
+        balance: chargeResult.balance,
+        cost: TRANSLATION_COST_CREDITS,
+      });
+    } catch (error: unknown) {
+      console.error("STL raw translation error:", error);
+      // Refund credits on any failure after charging
+      if (chargeResult?.ok && chargeResult.ownerType && chargeResult.ownerId) {
+        await refundCredits(chargeResult.ownerType, chargeResult.ownerId, requestId);
+      }
+      const message = error instanceof Error ? error.message : "Translation failed";
+      return res.status(500).json({ error: message });
+    }
+  });
+
+  // POST /api/stl/translate-mixed - Path 2: Translation with symbol names (no DB variables)
+  app.post("/api/stl/translate-mixed", async (req, res) => {
+    const requestId = req.body.request_id || `stl-mixed-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    let chargeResult: Awaited<ReturnType<typeof chargeCredits>> | null = null;
+
+    try {
+      const { stlCode, symbolTable } = req.body;
+
+      if (!stlCode || typeof stlCode !== "string" || stlCode.trim().length === 0) {
+        return res.status(400).json({ error: "STL code is required" });
+      }
+
+      if (!symbolTable) {
+        return res.status(400).json({ error: "Symbol table is required" });
+      }
+
+      chargeResult = await chargeCredits(req, requestId);
+      if (!chargeResult.ok) {
+        return res.status(chargeResult.status || 500).json({
+          error: chargeResult.error,
+          requires_signup: chargeResult.requires_signup,
+          requires_subscription: chargeResult.requires_subscription,
+        });
+      }
+
+      const apiKey = process.env.ANTHROPIC_API_KEY;
+      if (!apiKey) {
+        throw new Error("API key not configured");
+      }
+
+      let systemPrompt: string;
+      try {
+        const promptPath = resolvePromptPath("stl300_scl1500_prompt_2.prompt");
+        systemPrompt = readFileSync(promptPath, "utf-8");
+      } catch (error) {
+        console.error("Failed to load prompt_2:", error);
+        throw new Error("Failed to load translation prompt");
+      }
+
+      const symbolTableStr = typeof symbolTable === 'string' ? symbolTable : JSON.stringify(symbolTable, null, 2);
+      systemPrompt = systemPrompt
+        .replace("{INSERT_USER_FILLED_JSON_OR_CSV_HERE}", symbolTableStr)
+        .replace("{INSERT_RAW_STL_CODE_HERE}", stlCode);
+
+      const anthropic = new Anthropic({ apiKey });
+
+      const message = await anthropic.messages.create({
+        model: "claude-sonnet-4-20250514",
+        max_tokens: 8192,
+        system: systemPrompt,
+        messages: [{ role: "user", content: stlCode }],
+      });
+
+      const textContent = message.content.find((block) => block.type === "text");
+      if (!textContent || textContent.type !== "text") {
+        throw new Error("Failed to translate code");
+      }
+
+      if (chargeResult.userId && chargeResult.isActiveSubscriber && chargeResult.previousBalance !== undefined) {
+        await trackOverageIfNeeded(chargeResult.userId, chargeResult.previousBalance, chargeResult.balance || 0);
+      }
+
+      return res.json({
+        ok: true,
+        sclCode: textContent.text,
+        balance: chargeResult.balance,
+        cost: TRANSLATION_COST_CREDITS,
+      });
+    } catch (error: unknown) {
+      console.error("STL mixed translation error:", error);
+      if (chargeResult?.ok && chargeResult.ownerType && chargeResult.ownerId) {
+        await refundCredits(chargeResult.ownerType, chargeResult.ownerId, requestId);
+      }
+      const message = error instanceof Error ? error.message : "Translation failed";
+      return res.status(500).json({ error: message });
+    }
+  });
+
+  // POST /api/stl/translate-full - Path 3: Full translation with symbols AND DB variables
+  app.post("/api/stl/translate-full", async (req, res) => {
+    const requestId = req.body.request_id || `stl-full-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    let chargeResult: Awaited<ReturnType<typeof chargeCredits>> | null = null;
+
+    try {
+      const { stlCode, symbolTable, dbSources } = req.body;
+
+      if (!stlCode || typeof stlCode !== "string" || stlCode.trim().length === 0) {
+        return res.status(400).json({ error: "STL code is required" });
+      }
+
+      if (!symbolTable) {
+        return res.status(400).json({ error: "Symbol table is required" });
+      }
+
+      if (!dbSources || !Array.isArray(dbSources) || dbSources.length === 0) {
+        return res.status(400).json({ error: "DB sources are required" });
+      }
+
+      chargeResult = await chargeCredits(req, requestId);
+      if (!chargeResult.ok) {
+        return res.status(chargeResult.status || 500).json({
+          error: chargeResult.error,
+          requires_signup: chargeResult.requires_signup,
+          requires_subscription: chargeResult.requires_subscription,
+        });
+      }
+
+      const apiKey = process.env.ANTHROPIC_API_KEY;
+      if (!apiKey) {
+        throw new Error("API key not configured");
+      }
+
+      let prompt3: string;
+      let dbTranslatorPrompt: string;
+      try {
+        const prompt3Path = resolvePromptPath("stl300_scl1500_prompt_3.prompt");
+        prompt3 = readFileSync(prompt3Path, "utf-8");
+        const dbTranslatorPath = resolvePromptPath("stl300_scl1500_db_translator.prompt");
+        dbTranslatorPrompt = readFileSync(dbTranslatorPath, "utf-8");
+      } catch (error) {
+        console.error("Failed to load prompts:", error);
+        throw new Error("Failed to load translation prompts");
+      }
+
+      const anthropic = new Anthropic({ apiKey });
+
+      // Format DB structures for prompt 3
+      const dbStructuresStr = dbSources.map((db: { dbName: string; dbSource: string }) => 
+        `DB Name: ${db.dbName}\nSource:\n${db.dbSource}`
+      ).join("\n\n---\n\n");
+
+      const symbolTableStr = typeof symbolTable === 'string' ? symbolTable : JSON.stringify(symbolTable, null, 2);
+
+      // Run Prompt 3 for main SCL translation
+      let systemPrompt3 = prompt3
+        .replace("{INSERT_USER_SYMBOL_JSON}", symbolTableStr)
+        .replace("{INSERT_USER_DB_STRUCTURES}", dbStructuresStr)
+        .replace("{INSERT_RAW_STL_CODE}", stlCode);
+
+      const mainTranslation = await anthropic.messages.create({
+        model: "claude-sonnet-4-20250514",
+        max_tokens: 8192,
+        system: systemPrompt3,
+        messages: [{ role: "user", content: stlCode }],
+      });
+
+      const mainText = mainTranslation.content.find((block) => block.type === "text");
+      if (!mainText || mainText.type !== "text") {
+        throw new Error("Failed to translate main code");
+      }
+
+      // Translate each DB using db_translator prompt
+      const translatedDBs: Array<{ dbName: string; translatedCode: string }> = [];
+      
+      for (const db of dbSources as Array<{ dbName: string; dbSource: string }>) {
+        const dbPrompt = dbTranslatorPrompt
+          .replace(/\{INSERT_DB_SYMBOL_NAME\}/g, db.dbName)
+          .replace("{INSERT_OLD_DB_SOURCE_CODE}", db.dbSource);
+
+        const dbTranslation = await anthropic.messages.create({
+          model: "claude-sonnet-4-20250514",
+          max_tokens: 4096,
+          system: dbPrompt,
+          messages: [{ role: "user", content: db.dbSource }],
+        });
+
+        const dbText = dbTranslation.content.find((block) => block.type === "text");
+        if (dbText && dbText.type === "text") {
+          translatedDBs.push({ dbName: db.dbName, translatedCode: dbText.text });
+        }
+      }
+
+      if (chargeResult.userId && chargeResult.isActiveSubscriber && chargeResult.previousBalance !== undefined) {
+        await trackOverageIfNeeded(chargeResult.userId, chargeResult.previousBalance, chargeResult.balance || 0);
+      }
+
+      return res.json({
+        ok: true,
+        sclCode: mainText.text,
+        translatedDBs,
+        balance: chargeResult.balance,
+        cost: TRANSLATION_COST_CREDITS,
+      });
+    } catch (error: unknown) {
+      console.error("STL full translation error:", error);
+      if (chargeResult?.ok && chargeResult.ownerType && chargeResult.ownerId) {
+        await refundCredits(chargeResult.ownerType, chargeResult.ownerId, requestId);
+      }
+      const message = error instanceof Error ? error.message : "Translation failed";
+      return res.status(500).json({ error: message });
+    }
+  });
+
+  // ==========================================
+  // END STL WIZARD ENDPOINTS
+  // ==========================================
+
   // POST /api/chat - PLCflow Assistant chat endpoint
   app.post("/api/chat", async (req, res) => {
     try {

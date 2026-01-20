@@ -1,0 +1,64 @@
+I need to completely refactor my application to support a 3-tier "Wizard" workflow for translating Siemens STL code to SCL.
+
+Please rewrite the backend (Python/Flask) and frontend (HTML/JS) to follow this EXACT specification.
+
+### 1. THE PROMPT FILES
+I have uploaded these 5 files. You must load and use them for the specific steps below:
+- `stl300_scl1500_data_structure.prompt` (Analyzes code to find missing symbols)
+- `stl300_scl1500_prompt_1.prompt` (Path 1: Raw Translation)
+- `stl300_scl1500_prompt_2.prompt` (Path 2: Mixed Translation)
+- `stl300_scl1500_prompt_3.prompt` (Path 3: Full Premium Translation)
+- `stl300_scl1500_db_translator.prompt` (Bonus: Translates DB Source)
+
+### 2. THE WORKFLOW (Strict Logic)
+
+**Step 1: Upload & Analyze**
+1. User uploads/pastes STL Code.
+2. Backend runs `stl300_scl1500_data_structure.prompt`.
+3. Returns a JSON object listing all found inputs, outputs, and DBs.
+
+**Step 2: The Data Structure Popup**
+1. Frontend shows a modal: "Do you want to fill out the Data Structure?"
+2. **User Decision:**
+   * **Click "NO" (Skip):**
+     - Backend runs `stl300_scl1500_prompt_1.prompt`.
+     - Output: "Quick & Dirty" SCL code. (End of Flow 1)
+   * **Click "YES":**
+     - User fills out the "Symbol Name" and "Data Type" for the found addresses.
+     - User clicks "Next".
+
+**Step 3: The Data Variables Popup**
+1. If the user clicked "Next", show a second modal: "Do you want to add Data Variables to auto-translate them?"
+2. **User Decision:**
+   * **Click "NO":**
+     - Backend runs `stl300_scl1500_prompt_2.prompt` (using only the Symbol Names from Step 2).
+     - Output: SCL code with new names but NO data variables. (End of Flow 2)
+   * **Click "YES":**
+     - User pastes the DB Source Code (STRUCT...) for each Data Block.
+     - User clicks "Translate Full".
+     - **Backend Action A:** Run `stl300_scl1500_db_translator.prompt` on the DB Source.
+     - **Backend Action B:** Run `stl300_scl1500_prompt_3.prompt` on the STL Code.
+     - Output: Two text blocks: The SCL Logic + The Translated Data Block. (End of Flow 3)
+
+### 3. UI DATA SPECIFICATION (What Users Can Edit)
+
+When the Analysis (Step 1) returns JSON, the UI must render editable tables.
+
+**A. The "Data Structure" Table (Step 2)**
+For Inputs (I), Outputs (Q), Memory (M), and Data Blocks (DB):
+* **Address:** READ ONLY (e.g., "I 0.0", "DB 10").
+* **Suggested Type:** EDITABLE Dropdown (BOOL, INT, WORD, REAL, TIMER). *Default to what the analysis suggested.*
+* **Symbol Name:** EDITABLE Text Input. *User types "Start_Button" here.*
+
+**B. The "Data Variable" Input (Step 3)**
+Only display this for items that are **Data Blocks (DB)**.
+* **DB Name:** READ ONLY (Shows the name user typed in Step 2).
+* **DB Source:** EDITABLE Large Text Area. *User pastes the old `STRUCT...END_STRUCT` code here.*
+
+### 4. API & BACKEND LOGIC
+* **Endpoints:**
+    * `POST /analyze` -> Inputs STL, runs `stl300_scl1500_data_structure.prompt`.
+    * `POST /translate_raw` -> Inputs STL, runs `stl300_scl1500_prompt_1.prompt`.
+    * `POST /translate_mixed` -> Inputs STL + Symbol JSON, runs `stl300_scl1500_prompt_2.prompt`.
+    * `POST /translate_full` -> Inputs STL + Symbol JSON + DB Source Strings. Runs `stl300_scl1500_prompt_3.prompt` AND `stl300_scl1500_db_translator.prompt`.
+* **API Client:** Use Anthropic (Claude 3.5 Sonnet) via `anthropic` library.
