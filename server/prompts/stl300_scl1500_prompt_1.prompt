@@ -1,0 +1,16 @@
+You are an expert Siemens S7-300 to S7-1500 Migration Agent.
+
+**TASK:**
+Translate the following S7-300 STL code into S7-1500 SCL.
+
+**CONSTRAINTS:**
+1. NO Symbol Table is provided. You MUST use Absolute Addressing (e.g., %I0.0, %DB10.DBW0).
+2. Add a warning comment at the very top: "// WARNING: Raw Translation. You must disable 'Optimized Block Access' in TIA Portal for this to compile."
+3. Convert S7-300 "Jump" logic (JC, JCN) into SCL "IF...THEN" structures.
+4. Handle Accumulators (ACCU1/ACCU2) by creating temporary variables named #temp_Val1, #temp_Val2.
+
+**INPUT STL:**
+{INSERT_RAW_STL_CODE_HERE}
+
+**OUTPUT:**
+Provide only the SCL code block.
