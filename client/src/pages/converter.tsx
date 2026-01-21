@@ -497,14 +497,14 @@ export default function Converter() {
                   <td className="px-3 py-2 font-mono text-xs">{item.address}</td>
                   <td className="px-3 py-2">
                     <Select
-                      value={item.suggested_type}
-                      onValueChange={(v) => updateFn(idx, "suggested_type", v)}
+                      value={item.suggested_type || "__none__"}
+                      onValueChange={(v) => updateFn(idx, "suggested_type", v === "__none__" ? "" : v)}
                     >
                       <SelectTrigger className="h-8 text-xs" data-testid={`select-type-${type}-${idx}`}>
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="">Select Type...</SelectItem>
+                        <SelectItem value="__none__">Select Type...</SelectItem>
                         <SelectItem value="BOOL">BOOL</SelectItem>
                         <SelectItem value="BYTE">BYTE</SelectItem>
                         <SelectItem value="WORD">WORD</SelectItem>
