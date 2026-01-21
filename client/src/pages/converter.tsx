@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
-import { Cpu, ArrowRight, ArrowLeftRight, ArrowUpCircle, Copy, Check, Loader2, AlertCircle, Sparkles, MessageCircle, ChevronRight, X, Zap } from "lucide-react";
+import { Cpu, ArrowRight, ArrowLeftRight, ArrowUpCircle, Copy, Check, Loader2, AlertCircle, Sparkles, MessageCircle, ChevronRight, X, Zap, Pencil, FileText, RefreshCw } from "lucide-react";
 import { queryClient } from "@/lib/queryClient";
 import { useAuth } from "@/lib/authContext";
 import { ProfileAvatarMenu } from "@/components/profile-avatar-menu";
@@ -85,6 +85,7 @@ export default function Converter() {
   const [editedTimers, setEditedTimers] = useState<DataStructureItem[]>([]);
   const [editedCounters, setEditedCounters] = useState<DataStructureItem[]>([]);
   const [editedDbs, setEditedDbs] = useState<DbItem[]>([]);
+  const [isEditMode, setIsEditMode] = useState(false);
 
   const authHeaders = useMemo(() => {
     const headers: Record<string, string> = { "Content-Type": "application/json" };
@@ -372,15 +373,17 @@ export default function Converter() {
   // Data Structure Modal: Skip (Path 1)
   const handleSkipDataStructure = useCallback(() => {
     setDataStructureModalOpen(false);
+    setIsEditMode(false);
     translateRawMutation.mutate(stlInput);
   }, [stlInput, translateRawMutation]);
 
-  // Data Structure Modal: Next (go to Data Variables)
+  // Data Structure Modal: Next (go to Data Variables) or Update Translation in edit mode
   const handleNextToDataVariables = useCallback(() => {
     setDataStructureModalOpen(false);
     if (editedDbs.length > 0) {
       setDataVariablesModalOpen(true);
     } else {
+      setIsEditMode(false);
       const symbolTable = buildSymbolTable();
       translateMixedMutation.mutate({ stlCode: stlInput, symbolTable });
     }
@@ -389,6 +392,7 @@ export default function Converter() {
   // Data Variables Modal: Skip (Path 2)
   const handleSkipDataVariables = useCallback(() => {
     setDataVariablesModalOpen(false);
+    setIsEditMode(false);
     const symbolTable = buildSymbolTable();
     translateMixedMutation.mutate({ stlCode: stlInput, symbolTable });
   }, [stlInput, buildSymbolTable, translateMixedMutation]);
@@ -396,6 +400,7 @@ export default function Converter() {
   // Data Variables Modal: Translate Full (Path 3)
   const handleTranslateFull = useCallback(() => {
     setDataVariablesModalOpen(false);
+    setIsEditMode(false);
     const symbolTable = buildSymbolTable();
     const dbSources = editedDbs
       .filter(db => db.db_source.trim().length > 0)
@@ -410,6 +415,17 @@ export default function Converter() {
       translateFullMutation.mutate({ stlCode: stlInput, symbolTable, dbSources });
     }
   }, [editedDbs, stlInput, buildSymbolTable, translateMixedMutation, translateFullMutation]);
+
+  // Edit mode handlers (post-translation editing)
+  const handleEditDataStructure = useCallback(() => {
+    setIsEditMode(true);
+    setDataStructureModalOpen(true);
+  }, []);
+
+  const handleEditDbVariables = useCallback(() => {
+    setIsEditMode(true);
+    setDataVariablesModalOpen(true);
+  }, []);
 
   // Immutable state update helpers
   const updateInput = useCallback((index: number, field: keyof DataStructureItem, value: string) => {
@@ -711,6 +727,33 @@ export default function Converter() {
                       ))}
                     </div>
                   )}
+                  {/* Post-Translation Edit Buttons */}
+                  {(editedInputs.length > 0 || editedOutputs.length > 0 || editedMemory.length > 0 || editedTimers.length > 0 || editedCounters.length > 0 || editedDbs.length > 0) && (
+                    <div className="border-t p-4 flex flex-wrap gap-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={handleEditDataStructure}
+                        className="gap-1.5"
+                        data-testid="button-edit-data-structure"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                        Edit Data Structure
+                      </Button>
+                      {editedDbs.length > 0 && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={handleEditDbVariables}
+                          className="gap-1.5"
+                          data-testid="button-edit-db-variables"
+                        >
+                          <FileText className="w-3.5 h-3.5" />
+                          Edit DB Variables
+                        </Button>
+                      )}
+                    </div>
+                  )}
                 </div>
               ) : (
                 <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-card p-6">
@@ -824,13 +867,24 @@ export default function Converter() {
           </div>
 
           <DialogFooter className="gap-2 sm:gap-0">
-            <Button variant="outline" onClick={handleSkipDataStructure} data-testid="button-skip-structure">
-              <X className="w-4 h-4 mr-2" />
-              Skip (Quick Translation)
-            </Button>
+            {!isEditMode && (
+              <Button variant="outline" onClick={handleSkipDataStructure} data-testid="button-skip-structure">
+                <X className="w-4 h-4 mr-2" />
+                Skip (Quick Translation)
+              </Button>
+            )}
             <Button onClick={handleNextToDataVariables} data-testid="button-next-variables">
-              Next
-              <ChevronRight className="w-4 h-4 ml-2" />
+              {isEditMode ? (
+                <>
+                  <RefreshCw className="w-4 h-4 mr-2" />
+                  {editedDbs.length > 0 ? "Next" : "Update Translation"}
+                </>
+              ) : (
+                <>
+                  Next
+                  <ChevronRight className="w-4 h-4 ml-2" />
+                </>
+              )}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -864,13 +918,24 @@ export default function Converter() {
           </div>
 
           <DialogFooter className="gap-2 sm:gap-0">
-            <Button variant="outline" onClick={handleSkipDataVariables} data-testid="button-skip-variables">
-              <X className="w-4 h-4 mr-2" />
-              Skip (Without DB Variables)
-            </Button>
+            {!isEditMode && (
+              <Button variant="outline" onClick={handleSkipDataVariables} data-testid="button-skip-variables">
+                <X className="w-4 h-4 mr-2" />
+                Skip (Without DB Variables)
+              </Button>
+            )}
             <Button onClick={handleTranslateFull} data-testid="button-translate-full">
-              Translate Full
-              <ChevronRight className="w-4 h-4 ml-2" />
+              {isEditMode ? (
+                <>
+                  <RefreshCw className="w-4 h-4 mr-2" />
+                  Update Translation
+                </>
+              ) : (
+                <>
+                  Translate Full
+                  <ChevronRight className="w-4 h-4 ml-2" />
+                </>
+              )}
             </Button>
           </DialogFooter>
         </DialogContent>
