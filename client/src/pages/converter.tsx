@@ -504,12 +504,17 @@ export default function Converter() {
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
+                        <SelectItem value="">Select Type...</SelectItem>
                         <SelectItem value="BOOL">BOOL</SelectItem>
-                        <SelectItem value="INT">INT</SelectItem>
+                        <SelectItem value="BYTE">BYTE</SelectItem>
                         <SelectItem value="WORD">WORD</SelectItem>
                         <SelectItem value="DWORD">DWORD</SelectItem>
+                        <SelectItem value="INT">INT</SelectItem>
+                        <SelectItem value="DINT">DINT</SelectItem>
                         <SelectItem value="REAL">REAL</SelectItem>
+                        <SelectItem value="TIME">TIME</SelectItem>
                         <SelectItem value="TIMER">TIMER</SelectItem>
+                        <SelectItem value="COUNTER">COUNTER</SelectItem>
                       </SelectContent>
                     </Select>
                   </td>
