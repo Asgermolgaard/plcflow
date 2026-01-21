@@ -38,6 +38,8 @@ interface DataStructure {
   inputs: DataStructureItem[];
   outputs: DataStructureItem[];
   memory: DataStructureItem[];
+  timers: DataStructureItem[];
+  counters: DataStructureItem[];
   dbs: DbItem[];
 }
 
@@ -80,6 +82,8 @@ export default function Converter() {
   const [editedInputs, setEditedInputs] = useState<DataStructureItem[]>([]);
   const [editedOutputs, setEditedOutputs] = useState<DataStructureItem[]>([]);
   const [editedMemory, setEditedMemory] = useState<DataStructureItem[]>([]);
+  const [editedTimers, setEditedTimers] = useState<DataStructureItem[]>([]);
+  const [editedCounters, setEditedCounters] = useState<DataStructureItem[]>([]);
   const [editedDbs, setEditedDbs] = useState<DbItem[]>([]);
 
   const authHeaders = useMemo(() => {
@@ -166,6 +170,8 @@ export default function Converter() {
       setEditedInputs(ds.inputs.map(i => ({ ...i, symbol_name: i.symbol_name || "" })));
       setEditedOutputs(ds.outputs.map(o => ({ ...o, symbol_name: o.symbol_name || "" })));
       setEditedMemory(ds.memory.map(m => ({ ...m, symbol_name: m.symbol_name || "" })));
+      setEditedTimers((ds.timers || []).map(t => ({ ...t, symbol_name: t.symbol_name || "" })));
+      setEditedCounters((ds.counters || []).map(c => ({ ...c, symbol_name: c.symbol_name || "" })));
       setEditedDbs(ds.dbs.map(d => ({ ...d, symbol_name: d.symbol_name || d.suggested_name || "", db_source: d.db_source || "" })));
       setDataStructureModalOpen(true);
     },
@@ -351,11 +357,17 @@ export default function Converter() {
     editedMemory.forEach(item => {
       if (item.symbol_name.trim()) table[item.address] = item.symbol_name;
     });
+    editedTimers.forEach(item => {
+      if (item.symbol_name.trim()) table[item.address] = item.symbol_name;
+    });
+    editedCounters.forEach(item => {
+      if (item.symbol_name.trim()) table[item.address] = item.symbol_name;
+    });
     editedDbs.forEach(db => {
       if (db.symbol_name.trim()) table[`DB ${db.db_number}`] = db.symbol_name;
     });
     return table;
-  }, [editedInputs, editedOutputs, editedMemory, editedDbs]);
+  }, [editedInputs, editedOutputs, editedMemory, editedTimers, editedCounters, editedDbs]);
 
   // Data Structure Modal: Skip (Path 1)
   const handleSkipDataStructure = useCallback(() => {
@@ -412,6 +424,14 @@ export default function Converter() {
     setEditedMemory(prev => prev.map((item, i) => i === index ? { ...item, [field]: value } : item));
   }, []);
 
+  const updateTimer = useCallback((index: number, field: keyof DataStructureItem, value: string) => {
+    setEditedTimers(prev => prev.map((item, i) => i === index ? { ...item, [field]: value } : item));
+  }, []);
+
+  const updateCounter = useCallback((index: number, field: keyof DataStructureItem, value: string) => {
+    setEditedCounters(prev => prev.map((item, i) => i === index ? { ...item, [field]: value } : item));
+  }, []);
+
   const updateDb = useCallback((index: number, field: keyof DbItem, value: string) => {
     setEditedDbs(prev => prev.map((item, i) => i === index ? { ...item, [field]: value } : item));
   }, []);
@@ -436,6 +456,8 @@ export default function Converter() {
     setEditedInputs([]);
     setEditedOutputs([]);
     setEditedMemory([]);
+    setEditedTimers([]);
+    setEditedCounters([]);
     setEditedDbs([]);
   }, []);
 
@@ -449,9 +471,13 @@ export default function Converter() {
     [handleConvert]
   );
 
-  const renderAddressTable = (title: string, items: DataStructureItem[], type: "inputs" | "outputs" | "memory") => {
+  const renderAddressTable = (title: string, items: DataStructureItem[], type: "inputs" | "outputs" | "memory" | "timers" | "counters") => {
     if (items.length === 0) return null;
-    const updateFn = type === "inputs" ? updateInput : type === "outputs" ? updateOutput : updateMemory;
+    const updateFn = type === "inputs" ? updateInput 
+      : type === "outputs" ? updateOutput 
+      : type === "memory" ? updateMemory 
+      : type === "timers" ? updateTimer 
+      : updateCounter;
     
     return (
       <div className="mb-4">
@@ -756,6 +782,8 @@ export default function Converter() {
             {renderAddressTable("Inputs (I)", editedInputs, "inputs")}
             {renderAddressTable("Outputs (Q)", editedOutputs, "outputs")}
             {renderAddressTable("Memory (M)", editedMemory, "memory")}
+            {renderAddressTable("Timers (T)", editedTimers, "timers")}
+            {renderAddressTable("Counters (C)", editedCounters, "counters")}
             
             {editedDbs.length > 0 && (
               <div className="mb-4">
