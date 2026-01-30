@@ -57,7 +57,9 @@ function getWizardPromptFilename(source: WizardSource, target: WizardTarget, pro
 function loadWizardPrompt(source: WizardSource, target: WizardTarget, promptType: string): string {
   const filename = getWizardPromptFilename(source, target, promptType);
   const promptPath = resolvePromptPath(filename);
-  return readFileSync(promptPath, "utf-8");
+  const content = readFileSync(promptPath, "utf-8");
+  console.log(`[PROMPT DEBUG] Loading ${filename} from ${promptPath} (${content.length} chars, first 100: "${content.substring(0, 100).replace(/\n/g, '\\n')}")`);
+  return content;
 }
 
 // Validate source/target parameters
