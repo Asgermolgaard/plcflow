@@ -9,7 +9,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import { Cpu, ArrowRight, ArrowLeftRight, ArrowUpCircle, Copy, Check, Loader2, AlertCircle, Sparkles, MessageCircle, ChevronRight, X, Zap, Pencil, FileText, RefreshCw, Download } from "lucide-react";
-import * as XLSX from "xlsx";
+
+declare const XLSX: any;
 import { queryClient } from "@/lib/queryClient";
 import { useAuth } from "@/lib/authContext";
 import { ProfileAvatarMenu } from "@/components/profile-avatar-menu";
@@ -430,7 +431,7 @@ export default function Converter() {
 
   // Download Tag Table for TIA Portal
   const downloadTagTable = useCallback(() => {
-    // Combine all non-DB items (Inputs, Outputs, Memory, Timers, Counters)
+    // 1. Filter Data (Remove DBs) - Combine all non-DB items
     const allItems = [
       ...editedInputs,
       ...editedOutputs,
@@ -451,52 +452,22 @@ export default function Converter() {
       return;
     }
 
-    // Format address for TIA Portal: "I 0.0" -> "%I0.0", "MW 10" -> "%MW10"
-    const formatAddress = (address: string): string => {
-      // Remove spaces and add % prefix
-      return "%" + address.replace(/\s+/g, "");
-    };
-
     // Map to TIA Portal format
-    const tagTableData = validItems.map(item => ({
+    const data = validItems.map(item => ({
       "Name": item.symbol_name,
       "Path": "Default tag table",
       "Data Type": item.suggested_type || "Bool",
-      "Logical Address": formatAddress(item.address),
+      "Logical Address": "%" + item.address.replace(/\s+/g, ""),
       "Comment": "Imported from PLCflow Wizard",
     }));
 
-    // Create workbook and worksheet
-    const workbook = XLSX.utils.book_new();
-    const worksheet = XLSX.utils.json_to_sheet(tagTableData);
-    XLSX.utils.book_append_sheet(workbook, worksheet, "Tags");
+    // 2. Create Binary Workbook
+    const wb = XLSX.utils.book_new();
+    const ws = XLSX.utils.json_to_sheet(data);
+    XLSX.utils.book_append_sheet(wb, ws, "Tags");
 
-    // Set column widths for better readability
-    worksheet["!cols"] = [
-      { wch: 30 }, // Name
-      { wch: 20 }, // Path
-      { wch: 15 }, // Data Type
-      { wch: 18 }, // Logical Address
-      { wch: 35 }, // Comment
-    ];
-
-    // Generate binary xlsx data
-    const excelBuffer = XLSX.write(workbook, { bookType: "xlsx", type: "array" });
-    
-    // Create Blob with proper MIME type for xlsx
-    const blob = new Blob([excelBuffer], { 
-      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" 
-    });
-    
-    // Create download link and trigger download
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "TIA_Tags_Export.xlsx";
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    // 3. Save as Real Excel File
+    XLSX.writeFile(wb, "TIA_Tags_Export.xlsx");
 
     toast({
       title: "Tags Exported",
