@@ -8,7 +8,8 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
-import { Cpu, ArrowRight, ArrowLeftRight, ArrowUpCircle, Copy, Check, Loader2, AlertCircle, Sparkles, MessageCircle, ChevronRight, X, Zap, Pencil, FileText, RefreshCw } from "lucide-react";
+import { Cpu, ArrowRight, ArrowLeftRight, ArrowUpCircle, Copy, Check, Loader2, AlertCircle, Sparkles, MessageCircle, ChevronRight, X, Zap, Pencil, FileText, RefreshCw, Download } from "lucide-react";
+import * as XLSX from "xlsx";
 import { queryClient } from "@/lib/queryClient";
 import { useAuth } from "@/lib/authContext";
 import { ProfileAvatarMenu } from "@/components/profile-avatar-menu";
@@ -427,6 +428,67 @@ export default function Converter() {
     setDataVariablesModalOpen(true);
   }, []);
 
+  // Download Tag Table for TIA Portal
+  const downloadTagTable = useCallback(() => {
+    // Combine all non-DB items (Inputs, Outputs, Memory, Timers, Counters)
+    const allItems = [
+      ...editedInputs,
+      ...editedOutputs,
+      ...editedMemory,
+      ...editedTimers,
+      ...editedCounters,
+    ];
+
+    // Filter out items without symbol names
+    const validItems = allItems.filter(item => item.symbol_name && item.symbol_name.trim() !== "");
+
+    if (validItems.length === 0) {
+      toast({
+        title: "No Tags to Export",
+        description: "Please add symbol names to your data structure first.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Format address for TIA Portal: "I 0.0" -> "%I0.0", "MW 10" -> "%MW10"
+    const formatAddress = (address: string): string => {
+      // Remove spaces and add % prefix
+      return "%" + address.replace(/\s+/g, "");
+    };
+
+    // Map to TIA Portal format
+    const tagTableData = validItems.map(item => ({
+      "Name": item.symbol_name,
+      "Path": "Default tag table",
+      "Data Type": item.suggested_type || "Bool",
+      "Logical Address": formatAddress(item.address),
+      "Comment": "Imported from PLCflow Wizard",
+    }));
+
+    // Create workbook and worksheet
+    const worksheet = XLSX.utils.json_to_sheet(tagTableData);
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, "Tags");
+
+    // Set column widths for better readability
+    worksheet["!cols"] = [
+      { wch: 30 }, // Name
+      { wch: 20 }, // Path
+      { wch: 15 }, // Data Type
+      { wch: 18 }, // Logical Address
+      { wch: 35 }, // Comment
+    ];
+
+    // Download the file
+    XLSX.writeFile(workbook, "TIA_Tags_Export.xlsx");
+
+    toast({
+      title: "Tags Exported",
+      description: `Successfully exported ${validItems.length} tags to TIA_Tags_Export.xlsx`,
+    });
+  }, [editedInputs, editedOutputs, editedMemory, editedTimers, editedCounters, toast]);
+
   // Immutable state update helpers
   const updateInput = useCallback((index: number, field: keyof DataStructureItem, value: string) => {
     setEditedInputs(prev => prev.map((item, i) => i === index ? { ...item, [field]: value } : item));
@@ -752,6 +814,16 @@ export default function Converter() {
                           Edit DB Variables
                         </Button>
                       )}
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={downloadTagTable}
+                        className="gap-1.5"
+                        data-testid="button-download-tags"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                        Download Tags (.xlsx)
+                      </Button>
                     </div>
                   )}
                 </div>
