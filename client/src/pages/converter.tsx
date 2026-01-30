@@ -467,8 +467,8 @@ export default function Converter() {
     }));
 
     // Create workbook and worksheet
-    const worksheet = XLSX.utils.json_to_sheet(tagTableData);
     const workbook = XLSX.utils.book_new();
+    const worksheet = XLSX.utils.json_to_sheet(tagTableData);
     XLSX.utils.book_append_sheet(workbook, worksheet, "Tags");
 
     // Set column widths for better readability
@@ -480,8 +480,23 @@ export default function Converter() {
       { wch: 35 }, // Comment
     ];
 
-    // Download the file
-    XLSX.writeFile(workbook, "TIA_Tags_Export.xlsx");
+    // Generate binary xlsx data
+    const excelBuffer = XLSX.write(workbook, { bookType: "xlsx", type: "array" });
+    
+    // Create Blob with proper MIME type for xlsx
+    const blob = new Blob([excelBuffer], { 
+      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" 
+    });
+    
+    // Create download link and trigger download
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "TIA_Tags_Export.xlsx";
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
 
     toast({
       title: "Tags Exported",
