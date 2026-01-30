@@ -1723,10 +1723,16 @@ export async function registerRoutes(
     let chargeResult: Awaited<ReturnType<typeof chargeCredits>> | null = null;
 
     try {
-      const { stlCode } = req.body;
+      const { stlCode, source, target } = req.body;
 
       if (!stlCode || typeof stlCode !== "string" || stlCode.trim().length === 0) {
         return res.status(400).json({ error: "STL code is required" });
+      }
+
+      // Validate and normalize source/target
+      const params = validateWizardParams(source, target);
+      if (!params.valid) {
+        return res.status(400).json({ error: params.error });
       }
 
       chargeResult = await chargeCredits(req, requestId);
@@ -1745,8 +1751,7 @@ export async function registerRoutes(
 
       let systemPrompt: string;
       try {
-        const promptPath = resolvePromptPath("stl300_scl1500_prompt_1.prompt");
-        systemPrompt = readFileSync(promptPath, "utf-8");
+        systemPrompt = loadWizardPrompt(params.source!, params.target!, "prompt_1");
       } catch (error) {
         console.error("Failed to load prompt_1:", error);
         throw new Error("Failed to load translation prompt");

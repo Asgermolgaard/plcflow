@@ -68,9 +68,8 @@ export default function Converter() {
   const [sclTarget, setSclTarget] = useState<SclTargetType>("s7-1500");
   const [conversionMode, setConversionMode] = useState<ConversionMode>("wizard");
   
-  // Wizard mode is only supported for S7-300 source → S7-1500 target (prompts are specifically designed for this path)
-  const wizardSupported = stlSource === "s7-300" && sclTarget === "s7-1500";
-  const effectiveMode = wizardSupported ? conversionMode : "legacy";
+  // Wizard mode is supported for all 4 source/target combinations
+  const effectiveMode = conversionMode;
   const [creditsModalOpen, setCreditsModalOpen] = useState(false);
   const [creditsReason, setCreditsReason] = useState<OutOfCreditsReason>(null);
   const [authModalOpen, setAuthModalOpen] = useState(false);
@@ -158,7 +157,7 @@ export default function Converter() {
         method: "POST",
         headers: authHeaders,
         credentials: "include",
-        body: JSON.stringify({ stlCode }),
+        body: JSON.stringify({ stlCode, source: stlSource, target: sclTarget }),
       });
       const data = await response.json();
       if (!response.ok) {
@@ -195,7 +194,7 @@ export default function Converter() {
         method: "POST",
         headers: authHeaders,
         credentials: "include",
-        body: JSON.stringify({ stlCode, request_id }),
+        body: JSON.stringify({ stlCode, request_id, source: stlSource, target: sclTarget }),
       });
       const data = await response.json();
       if (!response.ok) {
@@ -242,7 +241,7 @@ export default function Converter() {
         method: "POST",
         headers: authHeaders,
         credentials: "include",
-        body: JSON.stringify({ stlCode, symbolTable, request_id }),
+        body: JSON.stringify({ stlCode, symbolTable, request_id, source: stlSource, target: sclTarget }),
       });
       const data = await response.json();
       if (!response.ok) {
@@ -289,7 +288,7 @@ export default function Converter() {
         method: "POST",
         headers: authHeaders,
         credentials: "include",
-        body: JSON.stringify({ stlCode, symbolTable, dbSources, request_id }),
+        body: JSON.stringify({ stlCode, symbolTable, dbSources, request_id, source: stlSource, target: sclTarget }),
       });
       const data = await response.json();
       if (!response.ok) {
@@ -652,7 +651,6 @@ export default function Converter() {
             <Select 
               value={conversionMode} 
               onValueChange={(v) => setConversionMode(v as ConversionMode)}
-              disabled={!wizardSupported}
             >
               <SelectTrigger data-testid="select-conversion-mode">
                 <SelectValue />
@@ -662,9 +660,6 @@ export default function Converter() {
                 <SelectItem value="legacy">Quick (Direct)</SelectItem>
               </SelectContent>
             </Select>
-            {!wizardSupported && (
-              <p className="text-xs text-muted-foreground">Wizard mode requires S7-300 → S7-1500</p>
-            )}
           </div>
           <div className="flex flex-col gap-2">
             <label className="text-sm font-medium text-muted-foreground">STL Source Type</label>
