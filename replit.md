@@ -2,7 +2,7 @@
 
 ## Overview
 
-plcflow is a web-based tool that converts Siemens S7-300 STL (Statement List) PLC code to S7-1500 SCL (Structured Control Language) using AI-powered conversion via the Anthropic Claude API. The application provides a clean, developer-tool-inspired interface optimized for automation engineers who need to migrate legacy PLC code to modern formats.
+plcflow is a web-based tool that converts Siemens STL (Statement List) PLC code to SCL (Structured Control Language) using AI-powered conversion via the Anthropic Claude API. The application supports all 4 conversion paths: S7-300/S7-400 STL to S7-1200/S7-1500 SCL. It provides a clean, developer-tool-inspired interface optimized for automation engineers who need to migrate legacy PLC code to modern formats.
 
 ## User Preferences
 
@@ -51,7 +51,7 @@ Preferred communication style: Simple, everyday language.
 1. **Monorepo Structure**: Client and server colocated with shared types for end-to-end type safety
 2. **Path Aliases**: `@/*` for client, `@shared/*` for shared code
 3. **API Request Pattern**: Centralized `apiRequest` function with error handling in `queryClient.ts`
-4. **Static Prompt Architecture**: STL-to-SCL conversion uses a hardcoded system prompt to ensure consistent AI behavior
+4. **Dynamic Prompt Architecture**: STL-to-SCL conversion uses source/target-specific prompts loaded dynamically based on conversion path (e.g., `stl300_scl1500_prompt_2.prompt`)
 
 ## External Dependencies
 
