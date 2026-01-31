@@ -380,13 +380,12 @@ export default function Converter() {
     return table;
   }, [editedInputs, editedOutputs, editedMemory, editedTimers, editedCounters, editedDbs]);
 
-  // Data Structure Modal: Skip (still uses Symbol Table from Step 1, just skips DB internals)
+  // Data Structure Modal: Skip (Path 1 - raw/blind translation, no symbol table)
   const handleSkipDataStructure = useCallback(() => {
     setDataStructureModalOpen(false);
     setIsEditMode(false);
-    const symbolTable = buildSymbolTable();
-    translateMixedMutation.mutate({ stlCode: stlInput, symbolTable });
-  }, [stlInput, buildSymbolTable, translateMixedMutation]);
+    translateRawMutation.mutate(stlInput);
+  }, [stlInput, translateRawMutation]);
 
   // Data Structure Modal: Next (go to Data Variables) or Update Translation in edit mode
   const handleNextToDataVariables = useCallback(() => {
