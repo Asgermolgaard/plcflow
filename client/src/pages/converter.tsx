@@ -36,6 +36,12 @@ interface DbItem {
   db_source: string;
 }
 
+interface SymbolItem {
+  name: string;
+  suggested_type: string;
+  db_source: string;
+}
+
 interface DataStructure {
   inputs: DataStructureItem[];
   outputs: DataStructureItem[];
@@ -43,6 +49,7 @@ interface DataStructure {
   timers: DataStructureItem[];
   counters: DataStructureItem[];
   dbs: DbItem[];
+  symbols: SymbolItem[];
 }
 
 type StlSourceType = "s7-300" | "s7-400";
@@ -86,6 +93,7 @@ export default function Converter() {
   const [editedTimers, setEditedTimers] = useState<DataStructureItem[]>([]);
   const [editedCounters, setEditedCounters] = useState<DataStructureItem[]>([]);
   const [editedDbs, setEditedDbs] = useState<DbItem[]>([]);
+  const [editedSymbols, setEditedSymbols] = useState<SymbolItem[]>([]);
   const [isEditMode, setIsEditMode] = useState(false);
 
   const authHeaders = useMemo(() => {
@@ -175,6 +183,7 @@ export default function Converter() {
       setEditedTimers((ds.timers || []).map(t => ({ ...t, symbol_name: t.symbol_name || "" })));
       setEditedCounters((ds.counters || []).map(c => ({ ...c, symbol_name: c.symbol_name || "" })));
       setEditedDbs(ds.dbs.map(d => ({ ...d, symbol_name: d.symbol_name || d.suggested_name || "", db_source: d.db_source || "" })));
+      setEditedSymbols((ds.symbols || []).map(s => ({ ...s, db_source: s.db_source || "" })));
       setDataStructureModalOpen(true);
     },
     onError: (error: Error) => {
@@ -381,14 +390,15 @@ export default function Converter() {
   // Data Structure Modal: Next (go to Data Variables) or Update Translation in edit mode
   const handleNextToDataVariables = useCallback(() => {
     setDataStructureModalOpen(false);
-    if (editedDbs.length > 0) {
+    const hasDbSymbols = editedSymbols.some(s => s.suggested_type === "DB");
+    if (editedDbs.length > 0 || hasDbSymbols) {
       setDataVariablesModalOpen(true);
     } else {
       setIsEditMode(false);
       const symbolTable = buildSymbolTable();
       translateMixedMutation.mutate({ stlCode: stlInput, symbolTable });
     }
-  }, [editedDbs, stlInput, buildSymbolTable, translateMixedMutation]);
+  }, [editedDbs, editedSymbols, stlInput, buildSymbolTable, translateMixedMutation]);
 
   // Data Variables Modal: Skip (Path 2)
   const handleSkipDataVariables = useCallback(() => {
@@ -403,19 +413,27 @@ export default function Converter() {
     setDataVariablesModalOpen(false);
     setIsEditMode(false);
     const symbolTable = buildSymbolTable();
-    const dbSources = editedDbs
-      .filter(db => db.db_source.trim().length > 0)
-      .map(db => ({
-        dbName: db.symbol_name || db.suggested_name || `DB${db.db_number}`,
-        dbSource: db.db_source,
-      }));
+    const dbSources = [
+      ...editedDbs
+        .filter(db => db.db_source.trim().length > 0)
+        .map(db => ({
+          dbName: db.symbol_name || db.suggested_name || `DB${db.db_number}`,
+          dbSource: db.db_source,
+        })),
+      ...editedSymbols
+        .filter(s => s.suggested_type === "DB" && s.db_source.trim().length > 0)
+        .map(s => ({
+          dbName: s.name,
+          dbSource: s.db_source,
+        })),
+    ];
 
     if (dbSources.length === 0) {
       translateMixedMutation.mutate({ stlCode: stlInput, symbolTable });
     } else {
       translateFullMutation.mutate({ stlCode: stlInput, symbolTable, dbSources });
     }
-  }, [editedDbs, stlInput, buildSymbolTable, translateMixedMutation, translateFullMutation]);
+  }, [editedDbs, editedSymbols, stlInput, buildSymbolTable, translateMixedMutation, translateFullMutation]);
 
   // Edit mode handlers (post-translation editing)
   const handleEditDataStructure = useCallback(() => {
@@ -499,6 +517,10 @@ export default function Converter() {
     setEditedDbs(prev => prev.map((item, i) => i === index ? { ...item, [field]: value } : item));
   }, []);
 
+  const updateSymbol = useCallback((index: number, field: keyof SymbolItem, value: string) => {
+    setEditedSymbols(prev => prev.map((item, i) => i === index ? { ...item, [field]: value } : item));
+  }, []);
+
   const handleCopy = useCallback(async () => {
     if (!sclOutput) return;
     try {
@@ -522,6 +544,7 @@ export default function Converter() {
     setEditedTimers([]);
     setEditedCounters([]);
     setEditedDbs([]);
+    setEditedSymbols([]);
   }, []);
 
   const handleKeyDown = useCallback(
@@ -917,6 +940,53 @@ export default function Converter() {
                 </div>
               </div>
             )}
+            
+            {editedSymbols.length > 0 && (
+              <div className="mb-4">
+                <h4 className="text-sm font-medium mb-2">Existing Symbols (Quoted Names)</h4>
+                <p className="text-xs text-muted-foreground mb-2">
+                  These are pre-existing symbol names found in your code. If they reference Data Blocks, you can provide the DB source below.
+                </p>
+                <div className="border rounded-md overflow-hidden">
+                  <table className="w-full text-sm">
+                    <thead className="bg-muted">
+                      <tr>
+                        <th className="px-3 py-2 text-left font-medium">Symbol Name</th>
+                        <th className="px-3 py-2 text-left font-medium">Type</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {editedSymbols.map((sym, idx) => (
+                        <tr key={`symbol-${idx}`} className="border-t">
+                          <td className="px-3 py-2 font-mono text-xs">"{sym.name}"</td>
+                          <td className="px-3 py-2">
+                            <Select
+                              value={sym.suggested_type || "__none__"}
+                              onValueChange={(v) => updateSymbol(idx, "suggested_type", v === "__none__" ? "" : v)}
+                            >
+                              <SelectTrigger className="h-8 text-xs" data-testid={`select-symbol-type-${idx}`}>
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="__none__">Select Type...</SelectItem>
+                                <SelectItem value="BOOL">BOOL</SelectItem>
+                                <SelectItem value="BYTE">BYTE</SelectItem>
+                                <SelectItem value="WORD">WORD</SelectItem>
+                                <SelectItem value="DWORD">DWORD</SelectItem>
+                                <SelectItem value="INT">INT</SelectItem>
+                                <SelectItem value="DINT">DINT</SelectItem>
+                                <SelectItem value="REAL">REAL</SelectItem>
+                                <SelectItem value="DB">DB (Data Block)</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
           </div>
 
           <DialogFooter className="gap-2 sm:gap-0">
@@ -930,7 +1000,7 @@ export default function Converter() {
               {isEditMode ? (
                 <>
                   <RefreshCw className="w-4 h-4 mr-2" />
-                  {editedDbs.length > 0 ? "Next" : "Update Translation"}
+                  {(editedDbs.length > 0 || editedSymbols.some(s => s.suggested_type === "DB")) ? "Next" : "Update Translation"}
                 </>
               ) : (
                 <>
@@ -968,6 +1038,20 @@ export default function Converter() {
                 />
               </div>
             ))}
+            {editedSymbols.map((sym, actualIdx) => sym.suggested_type === "DB" ? (
+              <div key={`symbol-db-source-${actualIdx}`}>
+                <label className="text-sm font-medium mb-2 block">
+                  "{sym.name}" (Symbol)
+                </label>
+                <Textarea
+                  value={sym.db_source}
+                  onChange={(e) => updateSymbol(actualIdx, "db_source", e.target.value)}
+                  placeholder={`Paste STRUCT...END_STRUCT code for "${sym.name}"...`}
+                  className="font-mono text-xs min-h-[150px]"
+                  data-testid={`input-symbol-db-source-${actualIdx}`}
+                />
+              </div>
+            ) : null)}
           </div>
 
           <DialogFooter className="gap-2 sm:gap-0">

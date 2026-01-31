@@ -8,13 +8,31 @@ The user has defined the following symbols:
 **TASK:**
 Translate the S7-400 STL code to S7-1500 SCL using these Symbols.
 
+**CRITICAL CONSTRAINT:**
+S7-1500 does not support STL. You cannot leave any STL snippets.
+
 **RULES:**
 1. **Global Tags:** If an address exists in the Symbol Table, use the Name (e.g., "Start_Btn") instead of the address (%I0.0).
+
 2. **Data Blocks:** Use the Symbolic Name for the DB, but keep the absolute offset for the variable because we do not know the internal variables.
    * Example Input: L DB10.DBW0
    * Example Output: "Motor_Data".DBW0 := ...
-3. **Syntax:** Ensure all syntax is valid S7-1500 SCL.
-4. **S7-400 Stack:** This CPU uses 4 Accumulators (ACCU 1-4). If the STL code uses instructions like `ENT` (Enter) or pushes values into ACCU 3/4, you MUST create temporary variables (e.g., `#temp_Val3`, `#temp_Val4`) to map this logic, as SCL does not have an accumulator stack.
+
+3. **S7-400 Stack (ACCU 1-4) - GENIUS MODE:**
+   * The S7-400 uses 4 Accumulators. Logic often pushes values to ACCU 3/4 (e.g., `ENT`, `PUSH`).
+   * **Priority Action:** You MUST try to flatten this stack logic into explicit SCL expressions using parentheses `(...)`.
+     * *Correct:* `L A, L B, +I, L C, L D, +I, *I`  --->  `"Result" := ("A" + "B") * ("C" + "D");`
+   * **Fallback:** Only create explicit temporary variables (e.g., `#temp_Val3`) if the nesting is too complex to be readable.
+
+4. **Timers (STRICT ENFORCEMENT - CRITICAL):**
+   * **S5 Timers (`S5T#`) are incompatible.** Convert to `IEC_TIMER` instructions (`TON`, `TOF`).
+   * **Constraint:** Do NOT wrap Timer calls in `IF` statements.
+   * **Mandatory Format:** Call the timer instance directly in the global scope with named parameters.
+   * **Naming:** Append `_IEC` to the original timer symbol name.
+   * *Example:* `"MyTimer_IEC"(IN := "Condition", PT := T#5s);`
+
+5. **Syntax:**
+   * Ensure all syntax is valid S7-1500 SCL.
 
 **INPUT STL:**
 {INSERT_RAW_STL_CODE_HERE}
