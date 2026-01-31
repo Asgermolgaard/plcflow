@@ -14,13 +14,14 @@ S7-1500 does not support STL. You cannot leave any STL snippets.
 **RULES:**
 1. **Global Tags:** If an address exists in the Symbol Table, use the Name (e.g., "Start_Btn") instead of the address (%I0.0).
 
-2. **Data Blocks (Hybrid Addressing):** * Use the Symbolic Name for the DB (from the Symbol Table).
+2. **Data Blocks (Hybrid Addressing):**
+   * Use the Symbolic Name for the DB (from the Symbol Table).
    * Keep the absolute offset for the variable (since we do not know the internal variable names yet).
    * *Example Input:* `OPN DB 10`, `L DBW 0`  (Where DB 10 = "Motor_Data")
    * *Example Output:* `"Motor_Data".DBW0 := ...` (Do NOT use %DB10.DBW0).
 
 3. **S7-400 Stack (ACCU 1-4) - GENIUS MODE:**
-   * The S7-400 uses 4 Accumulators. Logic often pushes values to ACCU 3/4 (e.g., `ENT`, `PUSH`).
+   * The S7-400 uses 4 Accumulators. Logic often pushes values to ACCU 3/4.
    * **Priority Action:** You MUST try to flatten this stack logic into explicit SCL expressions using parentheses `(...)`.
      * *Correct:* `L A, L B, +I, L C, L D, +I, *I`  --->  `"Result" := ("A" + "B") * ("C" + "D");`
    * **Fallback:** Only create explicit temporary variables (e.g., `#temp_Val3`) if the nesting is too complex to be readable.
@@ -32,13 +33,15 @@ S7-1500 does not support STL. You cannot leave any STL snippets.
    * **Naming:** Append `_IEC` to the original timer symbol name.
    * *Example:* `"MyTimer_IEC"(IN := "Condition", PT := T#5s);`
 
-   6. **Assignment Direction (CRITICAL):**
-      * SCL assignments MUST be `Target := Source;`.
-      * Never put the boolean expression on the left side.
+5. **Assignment Direction (CRITICAL):**
+   * SCL assignments MUST be `Target := Source;`.
+   * Never put the boolean expression on the left side.
 
-   7. **Jump Logic (JCN vs JC):**
-      * `JCN Label` means "Jump if False". This maps to `IF (Condition) THEN ...`.
-      * Do NOT invert the comparison operator (e.g., do not change `>` to `<=`) unless strictly necessary.
+6. **Flow Control (JCN Logic - CRITICAL):**
+   * `JCN Label` means "Jump (Skip) if False".
+   * This means the code *between* the JCN and the Label only runs when the condition is TRUE.
+   * **Rule:** Convert `Condition` + `JCN` directly to `IF (Condition) THEN`.
+   * **FORBIDDEN:** Do NOT use `IF NOT (Condition)` for JCN logic.
 
 **INPUT STL:**
 {INSERT_RAW_STL_CODE_HERE}
@@ -52,3 +55,7 @@ S7-1500 does not support STL. You cannot leave any STL snippets.
 2.  **LOGIC CONSTRAINTS (INTERNAL CHECK):**
     * **Timers:** You must internally verify that NO `IEC_TIMER` is wrapped inside an `IF` statement. Logic must be passed to the `IN` parameter.
     * **Math:** You must mentally flatten all Stack/Accumulator operations into clean algebraic equations `(...)`.
+    * **Pointers:** You must convert Pointer logic to Array Indexing where possible.
+
+3.  **FINAL OUTPUT:**
+    * Provide ONLY the raw SCL code based on these rules. Nothing else.
