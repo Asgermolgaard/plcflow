@@ -33,12 +33,61 @@ const stripe = stripeSecretKey ? new Stripe(stripeSecretKey, {
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
-// Load wizard prompt for S7-300 to S7-1500 conversion
-// Prompt types: data_structure, prompt_1, prompt_2, prompt_3, db_translator
-function loadWizardPrompt(promptType: string): string {
-  const filename = `stl300_scl1500_${promptType}.prompt`;
+// Prompt file mapping based on source and target selections (legacy mode)
+const PROMPT_FILES: Record<string, string> = {
+  "s7-300_s7-1500": "s7_300_to_1500.prompt",
+  "s7-300_s7-1200": "s7_300_to_1200.prompt",
+  "s7-400_s7-1500": "s7_400_to_1500.prompt",
+  "s7-400_s7-1200": "s7_400_to_1200.prompt",
+};
+
+// Valid source/target types for wizard mode
+type WizardSource = "s7-300" | "s7-400";
+type WizardTarget = "s7-1200" | "s7-1500";
+
+// Wizard prompt file naming: stl{source}_scl{target}_{type}.prompt
+function getWizardPromptFilename(source: WizardSource, target: WizardTarget, promptType: string): string {
+  // Convert s7-300 -> 300, s7-400 -> 400, s7-1200 -> 1200, s7-1500 -> 1500
+  const sourceNum = source.replace("s7-", "");
+  const targetNum = target.replace("s7-", "");
+  return `stl${sourceNum}_scl${targetNum}_${promptType}.prompt`;
+}
+
+// Load wizard prompt with source/target selection
+function loadWizardPrompt(source: WizardSource, target: WizardTarget, promptType: string): string {
+  const filename = getWizardPromptFilename(source, target, promptType);
   const promptPath = resolvePromptPath(filename);
-  return readFileSync(promptPath, "utf-8");
+  const content = readFileSync(promptPath, "utf-8");
+  console.log(`[PROMPT DEBUG] Loading ${filename} from ${promptPath} (${content.length} chars, first 100: "${content.substring(0, 100).replace(/\n/g, '\\n')}")`);
+  return content;
+}
+
+// Validate source/target parameters
+function validateWizardParams(source: string | undefined, target: string | undefined): { 
+  valid: boolean; 
+  source?: WizardSource; 
+  target?: WizardTarget; 
+  error?: string 
+} {
+  const validSources = ["s7-300", "s7-400"];
+  const validTargets = ["s7-1200", "s7-1500"];
+  
+  // Default to s7-300 -> s7-1500 for backwards compatibility
+  const normalizedSource = source || "s7-300";
+  const normalizedTarget = target || "s7-1500";
+  
+  if (!validSources.includes(normalizedSource)) {
+    return { valid: false, error: `Invalid source: ${normalizedSource}. Must be one of: ${validSources.join(", ")}` };
+  }
+  if (!validTargets.includes(normalizedTarget)) {
+    return { valid: false, error: `Invalid target: ${normalizedTarget}. Must be one of: ${validTargets.join(", ")}` };
+  }
+  
+  return { 
+    valid: true, 
+    source: normalizedSource as WizardSource, 
+    target: normalizedTarget as WizardTarget 
+  };
 }
 
 // Try multiple paths for prompt files (works in both dev and production)
@@ -63,6 +112,18 @@ function resolvePromptPath(filename: string): string {
   throw new Error(`Prompt file not found: ${filename}. Tried: ${possiblePaths.join(", ")}`);
 }
 
+// Load prompt from file
+function loadPrompt(stlSource: string, sclTarget: string): string {
+  const key = `${stlSource}_${sclTarget}`;
+  const filename = PROMPT_FILES[key];
+  
+  if (!filename) {
+    throw new Error(`No prompt file found for conversion: ${stlSource} → ${sclTarget}`);
+  }
+  
+  const promptPath = resolvePromptPath(filename);
+  return readFileSync(promptPath, "utf-8");
+}
 
 export async function registerRoutes(
   httpServer: Server,
@@ -524,8 +585,10 @@ export async function registerRoutes(
           throw new Error("API key not configured");
         }
 
-        const systemPrompt = loadWizardPrompt("prompt_1");
+        const systemPrompt = loadPrompt(stlSource, sclTarget);
         const anthropic = new Anthropic({ apiKey });
+        const sourceLabel = stlSource.toUpperCase();
+        const targetLabel = sclTarget.toUpperCase();
 
         const message = await anthropic.messages.create({
           model: "claude-sonnet-4-20250514",
@@ -533,7 +596,7 @@ export async function registerRoutes(
           system: systemPrompt,
           messages: [{
             role: "user",
-            content: `Convert the following S7-300 STL code to S7-1500 SCL code:\n\n${stlCode}`,
+            content: `Convert the following ${sourceLabel} STL code to ${targetLabel} SCL code:\n\n${stlCode}`,
           }],
         });
 
@@ -1138,10 +1201,10 @@ export async function registerRoutes(
         });
       }
 
-      // Load the wizard prompt for S7-300 to S7-1500 conversion
+      // Load the appropriate prompt file based on selection
       let systemPrompt: string;
       try {
-        systemPrompt = loadWizardPrompt("prompt_1");
+        systemPrompt = loadPrompt(stlSource, sclTarget);
       } catch (error) {
         console.error("Failed to load prompt file:", error);
         return res.status(500).json({
@@ -1601,6 +1664,12 @@ export async function registerRoutes(
         return res.status(400).json({ error: "STL code is required" });
       }
 
+      // Validate and normalize source/target
+      const params = validateWizardParams(source, target);
+      if (!params.valid) {
+        return res.status(400).json({ error: params.error });
+      }
+
       const apiKey = process.env.ANTHROPIC_API_KEY;
       if (!apiKey) {
         return res.status(500).json({ error: "API key not configured" });
@@ -1608,7 +1677,7 @@ export async function registerRoutes(
 
       let systemPrompt: string;
       try {
-        systemPrompt = loadWizardPrompt("data_structure");
+        systemPrompt = loadWizardPrompt(params.source!, params.target!, "data_structure");
       } catch (error) {
         console.error("Failed to load data structure prompt:", error);
         return res.status(500).json({ error: "Failed to load analysis prompt" });
@@ -1662,6 +1731,12 @@ export async function registerRoutes(
         return res.status(400).json({ error: "STL code is required" });
       }
 
+      // Validate and normalize source/target
+      const params = validateWizardParams(source, target);
+      if (!params.valid) {
+        return res.status(400).json({ error: params.error });
+      }
+
       chargeResult = await chargeCredits(req, requestId);
       if (!chargeResult.ok) {
         return res.status(chargeResult.status || 500).json({
@@ -1678,7 +1753,7 @@ export async function registerRoutes(
 
       let systemPrompt: string;
       try {
-        systemPrompt = loadWizardPrompt("prompt_1");
+        systemPrompt = loadWizardPrompt(params.source!, params.target!, "prompt_1");
       } catch (error) {
         console.error("Failed to load prompt_1:", error);
         throw new Error("Failed to load translation prompt");
@@ -1735,6 +1810,12 @@ export async function registerRoutes(
         return res.status(400).json({ error: "Symbol table is required" });
       }
 
+      // Validate and normalize source/target
+      const params = validateWizardParams(source, target);
+      if (!params.valid) {
+        return res.status(400).json({ error: params.error });
+      }
+
       chargeResult = await chargeCredits(req, requestId);
       if (!chargeResult.ok) {
         return res.status(chargeResult.status || 500).json({
@@ -1751,7 +1832,7 @@ export async function registerRoutes(
 
       let systemPrompt: string;
       try {
-        systemPrompt = loadWizardPrompt("prompt_2");
+        systemPrompt = loadWizardPrompt(params.source!, params.target!, "prompt_2");
       } catch (error) {
         console.error("Failed to load prompt_2:", error);
         throw new Error("Failed to load translation prompt");
@@ -1816,6 +1897,12 @@ export async function registerRoutes(
         return res.status(400).json({ error: "DB sources are required" });
       }
 
+      // Validate and normalize source/target
+      const params = validateWizardParams(source, target);
+      if (!params.valid) {
+        return res.status(400).json({ error: params.error });
+      }
+
       chargeResult = await chargeCredits(req, requestId);
       if (!chargeResult.ok) {
         return res.status(chargeResult.status || 500).json({
@@ -1833,8 +1920,8 @@ export async function registerRoutes(
       let prompt3: string;
       let dbTranslatorPrompt: string;
       try {
-        prompt3 = loadWizardPrompt("prompt_3");
-        dbTranslatorPrompt = loadWizardPrompt("db_translator");
+        prompt3 = loadWizardPrompt(params.source!, params.target!, "prompt_3");
+        dbTranslatorPrompt = loadWizardPrompt(params.source!, params.target!, "db_translator");
       } catch (error) {
         console.error("Failed to load prompts:", error);
         throw new Error("Failed to load translation prompts");
