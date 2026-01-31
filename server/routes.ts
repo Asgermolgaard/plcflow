@@ -593,6 +593,7 @@ export async function registerRoutes(
         const message = await anthropic.messages.create({
           model: "claude-sonnet-4-20250514",
           max_tokens: 8192,
+          temperature: 0,
           system: systemPrompt,
           messages: [{
             role: "user",
@@ -1226,6 +1227,7 @@ export async function registerRoutes(
       const message = await anthropic.messages.create({
         model: "claude-sonnet-4-20250514",
         max_tokens: 8192,
+        temperature: 0,
         system: systemPrompt,
         messages: [
           {
@@ -1323,6 +1325,7 @@ export async function registerRoutes(
       const message = await anthropic.messages.create({
         model: "claude-sonnet-4-20250514",
         max_tokens: 8192,
+        temperature: 0,
         system: systemPrompt,
         messages: [
           {
@@ -1504,6 +1507,7 @@ export async function registerRoutes(
       const message = await anthropic.messages.create({
         model: "claude-sonnet-4-20250514",
         max_tokens: 8192,
+        temperature: 0,
         system: systemPrompt,
         messages: [
           {
@@ -1688,6 +1692,7 @@ export async function registerRoutes(
       const message = await anthropic.messages.create({
         model: "claude-sonnet-4-20250514",
         max_tokens: 4096,
+        temperature: 0,
         system: systemPrompt.replace("{INSERT_RAW_STL_CODE_HERE}", stlCode),
         messages: [{ role: "user", content: stlCode }],
       });
@@ -1764,6 +1769,7 @@ export async function registerRoutes(
       const message = await anthropic.messages.create({
         model: "claude-sonnet-4-20250514",
         max_tokens: 8192,
+        temperature: 0,
         system: systemPrompt.replace("{INSERT_RAW_STL_CODE_HERE}", stlCode),
         messages: [{ role: "user", content: stlCode }],
       });
@@ -1848,6 +1854,7 @@ export async function registerRoutes(
       const message = await anthropic.messages.create({
         model: "claude-sonnet-4-20250514",
         max_tokens: 8192,
+        temperature: 0,
         system: systemPrompt,
         messages: [{ role: "user", content: stlCode }],
       });
@@ -1957,6 +1964,7 @@ export async function registerRoutes(
       const mainTranslation = await anthropic.messages.create({
         model: "claude-sonnet-4-20250514",
         max_tokens: 8192,
+        temperature: 0,
         system: systemPrompt3,
         messages: [{ role: "user", content: stlCode }],
       });
@@ -1977,6 +1985,7 @@ export async function registerRoutes(
         const dbTranslation = await anthropic.messages.create({
           model: "claude-sonnet-4-20250514",
           max_tokens: 4096,
+          temperature: 0,
           system: dbPrompt,
           messages: [{ role: "user", content: db.dbSource }],
         });
@@ -2080,6 +2089,7 @@ export async function registerRoutes(
       const message = await anthropic.messages.create({
         model: "claude-sonnet-4-20250514",
         max_tokens: 4096,
+        temperature: 0,
         system: systemPrompt,
         messages: anthropicMessages,
       });

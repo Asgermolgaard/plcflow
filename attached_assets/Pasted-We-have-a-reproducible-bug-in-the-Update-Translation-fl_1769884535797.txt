@@ -1,0 +1,69 @@
+We have a reproducible bug in the “Update Translation” flow. It is NOT a prompt-quality issue; it’s a pipeline/state/payload issue.
+
+## Repro (100%)
+1) Run full workflow end-to-end (Upload STL → fill symbol table + DB + DB variables → Translate).
+2) Output is relatively correct.
+3) Click “Edit DB variables”.
+4) Change NOTHING.
+5) Click “Update Translation”.
+
+Result: the translation REGRESSES in deterministic ways even though inputs are unchanged:
+- Enable_Seq boolean grouping collapses into OR-chain:
+  Wrong:  Enable_Seq := (Start AND NOT Stop) OR Manual_Mode OR (Perm_1 OR Perm_2);
+  Right:  Enable_Seq := ((Start AND NOT Stop) OR Manual_Mode) AND (Perm_1 OR Perm_2);
+- DB update block condition flips:
+  Wrong:  IF NOT Fault_Latched THEN ... DB update ... END_IF;
+  Right:  IF Fault_Latched THEN ... DB update ... END_IF;
+
+These are hard semantic failures. They appear specifically after “Update Translation” without edits.
+
+## Strong hypothesis
+The “Update Translation” button is not sending the exact same payload/prompt as the initial “Translate” run. Something is being:
+- omitted (likely the original STL, or parts of it),
+- normalized differently (key mismatches like MW 2 vs %MW2),
+- re-serialized differently (DB structure text changes),
+- truncated (prompt order changes → symbol/DB context chopped),
+- or cached incorrectly (feeding previous SCL output back in, or merging state wrong).
+
+## What I need you to do (Replit Agent)
+1) Confirm whether Translate and Update Translation call the same code path.
+   - Ideally both should call ONE shared function: buildPayload(state) → callLLM(payload).
+   - No special casing, no reuse of previous SCL as input.
+
+2) Add logging to DIFF the payload between the two calls.
+   On both “Translate” and “Update Translation”, log:
+   - hash(stl_code)
+   - hash(symbols_payload)
+   - hash(db_struct_payload)
+   - hash(final_prompt_text)
+   - model name + temperature + max_tokens
+   - prompt template version/id
+   Then run the repro again. If I change nothing, all hashes MUST match.
+
+3) Verify Update Translation still includes the FULL original STL string.
+   - If Update only sends the SCL or partial STL, fix it to always send the original STL.
+   - Store STL in canonical state and reference it every time.
+
+4) Verify the DB structures and symbol table injected are identical.
+   - Ensure consistent normalization of keys across both flows:
+     I 0.0 / %I0.0
+     MW 2 / %MW2 / MW2
+     T 5 / T5
+     DB 12 / DB12
+   Choose ONE canonical format everywhere and normalize on input + before prompt injection.
+
+5) Fix state merge on “Edit DB variables”.
+   - Opening the DB editor must not mutate or reset DB structures unless user changes something.
+   - Update Translation should use the same canonical state object.
+
+## Quick safety net (optional but recommended)
+Add a validator gate before accepting output:
+- Reject if Enable_Seq line is an OR-chain when STL includes `O` followed by `A(` group.
+- Reject if DB update block is guarded by `IF NOT Fault_Latched` when STL clearly is `A Fault_Latched` + `JCN skip`.
+- Reject any symbol names not in (symbol table ∪ DB struct ∪ allowed temps).
+If validation fails, auto-run a “repair” LLM pass using the same payload.
+
+## Expected outcome
+After this fix, “Update Translation” with no edits should produce identical output (or at least semantics-identical output) to the initial Translate run.
+
+Please implement the logging + diff first and report what field changes between the two flows, then adjust the code so both flows use the same payload builder and canonical state.
