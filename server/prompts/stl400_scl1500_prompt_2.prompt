@@ -14,9 +14,10 @@ S7-1500 does not support STL. You cannot leave any STL snippets.
 **RULES:**
 1. **Global Tags:** If an address exists in the Symbol Table, use the Name (e.g., "Start_Btn") instead of the address (%I0.0).
 
-2. **Data Blocks:** Use the Symbolic Name for the DB, but keep the absolute offset for the variable because we do not know the internal variables.
-   * Example Input: L DB10.DBW0
-   * Example Output: "Motor_Data".DBW0 := ...
+2. **Data Blocks (Hybrid Addressing):** * Use the Symbolic Name for the DB (from the Symbol Table).
+   * Keep the absolute offset for the variable (since we do not know the internal variable names yet).
+   * *Example Input:* `OPN DB 10`, `L DBW 0`  (Where DB 10 = "Motor_Data")
+   * *Example Output:* `"Motor_Data".DBW0 := ...` (Do NOT use %DB10.DBW0).
 
 3. **S7-400 Stack (ACCU 1-4) - GENIUS MODE:**
    * The S7-400 uses 4 Accumulators. Logic often pushes values to ACCU 3/4 (e.g., `ENT`, `PUSH`).
@@ -31,11 +32,23 @@ S7-1500 does not support STL. You cannot leave any STL snippets.
    * **Naming:** Append `_IEC` to the original timer symbol name.
    * *Example:* `"MyTimer_IEC"(IN := "Condition", PT := T#5s);`
 
-5. **Syntax:**
-   * Ensure all syntax is valid S7-1500 SCL.
+   6. **Assignment Direction (CRITICAL):**
+      * SCL assignments MUST be `Target := Source;`.
+      * Never put the boolean expression on the left side.
+
+   7. **Jump Logic (JCN vs JC):**
+      * `JCN Label` means "Jump if False". This maps to `IF (Condition) THEN ...`.
+      * Do NOT invert the comparison operator (e.g., do not change `>` to `<=`) unless strictly necessary.
 
 **INPUT STL:**
 {INSERT_RAW_STL_CODE_HERE}
 
-**OUTPUT:**
-Provide only the SCL code block.
+**OUTPUT INSTRUCTIONS (STRICT SILENCE):**
+
+1.  **VISUAL CONSTRAINTS (MANDATORY):**
+    * **ABSOLUTE SILENCE:** You are FORBIDDEN from writing any comments (no `// Network`, no `// Mapping`).
+    * **PURE CODE:** Provide ONLY the raw SCL code. Do not wrap it in markdown text.
+
+2.  **LOGIC CONSTRAINTS (INTERNAL CHECK):**
+    * **Timers:** You must internally verify that NO `IEC_TIMER` is wrapped inside an `IF` statement. Logic must be passed to the `IN` parameter.
+    * **Math:** You must mentally flatten all Stack/Accumulator operations into clean algebraic equations `(...)`.
