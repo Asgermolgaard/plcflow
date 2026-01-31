@@ -1884,6 +1884,18 @@ export async function registerRoutes(
 
     try {
       const { stlCode, symbolTable, dbSources, source, target } = req.body;
+      
+      console.log("[DEBUG translate-full] Received request:");
+      console.log("[DEBUG translate-full] source:", source, "target:", target);
+      console.log("[DEBUG translate-full] stlCode length:", stlCode?.length || 0);
+      console.log("[DEBUG translate-full] symbolTable keys:", Object.keys(symbolTable || {}).length);
+      console.log("[DEBUG translate-full] symbolTable:", JSON.stringify(symbolTable, null, 2));
+      console.log("[DEBUG translate-full] dbSources count:", dbSources?.length || 0);
+      if (dbSources) {
+        dbSources.forEach((db: { dbName: string; dbSource: string }, i: number) => {
+          console.log(`[DEBUG translate-full] DB[${i}] name: ${db.dbName}, source length: ${db.dbSource?.length || 0}`);
+        });
+      }
 
       if (!stlCode || typeof stlCode !== "string" || stlCode.trim().length === 0) {
         return res.status(400).json({ error: "STL code is required" });
