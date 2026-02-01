@@ -799,6 +799,20 @@ export default function Converter() {
                         <Download className="w-3.5 h-3.5" />
                         Download Tags (.xlsx)
                       </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          const textWithCRLF = sclOutput.replace(/\n/g, "\r\n");
+                          navigator.clipboard.writeText(textWithCRLF);
+                          toast({ title: "Copied", description: "SCL code copied to clipboard." });
+                        }}
+                        className="gap-1.5"
+                        data-testid="button-copy-scl"
+                      >
+                        <Copy className="w-3.5 h-3.5" />
+                        Copy SCL
+                      </Button>
                     </div>
                   )}
 
@@ -806,7 +820,6 @@ export default function Converter() {
                   {(outputTab === "scl" || translatedDBs.length === 0) && (
                     <div className="flex-1 overflow-hidden">
                       <CodeViewer
-                        title="Generated SCL"
                         code={sclOutput}
                         className="h-full"
                         testIdSuffix="-scl"
