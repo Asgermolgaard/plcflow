@@ -73,10 +73,8 @@ export default function Converter() {
   const [copied, setCopied] = useState(false);
   const [stlSource, setStlSource] = useState<StlSourceType>("s7-300");
   const [sclTarget, setSclTarget] = useState<SclTargetType>("s7-1500");
-  const [conversionMode, setConversionMode] = useState<ConversionMode>("wizard");
-  
-  // Wizard mode is supported for all 4 source/target combinations
-  const effectiveMode = conversionMode;
+  // Always use wizard mode (symbol names)
+  const conversionMode: ConversionMode = "wizard";
   const [creditsModalOpen, setCreditsModalOpen] = useState(false);
   const [creditsReason, setCreditsReason] = useState<OutOfCreditsReason>(null);
   const [authModalOpen, setAuthModalOpen] = useState(false);
@@ -349,12 +347,9 @@ export default function Converter() {
       return;
     }
     
-    if (effectiveMode === "legacy") {
-      legacyConvertMutation.mutate(stlInput);
-    } else {
-      analyzeMutation.mutate(stlInput);
-    }
-  }, [stlInput, effectiveMode, legacyConvertMutation, analyzeMutation, toast]);
+    // Wizard mode: analyze first, then show symbol editing UI
+    analyzeMutation.mutate(stlInput);
+  }, [stlInput, analyzeMutation, toast]);
 
   // Build symbol table from edited data
   const buildSymbolTable = useCallback((): Record<string, string> => {
@@ -674,23 +669,8 @@ export default function Converter() {
       </header>
 
       <main className="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
-        {/* Conversion Mode & Source/Target Selection */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-          <div className="flex flex-col gap-2">
-            <label className="text-sm font-medium text-muted-foreground">Conversion Mode</label>
-            <Select 
-              value={conversionMode} 
-              onValueChange={(v) => setConversionMode(v as ConversionMode)}
-            >
-              <SelectTrigger data-testid="select-conversion-mode">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="wizard">Wizard (Symbol Names)</SelectItem>
-                <SelectItem value="legacy">Quick (Direct)</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
+        {/* Source/Target Selection */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
           <div className="flex flex-col gap-2">
             <label className="text-sm font-medium text-muted-foreground">STL Source Type</label>
             <Select value={stlSource} onValueChange={(v) => setStlSource(v as StlSourceType)}>
@@ -865,15 +845,10 @@ export default function Converter() {
                 <Loader2 className="w-4 h-4 animate-spin" />
                 {analyzeMutation.isPending ? "Analyzing..." : "Converting..."}
               </>
-            ) : effectiveMode === "wizard" ? (
+            ) : (
               <>
                 Start Wizard
                 <ChevronRight className="w-4 h-4" />
-              </>
-            ) : (
-              <>
-                <Zap className="w-4 h-4" />
-                Quick Convert
               </>
             )}
           </Button>
