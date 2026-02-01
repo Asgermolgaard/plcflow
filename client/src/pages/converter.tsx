@@ -1,4 +1,4 @@
-import { useState, useCallback, useMemo } from "react";
+import { useState, useCallback, useMemo, useEffect } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
-import { Cpu, ArrowRight, ArrowLeftRight, ArrowUpCircle, Copy, Check, Loader2, AlertCircle, Sparkles, MessageCircle, ChevronRight, X, Zap, Pencil, FileText, RefreshCw, Download } from "lucide-react";
+import { Cpu, ArrowRight, ArrowLeftRight, ArrowUpCircle, Copy, Check, Loader2, AlertCircle, Sparkles, MessageCircle, ChevronRight, X, Zap, Pencil, FileText, RefreshCw, Download, Eye } from "lucide-react";
 
 declare const XLSX: any;
 import { queryClient } from "@/lib/queryClient";
@@ -93,6 +93,8 @@ export default function Converter() {
   const [editedDbs, setEditedDbs] = useState<DbItem[]>([]);
   const [editedSymbols, setEditedSymbols] = useState<SymbolItem[]>([]);
   const [isEditMode, setIsEditMode] = useState(false);
+  const [selectedDbIndex, setSelectedDbIndex] = useState(0);
+  const [dbPreviewOpen, setDbPreviewOpen] = useState(false);
 
   const authHeaders = useMemo(() => {
     const headers: Record<string, string> = { "Content-Type": "application/json" };
@@ -101,6 +103,11 @@ export default function Converter() {
     }
     return headers;
   }, [session?.access_token]);
+
+  // Reset selected DB index when translatedDBs changes
+  useEffect(() => {
+    setSelectedDbIndex(0);
+  }, [translatedDBs]);
 
   const conversionLabel = `${STL_SOURCE_LABELS[stlSource].replace("Siemens ", "")} → ${SCL_TARGET_LABELS[sclTarget].replace("Siemens ", "")}`;
 
@@ -801,18 +808,90 @@ export default function Converter() {
                       </Button>
                     </div>
                   )}
-                  {/* Translated Data Blocks - Now before main SCL */}
+                  {/* Translated Data Blocks - Compact UI */}
                   {translatedDBs.length > 0 && (
                     <div className="border-b p-4">
-                      <h4 className="text-sm font-medium mb-3">Translated Data Blocks</h4>
-                      {translatedDBs.map((db, idx) => (
-                        <div key={idx} className="mb-4">
-                          <p className="text-xs font-medium text-muted-foreground mb-1">{db.dbName}</p>
-                          <pre className="p-3 bg-muted rounded-md font-mono text-xs whitespace-pre-wrap break-words">
-                            {db.translatedCode}
-                          </pre>
+                      <div className="flex flex-wrap items-center gap-3">
+                        <h4 className="text-sm font-medium">
+                          Translated Data Blocks ({translatedDBs.length})
+                        </h4>
+                        {translatedDBs.length > 1 ? (
+                          <Select
+                            value={selectedDbIndex.toString()}
+                            onValueChange={(v) => setSelectedDbIndex(parseInt(v))}
+                          >
+                            <SelectTrigger className="w-[180px] h-8" data-testid="select-db-block">
+                              <SelectValue placeholder="Select block" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {translatedDBs.map((db, idx) => (
+                                <SelectItem key={idx} value={idx.toString()}>
+                                  {db.dbName}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        ) : (
+                          <span className="text-sm text-muted-foreground">
+                            {translatedDBs[0]?.dbName}
+                          </span>
+                        )}
+                        <div className="flex gap-2 ml-auto">
+                          <Button
+                            size="sm"
+                            onClick={() => {
+                              const db = translatedDBs[selectedDbIndex];
+                              if (db) {
+                                const textWithCRLF = db.translatedCode.replace(/\n/g, "\r\n");
+                                navigator.clipboard.writeText(textWithCRLF);
+                                toast({
+                                  title: `Copied ${db.dbName}`,
+                                  description: "Data block copied to clipboard",
+                                });
+                              }
+                            }}
+                            className="gap-1.5"
+                            data-testid="button-copy-db"
+                          >
+                            <Copy className="w-3.5 h-3.5" />
+                            Copy
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setDbPreviewOpen(true)}
+                            className="gap-1.5"
+                            data-testid="button-preview-db"
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                            Preview
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+                              const db = translatedDBs[selectedDbIndex];
+                              if (db) {
+                                const textWithCRLF = db.translatedCode.replace(/\n/g, "\r\n");
+                                const blob = new Blob([textWithCRLF], { type: "text/plain" });
+                                const url = URL.createObjectURL(blob);
+                                const a = document.createElement("a");
+                                a.href = url;
+                                a.download = `${db.dbName}.scl`;
+                                document.body.appendChild(a);
+                                a.click();
+                                document.body.removeChild(a);
+                                URL.revokeObjectURL(url);
+                              }
+                            }}
+                            className="gap-1.5"
+                            data-testid="button-download-db"
+                          >
+                            <Download className="w-3.5 h-3.5" />
+                            Download .scl
+                          </Button>
                         </div>
-                      ))}
+                      </div>
                     </div>
                   )}
                   {/* Main SCL Output */}
@@ -1073,6 +1152,52 @@ export default function Converter() {
         open={authModalOpen}
         onOpenChange={setAuthModalOpen}
       />
+
+      {/* DB Preview Modal */}
+      <Dialog open={dbPreviewOpen} onOpenChange={setDbPreviewOpen}>
+        <DialogContent className="max-w-3xl max-h-[80vh] overflow-hidden flex flex-col">
+          <DialogHeader>
+            <DialogTitle>
+              {translatedDBs[selectedDbIndex]?.dbName || "Data Block"} Preview
+            </DialogTitle>
+            <DialogDescription>
+              Translated SCL code for this data block
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex-1 overflow-auto bg-muted rounded-md">
+            <pre className="p-4 font-mono text-sm whitespace-pre-wrap break-words" data-testid="text-db-preview">
+              {translatedDBs[selectedDbIndex]?.translatedCode || ""}
+            </pre>
+          </div>
+          <DialogFooter className="flex-shrink-0">
+            <Button
+              variant="outline"
+              onClick={() => setDbPreviewOpen(false)}
+              data-testid="button-close-preview"
+            >
+              Close
+            </Button>
+            <Button
+              onClick={() => {
+                const db = translatedDBs[selectedDbIndex];
+                if (db) {
+                  const textWithCRLF = db.translatedCode.replace(/\n/g, "\r\n");
+                  navigator.clipboard.writeText(textWithCRLF);
+                  toast({
+                    title: `Copied ${db.dbName}`,
+                    description: "Data block copied to clipboard",
+                  });
+                }
+              }}
+              className="gap-1.5"
+              data-testid="button-copy-preview"
+            >
+              <Copy className="w-3.5 h-3.5" />
+              Copy
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
