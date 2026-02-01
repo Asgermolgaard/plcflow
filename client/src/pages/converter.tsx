@@ -775,7 +775,7 @@ export default function Converter() {
                         data-testid="button-edit-data-structure"
                       >
                         <Pencil className="w-3.5 h-3.5" />
-                        Edit Data Structure
+                        Edit Structure
                       </Button>
                       {editedDbs.length > 0 && (
                         <Button
@@ -786,7 +786,7 @@ export default function Converter() {
                           data-testid="button-edit-db-variables"
                         >
                           <FileText className="w-3.5 h-3.5" />
-                          Edit DB Variables
+                          Edit DB Vars
                         </Button>
                       )}
                       <Button
@@ -797,7 +797,7 @@ export default function Converter() {
                         data-testid="button-download-tags"
                       >
                         <Download className="w-3.5 h-3.5" />
-                        Download Tags (.xlsx)
+                        Tags (.xlsx)
                       </Button>
                       <Button
                         variant="outline"
@@ -811,7 +811,7 @@ export default function Converter() {
                         data-testid="button-copy-scl"
                       >
                         <Copy className="w-3.5 h-3.5" />
-                        Copy SCL
+                        Copy
                       </Button>
                     </div>
                   )}
