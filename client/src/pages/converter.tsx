@@ -72,7 +72,6 @@ export default function Converter() {
   const [stlInput, setStlInput] = useState("");
   const [sclOutput, setSclOutput] = useState("");
   const [translatedDBs, setTranslatedDBs] = useState<Array<{ dbName: string; translatedCode: string }>>([]);
-  const [copied, setCopied] = useState(false);
   const [stlSource, setStlSource] = useState<StlSourceType>("s7-300");
   const [sclTarget, setSclTarget] = useState<SclTargetType>("s7-1500");
   // Always use wizard mode (symbol names)
@@ -534,18 +533,6 @@ export default function Converter() {
     setEditedSymbols(prev => prev.map((item, i) => i === index ? { ...item, [field]: value } : item));
   }, []);
 
-  const handleCopy = useCallback(async () => {
-    if (!sclOutput) return;
-    try {
-      await navigator.clipboard.writeText(sclOutput);
-      setCopied(true);
-      toast({ title: "Copied", description: "SCL code copied to clipboard." });
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      toast({ title: "Copy Failed", description: "Failed to copy to clipboard.", variant: "destructive" });
-    }
-  }, [sclOutput, toast]);
-
   const handleClear = useCallback(() => {
     setStlInput("");
     setSclOutput("");
@@ -822,7 +809,7 @@ export default function Converter() {
                         title="Generated SCL"
                         code={sclOutput}
                         className="h-full"
-                        onCopy={() => setCopied(true)}
+                        testIdSuffix="-scl"
                       />
                     </div>
                   )}
@@ -993,13 +980,14 @@ export default function Converter() {
                       </div>
 
                       {/* Body: Selected mode - inline code viewer */}
-                      {dbViewMode === "selected" && (
-                        <div className="flex-1 overflow-hidden bg-muted/30">
-                          <div className="h-full overflow-auto">
-                            <pre className="p-4 font-mono text-sm whitespace-pre-wrap break-words" data-testid="text-db-inline">
-                              {translatedDBs[selectedDbIndex]?.translatedCode || ""}
-                            </pre>
-                          </div>
+                      {dbViewMode === "selected" && translatedDBs[selectedDbIndex] && (
+                        <div className="flex-1 overflow-hidden border-t">
+                          <CodeViewer
+                            title={translatedDBs[selectedDbIndex].dbName}
+                            code={translatedDBs[selectedDbIndex].translatedCode}
+                            className="h-full"
+                            testIdSuffix="-db-selected"
+                          />
                         </div>
                       )}
 
@@ -1014,26 +1002,13 @@ export default function Converter() {
                                 </AccordionTrigger>
                                 <AccordionContent>
                                   <div className="border rounded-md overflow-hidden bg-card">
-                                    <div className="flex items-center justify-between p-2 border-b bg-muted/30">
-                                      <span className="text-xs text-muted-foreground">{db.dbName}</span>
-                                      <div className="flex gap-1">
-                                        <Button
-                                          variant="ghost"
-                                          size="sm"
-                                          onClick={() => {
-                                            const textWithCRLF = db.translatedCode.replace(/\n/g, "\r\n");
-                                            navigator.clipboard.writeText(textWithCRLF);
-                                            toast({
-                                              title: `Copied ${db.dbName}`,
-                                              description: "Data block copied to clipboard",
-                                            });
-                                          }}
-                                          className="h-7 gap-1 text-xs"
-                                          data-testid={`button-copy-db-${idx}`}
-                                        >
-                                          <Copy className="w-3 h-3" />
-                                          Copy
-                                        </Button>
+                                    <CodeViewer
+                                      title={db.dbName}
+                                      code={db.translatedCode}
+                                      compact
+                                      maxHeight="300px"
+                                      testIdSuffix={`-db-${idx}`}
+                                      actions={
                                         <Button
                                           variant="ghost"
                                           size="sm"
@@ -1055,11 +1030,8 @@ export default function Converter() {
                                           <Download className="w-3 h-3" />
                                           Download
                                         </Button>
-                                      </div>
-                                    </div>
-                                    <pre className="p-3 font-mono text-xs whitespace-pre-wrap break-words max-h-[300px] overflow-auto">
-                                      {db.translatedCode}
-                                    </pre>
+                                      }
+                                    />
                                   </div>
                                 </AccordionContent>
                               </AccordionItem>
@@ -1326,21 +1298,18 @@ export default function Converter() {
 
       {/* DB Fullscreen Modal */}
       <Dialog open={dbPreviewOpen} onOpenChange={setDbPreviewOpen}>
-        <DialogContent className="max-w-4xl max-h-[85vh] overflow-hidden flex flex-col">
-          <DialogHeader>
-            <DialogTitle>
-              {translatedDBs[selectedDbIndex]?.dbName || "Data Block"}
-            </DialogTitle>
-            <DialogDescription>
-              Fullscreen view of translated SCL code
-            </DialogDescription>
-          </DialogHeader>
-          <div className="flex-1 overflow-auto bg-muted/30 rounded-md border">
-            <pre className="p-4 font-mono text-sm whitespace-pre-wrap break-words" data-testid="text-db-fullscreen">
-              {translatedDBs[selectedDbIndex]?.translatedCode || ""}
-            </pre>
+        <DialogContent className="max-w-4xl max-h-[85vh] overflow-hidden flex flex-col p-0">
+          <div className="flex-1 overflow-hidden rounded-lg border m-6 mb-0">
+            {translatedDBs[selectedDbIndex] && (
+              <CodeViewer
+                title={translatedDBs[selectedDbIndex].dbName}
+                code={translatedDBs[selectedDbIndex].translatedCode}
+                className="h-full"
+                testIdSuffix="-fullscreen"
+              />
+            )}
           </div>
-          <DialogFooter className="flex-shrink-0">
+          <div className="flex justify-end p-6 pt-4 flex-shrink-0">
             <Button
               variant="outline"
               onClick={() => setDbPreviewOpen(false)}
@@ -1348,25 +1317,7 @@ export default function Converter() {
             >
               Close
             </Button>
-            <Button
-              onClick={() => {
-                const db = translatedDBs[selectedDbIndex];
-                if (db) {
-                  const textWithCRLF = db.translatedCode.replace(/\n/g, "\r\n");
-                  navigator.clipboard.writeText(textWithCRLF);
-                  toast({
-                    title: `Copied ${db.dbName}`,
-                    description: "Data block copied to clipboard",
-                  });
-                }
-              }}
-              className="gap-1.5"
-              data-testid="button-copy-fullscreen"
-            >
-              <Copy className="w-3.5 h-3.5" />
-              Copy
-            </Button>
-          </DialogFooter>
+          </div>
         </DialogContent>
       </Dialog>
     </div>
