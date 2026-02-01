@@ -764,25 +764,9 @@ export default function Converter() {
                 </div>
               ) : sclOutput ? (
                 <div className="h-full min-h-[55vh] overflow-auto">
-                  <pre className="p-4 font-mono text-sm whitespace-pre-wrap break-words" data-testid="text-scl-output">
-                    {sclOutput}
-                  </pre>
-                  {translatedDBs.length > 0 && (
-                    <div className="border-t p-4">
-                      <h4 className="text-sm font-medium mb-3">Translated Data Blocks</h4>
-                      {translatedDBs.map((db, idx) => (
-                        <div key={idx} className="mb-4">
-                          <p className="text-xs font-medium text-muted-foreground mb-1">{db.dbName}</p>
-                          <pre className="p-3 bg-muted rounded-md font-mono text-xs whitespace-pre-wrap break-words">
-                            {db.translatedCode}
-                          </pre>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                  {/* Post-Translation Edit Buttons */}
+                  {/* Edit Buttons - Now at top */}
                   {(editedInputs.length > 0 || editedOutputs.length > 0 || editedMemory.length > 0 || editedTimers.length > 0 || editedCounters.length > 0 || editedDbs.length > 0) && (
-                    <div className="border-t p-4 flex flex-wrap gap-2">
+                    <div className="border-b p-4 flex flex-wrap gap-2">
                       <Button
                         variant="outline"
                         size="sm"
@@ -817,6 +801,24 @@ export default function Converter() {
                       </Button>
                     </div>
                   )}
+                  {/* Translated Data Blocks - Now before main SCL */}
+                  {translatedDBs.length > 0 && (
+                    <div className="border-b p-4">
+                      <h4 className="text-sm font-medium mb-3">Translated Data Blocks</h4>
+                      {translatedDBs.map((db, idx) => (
+                        <div key={idx} className="mb-4">
+                          <p className="text-xs font-medium text-muted-foreground mb-1">{db.dbName}</p>
+                          <pre className="p-3 bg-muted rounded-md font-mono text-xs whitespace-pre-wrap break-words">
+                            {db.translatedCode}
+                          </pre>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  {/* Main SCL Output */}
+                  <pre className="p-4 font-mono text-sm whitespace-pre-wrap break-words" data-testid="text-scl-output">
+                    {sclOutput}
+                  </pre>
                 </div>
               ) : (
                 <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-card p-6">
