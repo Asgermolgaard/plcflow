@@ -847,7 +847,7 @@ export default function Converter() {
               </>
             ) : (
               <>
-                Start Wizard
+                Upgrade
                 <ChevronRight className="w-4 h-4" />
               </>
             )}
