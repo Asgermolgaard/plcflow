@@ -831,7 +831,7 @@ export default function Converter() {
                     <div className="flex-1 flex flex-col overflow-hidden">
                       {/* Top control row - actions for all blocks */}
                       {translatedDBs.length > 1 && (
-                        <div className="flex items-center justify-end gap-2 p-3 border-b flex-shrink-0">
+                        <div className="flex items-center justify-start gap-2 p-3 border-b flex-shrink-0">
                           <Button
                             variant="secondary"
                             size="sm"
