@@ -97,7 +97,6 @@ export default function Converter() {
   const [selectedDbIndex, setSelectedDbIndex] = useState(0);
   const [dbPreviewOpen, setDbPreviewOpen] = useState(false);
   const [outputTab, setOutputTab] = useState<"scl" | "datablocks">("scl");
-  const [dbViewMode, setDbViewMode] = useState<"selected" | "all">("selected");
 
   const authHeaders = useMemo(() => {
     const headers: Record<string, string> = { "Content-Type": "application/json" };
@@ -830,82 +829,35 @@ export default function Converter() {
                   {/* Data Blocks Tab Content */}
                   {outputTab === "datablocks" && translatedDBs.length > 0 && (
                     <div className="flex-1 flex flex-col overflow-hidden">
-                      {/* Top control row */}
-                      <div className="flex items-center justify-between gap-4 p-3 border-b flex-shrink-0">
-                        <div className="flex items-center gap-3">
-                          {/* Selected/All toggle */}
-                          <div className="flex items-center gap-1 bg-muted rounded-md p-1">
-                            <Button
-                              variant={dbViewMode === "selected" ? "secondary" : "ghost"}
-                              size="sm"
-                              onClick={() => setDbViewMode("selected")}
-                              className="h-7 px-3 text-xs"
-                              data-testid="toggle-db-selected"
-                            >
-                              Selected
-                            </Button>
-                            <Button
-                              variant={dbViewMode === "all" ? "secondary" : "ghost"}
-                              size="sm"
-                              onClick={() => setDbViewMode("all")}
-                              className="h-7 px-3 text-xs"
-                              data-testid="toggle-db-all"
-                            >
-                              All
-                            </Button>
-                          </div>
-                          {/* Block selector - only in Selected mode */}
-                          {dbViewMode === "selected" && (
-                            <>
-                              <span className="text-sm text-muted-foreground">Block:</span>
-                              <Select
-                                value={selectedDbIndex.toString()}
-                                onValueChange={(v) => setSelectedDbIndex(parseInt(v))}
-                                disabled={translatedDBs.length === 1}
-                              >
-                                <SelectTrigger className="w-[200px] h-9" data-testid="select-db-block">
-                                  <SelectValue placeholder="Select block" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                  {translatedDBs.map((db, idx) => (
-                                    <SelectItem key={idx} value={idx.toString()}>
-                                      {db.dbName}
-                                    </SelectItem>
-                                  ))}
-                                </SelectContent>
-                              </Select>
-                            </>
-                          )}
-                        </div>
-                        {/* Actions for Selected mode */}
-                        {dbViewMode === "selected" && (
-                          <div className="flex gap-2">
-                            <Button
-                              variant="secondary"
-                              size="sm"
-                              onClick={() => {
-                                const db = translatedDBs[selectedDbIndex];
-                                if (db) {
-                                  const textWithCRLF = db.translatedCode.replace(/\n/g, "\r\n");
-                                  navigator.clipboard.writeText(textWithCRLF);
-                                  toast({
-                                    title: `Copied ${db.dbName}`,
-                                    description: "Data block copied to clipboard",
-                                  });
-                                }
-                              }}
-                              className="gap-1.5"
-                              data-testid="button-copy-db"
-                            >
-                              <Copy className="w-3.5 h-3.5" />
-                              Copy
-                            </Button>
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => {
-                                const db = translatedDBs[selectedDbIndex];
-                                if (db) {
+                      {/* Top control row - actions for all blocks */}
+                      {translatedDBs.length > 1 && (
+                        <div className="flex items-center justify-end gap-2 p-3 border-b flex-shrink-0">
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            onClick={() => {
+                              const allCode = translatedDBs.map(db => 
+                                `// === ${db.dbName} ===\n${db.translatedCode}`
+                              ).join("\n\n");
+                              const textWithCRLF = allCode.replace(/\n/g, "\r\n");
+                              navigator.clipboard.writeText(textWithCRLF);
+                              toast({
+                                title: "Copied all blocks",
+                                description: `${translatedDBs.length} data blocks copied to clipboard`,
+                              });
+                            }}
+                            className="gap-1.5"
+                            data-testid="button-copy-all-db"
+                          >
+                            <Copy className="w-3.5 h-3.5" />
+                            Copy All
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+                              translatedDBs.forEach((db, idx) => {
+                                setTimeout(() => {
                                   const textWithCRLF = db.translatedCode.replace(/\n/g, "\r\n");
                                   const blob = new Blob([textWithCRLF], { type: "text/plain" });
                                   const url = URL.createObjectURL(blob);
@@ -916,142 +868,68 @@ export default function Converter() {
                                   a.click();
                                   document.body.removeChild(a);
                                   URL.revokeObjectURL(url);
-                                }
-                              }}
-                              className="gap-1.5"
-                              data-testid="button-download-db"
-                            >
-                              <Download className="w-3.5 h-3.5" />
-                              Download .scl
-                            </Button>
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => setDbPreviewOpen(true)}
-                              className="gap-1.5"
-                              data-testid="button-fullscreen-db"
-                            >
-                              <Maximize2 className="w-3.5 h-3.5" />
-                              Fullscreen
-                            </Button>
-                          </div>
-                        )}
-                        {/* Actions for All mode */}
-                        {dbViewMode === "all" && translatedDBs.length > 1 && (
-                          <div className="flex gap-2">
-                            <Button
-                              variant="secondary"
-                              size="sm"
-                              onClick={() => {
-                                const allCode = translatedDBs.map(db => 
-                                  `// === ${db.dbName} ===\n${db.translatedCode}`
-                                ).join("\n\n");
-                                const textWithCRLF = allCode.replace(/\n/g, "\r\n");
-                                navigator.clipboard.writeText(textWithCRLF);
-                                toast({
-                                  title: "Copied all blocks",
-                                  description: `${translatedDBs.length} data blocks copied to clipboard`,
-                                });
-                              }}
-                              className="gap-1.5"
-                              data-testid="button-copy-all-db"
-                            >
-                              <Copy className="w-3.5 h-3.5" />
-                              Copy All
-                            </Button>
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => {
-                                translatedDBs.forEach((db, idx) => {
-                                  setTimeout(() => {
-                                    const textWithCRLF = db.translatedCode.replace(/\n/g, "\r\n");
-                                    const blob = new Blob([textWithCRLF], { type: "text/plain" });
-                                    const url = URL.createObjectURL(blob);
-                                    const a = document.createElement("a");
-                                    a.href = url;
-                                    a.download = `${db.dbName}.scl`;
-                                    document.body.appendChild(a);
-                                    a.click();
-                                    document.body.removeChild(a);
-                                    URL.revokeObjectURL(url);
-                                  }, idx * 100);
-                                });
-                                toast({
-                                  title: "Downloading all blocks",
-                                  description: `${translatedDBs.length} files`,
-                                });
-                              }}
-                              className="gap-1.5"
-                              data-testid="button-download-all-db"
-                            >
-                              <Download className="w-3.5 h-3.5" />
-                              Download All
-                            </Button>
-                          </div>
-                        )}
+                                }, idx * 100);
+                              });
+                              toast({
+                                title: "Downloading all blocks",
+                                description: `${translatedDBs.length} files`,
+                              });
+                            }}
+                            className="gap-1.5"
+                            data-testid="button-download-all-db"
+                          >
+                            <Download className="w-3.5 h-3.5" />
+                            Download All
+                          </Button>
+                        </div>
+                      )}
+
+                      {/* Body: accordion list of all blocks */}
+                      <div className="flex-1 overflow-auto px-4">
+                        <Accordion type="multiple" className="w-full">
+                          {translatedDBs.map((db, idx) => (
+                            <AccordionItem key={idx} value={`db-${idx}`}>
+                              <AccordionTrigger className="text-sm" data-testid={`accordion-trigger-${idx}`}>
+                                {db.dbName}
+                              </AccordionTrigger>
+                              <AccordionContent>
+                                <div className="border rounded-md overflow-hidden bg-card">
+                                  <CodeViewer
+                                    title={db.dbName}
+                                    code={db.translatedCode}
+                                    compact
+                                    maxHeight="300px"
+                                    testIdSuffix={`-db-${idx}`}
+                                    actions={
+                                      <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        onClick={() => {
+                                          const textWithCRLF = db.translatedCode.replace(/\n/g, "\r\n");
+                                          const blob = new Blob([textWithCRLF], { type: "text/plain" });
+                                          const url = URL.createObjectURL(blob);
+                                          const a = document.createElement("a");
+                                          a.href = url;
+                                          a.download = `${db.dbName}.scl`;
+                                          document.body.appendChild(a);
+                                          a.click();
+                                          document.body.removeChild(a);
+                                          URL.revokeObjectURL(url);
+                                        }}
+                                        className="h-7 gap-1 text-xs"
+                                        data-testid={`button-download-db-${idx}`}
+                                      >
+                                        <Download className="w-3 h-3" />
+                                        Download
+                                      </Button>
+                                    }
+                                  />
+                                </div>
+                              </AccordionContent>
+                            </AccordionItem>
+                          ))}
+                        </Accordion>
                       </div>
-
-                      {/* Body: Selected mode - inline code viewer */}
-                      {dbViewMode === "selected" && translatedDBs[selectedDbIndex] && (
-                        <div className="flex-1 overflow-hidden border-t">
-                          <CodeViewer
-                            title={translatedDBs[selectedDbIndex].dbName}
-                            code={translatedDBs[selectedDbIndex].translatedCode}
-                            className="h-full"
-                            testIdSuffix="-db-selected"
-                          />
-                        </div>
-                      )}
-
-                      {/* Body: All mode - accordion list */}
-                      {dbViewMode === "all" && (
-                        <div className="flex-1 overflow-auto px-4">
-                          <Accordion type="multiple" className="w-full">
-                            {translatedDBs.map((db, idx) => (
-                              <AccordionItem key={idx} value={`db-${idx}`}>
-                                <AccordionTrigger className="text-sm" data-testid={`accordion-trigger-${idx}`}>
-                                  {db.dbName}
-                                </AccordionTrigger>
-                                <AccordionContent>
-                                  <div className="border rounded-md overflow-hidden bg-card">
-                                    <CodeViewer
-                                      title={db.dbName}
-                                      code={db.translatedCode}
-                                      compact
-                                      maxHeight="300px"
-                                      testIdSuffix={`-db-${idx}`}
-                                      actions={
-                                        <Button
-                                          variant="ghost"
-                                          size="sm"
-                                          onClick={() => {
-                                            const textWithCRLF = db.translatedCode.replace(/\n/g, "\r\n");
-                                            const blob = new Blob([textWithCRLF], { type: "text/plain" });
-                                            const url = URL.createObjectURL(blob);
-                                            const a = document.createElement("a");
-                                            a.href = url;
-                                            a.download = `${db.dbName}.scl`;
-                                            document.body.appendChild(a);
-                                            a.click();
-                                            document.body.removeChild(a);
-                                            URL.revokeObjectURL(url);
-                                          }}
-                                          className="h-7 gap-1 text-xs"
-                                          data-testid={`button-download-db-${idx}`}
-                                        >
-                                          <Download className="w-3 h-3" />
-                                          Download
-                                        </Button>
-                                      }
-                                    />
-                                  </div>
-                                </AccordionContent>
-                              </AccordionItem>
-                            ))}
-                          </Accordion>
-                        </div>
-                      )}
                     </div>
                   )}
                 </div>
