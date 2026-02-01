@@ -791,16 +791,6 @@ export default function Converter() {
                       <Button
                         variant="outline"
                         size="sm"
-                        onClick={downloadTagTable}
-                        className="gap-1.5"
-                        data-testid="button-download-tags"
-                      >
-                        <Download className="w-3.5 h-3.5" />
-                        Tags (.xlsx)
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
                         onClick={() => {
                           const textWithCRLF = sclOutput.replace(/\n/g, "\r\n");
                           navigator.clipboard.writeText(textWithCRLF);
@@ -1086,26 +1076,41 @@ export default function Converter() {
             )}
           </div>
 
-          <DialogFooter className="gap-2 sm:gap-0">
-            {!isEditMode && (
-              <Button variant="outline" onClick={handleSkipDataStructure} data-testid="button-skip-structure">
-                <X className="w-4 h-4 mr-2" />
-                Skip (Quick Translation)
+          <DialogFooter className="flex-col sm:flex-row gap-3">
+            <div className="flex items-center gap-2 mr-auto">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={downloadTagTable}
+                className="gap-1.5"
+                data-testid="button-download-tags"
+              >
+                <Download className="w-3.5 h-3.5" />
+                Export Tags (.xlsx)
               </Button>
-            )}
-            <Button onClick={handleNextToDataVariables} data-testid="button-next-variables">
-              {isEditMode ? (
-                <>
-                  <RefreshCw className="w-4 h-4 mr-2" />
-                  {(editedDbs.length > 0 || editedSymbols.some(s => s.suggested_type === "DB")) ? "Next" : "Update Translation"}
-                </>
-              ) : (
-                <>
-                  Next
-                  <ChevronRight className="w-4 h-4 ml-2" />
-                </>
+              <span className="text-xs text-muted-foreground">Import into TIA Portal</span>
+            </div>
+            <div className="flex gap-2">
+              {!isEditMode && (
+                <Button variant="outline" onClick={handleSkipDataStructure} data-testid="button-skip-structure">
+                  <X className="w-4 h-4 mr-2" />
+                  Skip (Quick Translation)
+                </Button>
               )}
-            </Button>
+              <Button onClick={handleNextToDataVariables} data-testid="button-next-variables">
+                {isEditMode ? (
+                  <>
+                    <RefreshCw className="w-4 h-4 mr-2" />
+                    {(editedDbs.length > 0 || editedSymbols.some(s => s.suggested_type === "DB")) ? "Next" : "Update Translation"}
+                  </>
+                ) : (
+                  <>
+                    Next
+                    <ChevronRight className="w-4 h-4 ml-2" />
+                  </>
+                )}
+              </Button>
+            </div>
           </DialogFooter>
         </DialogContent>
       </Dialog>
