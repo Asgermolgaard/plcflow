@@ -95,6 +95,7 @@ export default function Converter() {
   const [isEditMode, setIsEditMode] = useState(false);
   const [selectedDbIndex, setSelectedDbIndex] = useState(0);
   const [dbPreviewOpen, setDbPreviewOpen] = useState(false);
+  const [outputTab, setOutputTab] = useState<"scl" | "datablocks">("scl");
 
   const authHeaders = useMemo(() => {
     const headers: Record<string, string> = { "Content-Type": "application/json" };
@@ -731,26 +732,28 @@ export default function Converter() {
               <label className="text-sm font-medium">
                 Generated SCL Code
               </label>
-              {sclOutput && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={handleCopy}
-                  className="text-xs gap-1.5"
-                  data-testid="button-copy-output"
-                >
-                  {copied ? (
-                    <>
-                      <Check className="w-3.5 h-3.5" />
-                      Copied
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="w-3.5 h-3.5" />
-                      Copy
-                    </>
-                  )}
-                </Button>
+              {/* Tab switcher - only show when there's output and data blocks */}
+              {sclOutput && translatedDBs.length > 0 && (
+                <div className="flex items-center gap-1 bg-muted rounded-md p-1">
+                  <Button
+                    variant={outputTab === "scl" ? "secondary" : "ghost"}
+                    size="sm"
+                    onClick={() => setOutputTab("scl")}
+                    className="h-7 px-3 text-xs"
+                    data-testid="tab-scl"
+                  >
+                    SCL
+                  </Button>
+                  <Button
+                    variant={outputTab === "datablocks" ? "secondary" : "ghost"}
+                    size="sm"
+                    onClick={() => setOutputTab("datablocks")}
+                    className="h-7 px-3 text-xs"
+                    data-testid="tab-datablocks"
+                  >
+                    Data Blocks ({translatedDBs.length})
+                  </Button>
+                </div>
               )}
             </div>
             <Card className="flex-1 min-h-[55vh] p-0 overflow-hidden relative">
@@ -770,10 +773,10 @@ export default function Converter() {
                   </div>
                 </div>
               ) : sclOutput ? (
-                <div className="h-full min-h-[55vh] overflow-auto">
-                  {/* Edit Buttons - Now at top */}
+                <div className="h-full min-h-[55vh] flex flex-col">
+                  {/* Edit Buttons - Always at top */}
                   {(editedInputs.length > 0 || editedOutputs.length > 0 || editedMemory.length > 0 || editedTimers.length > 0 || editedCounters.length > 0 || editedDbs.length > 0) && (
-                    <div className="border-b p-4 flex flex-wrap gap-2">
+                    <div className="border-b p-4 flex flex-wrap gap-2 flex-shrink-0">
                       <Button
                         variant="outline"
                         size="sm"
@@ -808,19 +811,51 @@ export default function Converter() {
                       </Button>
                     </div>
                   )}
-                  {/* Translated Data Blocks - Compact UI */}
-                  {translatedDBs.length > 0 && (
-                    <div className="border-b p-4">
-                      <div className="flex flex-wrap items-center gap-3">
-                        <h4 className="text-sm font-medium">
-                          Translated Data Blocks ({translatedDBs.length})
-                        </h4>
-                        {translatedDBs.length > 1 ? (
+
+                  {/* SCL Tab Content */}
+                  {(outputTab === "scl" || translatedDBs.length === 0) && (
+                    <div className="flex-1 overflow-auto flex flex-col">
+                      <div className="flex justify-end p-2 border-b flex-shrink-0">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={handleCopy}
+                          className="text-xs gap-1.5"
+                          data-testid="button-copy-output"
+                        >
+                          {copied ? (
+                            <>
+                              <Check className="w-3.5 h-3.5" />
+                              Copied
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="w-3.5 h-3.5" />
+                              Copy
+                            </>
+                          )}
+                        </Button>
+                      </div>
+                      <div className="flex-1 overflow-auto">
+                        <pre className="p-4 font-mono text-sm whitespace-pre-wrap break-words" data-testid="text-scl-output">
+                          {sclOutput}
+                        </pre>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Data Blocks Tab Content */}
+                  {outputTab === "datablocks" && translatedDBs.length > 0 && (
+                    <div className="flex-1 p-4">
+                      <div className="flex items-center justify-between gap-4">
+                        <div className="flex items-center gap-3">
+                          <span className="text-sm text-muted-foreground">Block:</span>
                           <Select
                             value={selectedDbIndex.toString()}
                             onValueChange={(v) => setSelectedDbIndex(parseInt(v))}
+                            disabled={translatedDBs.length === 1}
                           >
-                            <SelectTrigger className="w-[180px] h-8" data-testid="select-db-block">
+                            <SelectTrigger className="w-[200px] h-9" data-testid="select-db-block">
                               <SelectValue placeholder="Select block" />
                             </SelectTrigger>
                             <SelectContent>
@@ -831,13 +866,10 @@ export default function Converter() {
                               ))}
                             </SelectContent>
                           </Select>
-                        ) : (
-                          <span className="text-sm text-muted-foreground">
-                            {translatedDBs[0]?.dbName}
-                          </span>
-                        )}
-                        <div className="flex gap-2 ml-auto">
+                        </div>
+                        <div className="flex gap-2">
                           <Button
+                            variant="secondary"
                             size="sm"
                             onClick={() => {
                               const db = translatedDBs[selectedDbIndex];
@@ -894,10 +926,6 @@ export default function Converter() {
                       </div>
                     </div>
                   )}
-                  {/* Main SCL Output */}
-                  <pre className="p-4 font-mono text-sm whitespace-pre-wrap break-words" data-testid="text-scl-output">
-                    {sclOutput}
-                  </pre>
                 </div>
               ) : (
                 <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-card p-6">
