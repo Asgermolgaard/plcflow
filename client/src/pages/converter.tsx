@@ -19,6 +19,8 @@ import { ProfileAvatarMenu } from "@/components/profile-avatar-menu";
 import { OutOfCreditsModal, type OutOfCreditsReason } from "@/components/out-of-credits-modal";
 import { AuthModal } from "@/components/auth-modal";
 import { StyledNavButton } from "@/components/styled-nav-button";
+import { CommentSettings } from "@/components/CommentSettings";
+import { loadCommentPrefs, saveCommentPrefs, type CommentPrefs } from "@/lib/commentPrefs";
 
 interface ApiError extends Error {
   requires_signup?: boolean;
@@ -97,6 +99,13 @@ export default function Converter() {
   const [selectedDbIndex, setSelectedDbIndex] = useState(0);
   const [dbPreviewOpen, setDbPreviewOpen] = useState(false);
   const [outputTab, setOutputTab] = useState<"scl" | "datablocks">("scl");
+  const [commentPrefs, setCommentPrefs] = useState<CommentPrefs>(loadCommentPrefs);
+
+  // Handle comment prefs changes with localStorage persistence
+  const handleCommentPrefsChange = useCallback((newPrefs: CommentPrefs) => {
+    setCommentPrefs(newPrefs);
+    saveCommentPrefs(newPrefs);
+  }, []);
 
   const authHeaders = useMemo(() => {
     const headers: Record<string, string> = { "Content-Type": "application/json" };
@@ -210,7 +219,7 @@ export default function Converter() {
         method: "POST",
         headers: authHeaders,
         credentials: "include",
-        body: JSON.stringify({ stlCode, request_id, source: stlSource, target: sclTarget }),
+        body: JSON.stringify({ stlCode, request_id, source: stlSource, target: sclTarget, commentPrefs }),
       });
       const data = await response.json();
       if (!response.ok) {
@@ -257,7 +266,7 @@ export default function Converter() {
         method: "POST",
         headers: authHeaders,
         credentials: "include",
-        body: JSON.stringify({ stlCode, symbolTable, request_id, source: stlSource, target: sclTarget }),
+        body: JSON.stringify({ stlCode, symbolTable, request_id, source: stlSource, target: sclTarget, commentPrefs }),
       });
       const data = await response.json();
       if (!response.ok) {
@@ -304,7 +313,7 @@ export default function Converter() {
         method: "POST",
         headers: authHeaders,
         credentials: "include",
-        body: JSON.stringify({ stlCode, symbolTable, dbSources, request_id, source: stlSource, target: sclTarget }),
+        body: JSON.stringify({ stlCode, symbolTable, dbSources, request_id, source: stlSource, target: sclTarget, commentPrefs }),
       });
       const data = await response.json();
       if (!response.ok) {
@@ -692,6 +701,11 @@ export default function Converter() {
               </SelectContent>
             </Select>
           </div>
+        </div>
+
+        {/* Comment Settings */}
+        <div className="mb-6">
+          <CommentSettings value={commentPrefs} onChange={handleCommentPrefsChange} />
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
