@@ -11,6 +11,9 @@ import { getResendClient } from "./resend";
 import { supabaseAdmin, supabasePublic, getSupabaseConfig } from "./supabaseClient";
 import { randomUUID } from "crypto";
 import Stripe from "stripe";
+import { parseCommentPrefs, DEFAULT_COMMENT_PREFS, type CommentPrefs } from "./commentPrefs";
+import { buildOutputInstructionsBlock, type PromptContext } from "./outputInstructions";
+import { sanitizeSclOutput } from "./sclSanitizer";
 
 // Credit system constants
 const TRANSLATION_COST_CREDITS = 1000;
@@ -1730,7 +1733,9 @@ export async function registerRoutes(
     let chargeResult: Awaited<ReturnType<typeof chargeCredits>> | null = null;
 
     try {
-      const { stlCode, source, target } = req.body;
+      const { stlCode, source, target, commentPrefs: rawCommentPrefs } = req.body;
+      const commentPrefs = parseCommentPrefs(rawCommentPrefs);
+      const promptContext: PromptContext = { isPrimitive: true, hasDataStructure: false };
 
       if (!stlCode || typeof stlCode !== "string" || stlCode.trim().length === 0) {
         return res.status(400).json({ error: "STL code is required" });
@@ -1764,13 +1769,19 @@ export async function registerRoutes(
         throw new Error("Failed to load translation prompt");
       }
 
+      // Build output instructions and inject into prompt
+      const outputInstructions = buildOutputInstructionsBlock(commentPrefs, promptContext);
+      systemPrompt = systemPrompt
+        .replace("{OUTPUT_INSTRUCTIONS_BLOCK}", outputInstructions)
+        .replace("{INSERT_RAW_STL_CODE_HERE}", stlCode);
+
       const anthropic = new Anthropic({ apiKey });
 
       const message = await anthropic.messages.create({
         model: "claude-sonnet-4-20250514",
         max_tokens: 8192,
         temperature: 0,
-        system: systemPrompt.replace("{INSERT_RAW_STL_CODE_HERE}", stlCode),
+        system: systemPrompt,
         messages: [{ role: "user", content: stlCode }],
       });
 
@@ -1779,13 +1790,16 @@ export async function registerRoutes(
         throw new Error("Failed to translate code");
       }
 
+      // Sanitize output based on comment preferences
+      const sanitizedOutput = sanitizeSclOutput(textContent.text, commentPrefs, promptContext);
+
       if (chargeResult.userId && chargeResult.isActiveSubscriber && chargeResult.previousBalance !== undefined) {
         await trackOverageIfNeeded(chargeResult.userId, chargeResult.previousBalance, chargeResult.balance || 0);
       }
 
       return res.json({
         ok: true,
-        sclCode: textContent.text,
+        sclCode: sanitizedOutput,
         balance: chargeResult.balance,
         cost: TRANSLATION_COST_CREDITS,
       });
@@ -1806,7 +1820,9 @@ export async function registerRoutes(
     let chargeResult: Awaited<ReturnType<typeof chargeCredits>> | null = null;
 
     try {
-      const { stlCode, symbolTable, source, target } = req.body;
+      const { stlCode, symbolTable, source, target, commentPrefs: rawCommentPrefs } = req.body;
+      const commentPrefs = parseCommentPrefs(rawCommentPrefs);
+      const promptContext: PromptContext = { isPrimitive: false, hasDataStructure: true };
 
       if (!stlCode || typeof stlCode !== "string" || stlCode.trim().length === 0) {
         return res.status(400).json({ error: "STL code is required" });
@@ -1844,8 +1860,11 @@ export async function registerRoutes(
         throw new Error("Failed to load translation prompt");
       }
 
+      // Build output instructions and inject into prompt
+      const outputInstructions = buildOutputInstructionsBlock(commentPrefs, promptContext);
       const symbolTableStr = typeof symbolTable === 'string' ? symbolTable : JSON.stringify(symbolTable, null, 2);
       systemPrompt = systemPrompt
+        .replace("{OUTPUT_INSTRUCTIONS_BLOCK}", outputInstructions)
         .replace("{INSERT_USER_FILLED_JSON_OR_CSV_HERE}", symbolTableStr)
         .replace("{INSERT_RAW_STL_CODE_HERE}", stlCode);
 
@@ -1864,13 +1883,16 @@ export async function registerRoutes(
         throw new Error("Failed to translate code");
       }
 
+      // Sanitize output based on comment preferences
+      const sanitizedOutput = sanitizeSclOutput(textContent.text, commentPrefs, promptContext);
+
       if (chargeResult.userId && chargeResult.isActiveSubscriber && chargeResult.previousBalance !== undefined) {
         await trackOverageIfNeeded(chargeResult.userId, chargeResult.previousBalance, chargeResult.balance || 0);
       }
 
       return res.json({
         ok: true,
-        sclCode: textContent.text,
+        sclCode: sanitizedOutput,
         balance: chargeResult.balance,
         cost: TRANSLATION_COST_CREDITS,
       });
@@ -1890,7 +1912,9 @@ export async function registerRoutes(
     let chargeResult: Awaited<ReturnType<typeof chargeCredits>> | null = null;
 
     try {
-      const { stlCode, symbolTable, dbSources, source, target } = req.body;
+      const { stlCode, symbolTable, dbSources, source, target, commentPrefs: rawCommentPrefs } = req.body;
+      const commentPrefs = parseCommentPrefs(rawCommentPrefs);
+      const promptContext: PromptContext = { isPrimitive: false, hasDataStructure: true };
       
       console.log("[DEBUG translate-full] Received request:");
       console.log("[DEBUG translate-full] source:", source, "target:", target);
@@ -1955,8 +1979,12 @@ export async function registerRoutes(
 
       const symbolTableStr = typeof symbolTable === 'string' ? symbolTable : JSON.stringify(symbolTable, null, 2);
 
+      // Build output instructions and inject into prompt
+      const outputInstructions = buildOutputInstructionsBlock(commentPrefs, promptContext);
+      
       // Run Prompt 3 for main SCL translation
       let systemPrompt3 = prompt3
+        .replace("{OUTPUT_INSTRUCTIONS_BLOCK}", outputInstructions)
         .replace("{INSERT_USER_SYMBOL_JSON}", symbolTableStr)
         .replace("{INSERT_USER_DB_STRUCTURES}", dbStructuresStr)
         .replace("{INSERT_RAW_STL_CODE}", stlCode);
@@ -1973,6 +2001,9 @@ export async function registerRoutes(
       if (!mainText || mainText.type !== "text") {
         throw new Error("Failed to translate main code");
       }
+
+      // Sanitize main output based on comment preferences
+      const sanitizedMainOutput = sanitizeSclOutput(mainText.text, commentPrefs, promptContext);
 
       // Translate each DB using db_translator prompt
       const translatedDBs: Array<{ dbName: string; translatedCode: string }> = [];
@@ -1992,7 +2023,9 @@ export async function registerRoutes(
 
         const dbText = dbTranslation.content.find((block) => block.type === "text");
         if (dbText && dbText.type === "text") {
-          translatedDBs.push({ dbName: db.dbName, translatedCode: dbText.text });
+          // Sanitize DB output as well
+          const sanitizedDbOutput = sanitizeSclOutput(dbText.text, commentPrefs, promptContext);
+          translatedDBs.push({ dbName: db.dbName, translatedCode: sanitizedDbOutput });
         }
       }
 
@@ -2002,7 +2035,7 @@ export async function registerRoutes(
 
       return res.json({
         ok: true,
-        sclCode: mainText.text,
+        sclCode: sanitizedMainOutput,
         translatedDBs,
         balance: chargeResult.balance,
         cost: TRANSLATION_COST_CREDITS,
