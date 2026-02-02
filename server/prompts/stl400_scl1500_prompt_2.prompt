@@ -88,23 +88,14 @@ S7-1500 does not support STL. You cannot leave any STL snippets.
    - SCL assignments MUST be `Target := Source;`.
    - **FORBIDDEN:** boolean expression on the left side.
 
-10. **No Comments / No Warnings (STRICT SILENCE COMPATIBLE):**
-   - **FORBIDDEN:** any comments, warnings, TODOs, or explanations in the output.
-
 **INPUT STL:**
 {INSERT_RAW_STL_CODE_HERE}
 
-**OUTPUT INSTRUCTIONS (STRICT SILENCE):**
+**INTERNAL CHECKS (MANDATORY):**
+- Timers/Counters (only if present): Verify NO IEC timer/counter FB call is wrapped inside IF. Gate logic via IN := <condition>.
+  Verify instances are NOT in VAR_TEMP and no VAR STATIC exists.
+- Math (if stack ops present): Verify ACCU 1–4 stack operations are flattened into explicit parenthesized equations (or deterministic temps).
+- Pointers: In primitive mode (no DB layout), do NOT convert pointer/indirect DB logic into arrays; preserve semantics using byte offsets and your approved indirect-access method.
 
-1.  **VISUAL CONSTRAINTS (MANDATORY):**
-    * **ABSOLUTE SILENCE:** You are FORBIDDEN from writing any comments (no `// Network`, no `// Mapping`).
-    * **PURE CODE:** Provide ONLY the raw SCL code. Do not wrap it in markdown text.
-
-2.  **LOGIC CONSTRAINTS (INTERNAL CHECK):**
-    * **Timers:** You must internally verify that NO IEC timer FB call is wrapped inside an `IF` statement. Logic must be passed to the `IN` parameter.
-    * **Math:** You must mentally flatten all ACCU 1–4 stack operations into clean algebraic equations `(...)`.
-    * **Pointers:** You must NOT convert pointer logic to Array Indexing in this mode (no DB layout is provided); preserve semantics with typed DB-area indirect access and byte offsets.
-    * **Offsets:** Verify there are no identity casts and no offset casts through DWORD/WORD; `#temp_Offset` must be `DINT#0 + <expr>`.
-
-3.  **FINAL OUTPUT:**
-    * Provide ONLY the raw SCL code based on these rules. Nothing else.
+**OUTPUT INSTRUCTIONS (MANDATORY):**
+{OUTPUT_INSTRUCTIONS_BLOCK}

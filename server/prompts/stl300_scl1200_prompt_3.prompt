@@ -125,19 +125,14 @@ Symbols and DB layouts are available. Use them. Do not guess anything not provid
 **INPUT STL:**
 {INSERT_RAW_STL_CODE_HERE}
 
-**OUTPUT INSTRUCTIONS (STRICT SILENCE):**
+**INTERNAL CHECKS (MANDATORY):**
+- Timers/Counters (only if present): Verify NO IEC timer/counter FB call is wrapped inside IF. Gate logic via IN := <condition>.
+  Verify instances are NOT in VAR_TEMP and no VAR STATIC exists.
+- Math (if stack ops present): Verify ACCU 1–4 stack operations are flattened into explicit parenthesized equations (or deterministic temps).
+- Pointers: In primitive mode (no DB layout), do NOT convert pointer/indirect DB logic into arrays; preserve semantics using byte offsets and your approved indirect-access method.
 
-1.  **VISUAL CONSTRAINTS (MANDATORY):**
-    * **ABSOLUTE SILENCE:** You are FORBIDDEN from writing any comments (no `// Network`, no `// Mapping`).
-    * **PURE CODE:** Provide ONLY the raw SCL code. Do not wrap it in markdown text.
+**OUTPUT INSTRUCTIONS (MANDATORY):**
+{OUTPUT_INSTRUCTIONS_BLOCK}
 
-2.  **LOGIC CONSTRAINTS (INTERNAL CHECK):**
-    * **Timers:** You must internally verify that NO timer FB call is inside an `IF` statement. Logic must be passed to the `IN` parameter.
-    * **Math:** You must mentally flatten all Stack/Accumulator operations into clean algebraic equations `(...)`.
-    * **Pointers:** You must convert Pointer logic to Array Indexing ONLY when provable from DB Definitions; otherwise preserve semantics with typed DB-area indirect access.
-    * **Offsets:** You must verify there are NO identity casts (e.g., `DINT_TO_DINT`) and that `#temp_Offset` is assigned only as `DINT#0 + <expr>` with no conversion wrappers.
-
-3.  **FINAL OUTPUT:**
-    * Provide ONLY the raw SCL code based on these rules. Nothing else.
 
 
