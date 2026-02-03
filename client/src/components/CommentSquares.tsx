@@ -28,12 +28,12 @@ function SquareButton({
         data-testid={`toggle-comment-${label.toLowerCase()}`}
         className={[
           "px-3 py-1.5 text-xs font-medium rounded-lg transition-all duration-300",
-          "focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-900",
+          "focus:outline-none",
           disabled
             ? "cursor-not-allowed bg-muted/50 text-muted-foreground/30"
             : active
-            ? "text-white bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 focus:ring-blue-500 shadow-lg shadow-blue-500/30"
-            : "text-muted-foreground bg-gradient-to-r from-gray-600 to-gray-700 hover:from-gray-500 hover:to-gray-600 focus:ring-gray-500 shadow-lg shadow-gray-500/20",
+            ? "text-white bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 shadow-lg shadow-blue-500/30"
+            : "text-muted-foreground bg-gradient-to-r from-gray-600 to-gray-700 hover:from-gray-500 hover:to-gray-600 shadow-lg shadow-gray-500/20",
         ].join(" ")}
       >
         {label}
