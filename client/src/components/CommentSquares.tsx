@@ -44,12 +44,8 @@ export function CommentSquares({ value, onChange }: Props) {
   const set = (patch: Partial<CommentPrefs>) => onChange({ ...value, ...patch });
 
   return (
-    <div className="flex items-center gap-3">
-      <div className="text-xs text-muted-foreground leading-4">
-        <div className="font-medium text-foreground/80">Comments</div>
-        <div>Select what to include.</div>
-      </div>
-
+    <div className="flex items-center justify-between gap-3">
+      <label className="text-sm font-medium text-muted-foreground">Comments</label>
       <div className="flex items-center gap-1.5">
         <SquareButton
           active={value.sectionHeaders}

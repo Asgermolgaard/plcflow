@@ -754,16 +754,14 @@ export default function Converter() {
           </div>
 
           <div className="flex flex-col gap-3">
+            <CommentSquares
+              value={commentPrefs}
+              onChange={handleCommentPrefsChange}
+            />
             <div className="flex items-center justify-between gap-4 flex-wrap">
-              <div className="flex items-center gap-4">
-                <label className="text-sm font-medium">
-                  Generated SCL Code
-                </label>
-                <CommentSquares
-                  value={commentPrefs}
-                  onChange={handleCommentPrefsChange}
-                />
-              </div>
+              <label className="text-sm font-medium">
+                Generated SCL Code
+              </label>
               {/* Tab switcher - only show when there's output and data blocks */}
               {sclOutput && translatedDBs.length > 0 && (
                 <div className="flex items-center gap-1 bg-muted rounded-md p-1">
