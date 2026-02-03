@@ -754,38 +754,38 @@ export default function Converter() {
           </div>
 
           <div className="flex flex-col gap-3">
-            <CommentSquares
-              value={commentPrefs}
-              onChange={handleCommentPrefsChange}
-            />
             <div className="flex items-center justify-between gap-4 flex-wrap">
               <label className="text-sm font-medium">
                 Generated SCL Code
               </label>
-              {/* Tab switcher - only show when there's output and data blocks */}
-              {sclOutput && translatedDBs.length > 0 && (
-                <div className="flex items-center gap-1 bg-muted rounded-md p-1">
-                  <Button
-                    variant={outputTab === "scl" ? "secondary" : "ghost"}
-                    size="sm"
-                    onClick={() => setOutputTab("scl")}
-                    className="h-7 px-3 text-xs"
-                    data-testid="tab-scl"
-                  >
-                    SCL
-                  </Button>
-                  <Button
-                    variant={outputTab === "datablocks" ? "secondary" : "ghost"}
-                    size="sm"
-                    onClick={() => setOutputTab("datablocks")}
-                    className="h-7 px-3 text-xs"
-                    data-testid="tab-datablocks"
-                  >
-                    Data Blocks ({translatedDBs.length})
-                  </Button>
-                </div>
-              )}
+              <CommentSquares
+                value={commentPrefs}
+                onChange={handleCommentPrefsChange}
+              />
             </div>
+            {/* Tab switcher - only show when there's output and data blocks */}
+            {sclOutput && translatedDBs.length > 0 && (
+              <div className="flex items-center gap-1 bg-muted rounded-md p-1 self-start">
+                <Button
+                  variant={outputTab === "scl" ? "secondary" : "ghost"}
+                  size="sm"
+                  onClick={() => setOutputTab("scl")}
+                  className="h-7 px-3 text-xs"
+                  data-testid="tab-scl"
+                >
+                  SCL
+                </Button>
+                <Button
+                  variant={outputTab === "datablocks" ? "secondary" : "ghost"}
+                  size="sm"
+                  onClick={() => setOutputTab("datablocks")}
+                  className="h-7 px-3 text-xs"
+                  data-testid="tab-datablocks"
+                >
+                  Data Blocks ({translatedDBs.length})
+                </Button>
+              </div>
+            )}
             <Card className="flex-1 min-h-[55vh] p-0 overflow-hidden relative">
               {isLoading ? (
                 <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-card">
