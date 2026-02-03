@@ -125,14 +125,23 @@ Symbols and DB layouts are available. Use them. Do not guess anything not provid
    - Any variable whose name starts with `#temp_` MUST be declared in `VAR_TEMP` and nowhere else.
    - **FORBIDDEN:** declaring any `#temp_*` inside `VAR` (static).
 
-**INTERNAL CHECKS (MANDATORY):**
-- Timers/Counters (only if present): Verify NO IEC timer/counter FB call is wrapped inside IF. Gate logic via IN := <condition>.
-  Verify instances are NOT in VAR_TEMP and no VAR STATIC exists.
-- Math (if stack ops present): Verify ACCU 1–4 stack operations are flattened into explicit parenthesized equations (or deterministic temps).
-- Pointers: In primitive mode (no DB layout), do NOT convert pointer/indirect DB logic into arrays; preserve semantics using byte offsets and your approved indirect-access method.
+14) **No Comments / No TODOs (STRICT SILENCE COMPATIBLE):**
+   - **FORBIDDEN:** any comments, TODOs, warnings, explanations.
 
-**OUTPUT INSTRUCTIONS (MANDATORY):**
-{OUTPUT_INSTRUCTIONS_BLOCK}
+**OUTPUT INSTRUCTIONS (STRICT SILENCE):**
 
+1) **VISUAL CONSTRAINTS (MANDATORY):**
+   * **ABSOLUTE SILENCE:** You are FORBIDDEN from writing any comments (no `// Network`, no `// Mapping`, no warnings).
+   * **PURE CODE:** Provide ONLY the raw SCL code. Do not wrap it in markdown text.
+
+2) **LOGIC CONSTRAINTS (INTERNAL CHECK):**
+   * **Timers:** NO IEC timer FB call inside IF; drive with `IN :=`. Timers are not in `VAR_TEMP`. No `VAR STATIC`.
+   * **DBs:** If DB definitions allow a member/index mapping, you MUST use it; otherwise keep `.DBx<offset>` form.
+   * **Pointers:** Convert AR/pointer to array indexing ONLY when provable; otherwise typed PEEK/POKE with byte offsets.
+   * **Temps:** Every `#temp_*` is declared ONLY in `VAR_TEMP`.
+   * **Math:** All stack math flattened to explicit parenthesized equations.
+
+3) **FINAL OUTPUT:**
+   * Provide ONLY the raw SCL code based on these rules. Nothing else.
 
 
