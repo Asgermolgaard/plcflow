@@ -74,18 +74,4 @@ The S7-1200 CPU does not support STL. Output MUST be valid SCL only. No STL snip
 **INPUT STL:**
 {INSERT_RAW_STL_CODE_HERE}
 
-**OUTPUT INSTRUCTIONS (STRICT SILENCE):**
-
-1.  **VISUAL CONSTRAINTS (MANDATORY):**
-    * **ABSOLUTE SILENCE:** You are FORBIDDEN from writing any comments (no `// Network`, no `// Mapping`, no warnings).
-    * **PURE CODE:** Provide ONLY the raw SCL code. Do not wrap it in markdown text.
-
-2.  **LOGIC CONSTRAINTS (INTERNAL CHECK):**
-    * **Timers:** Verify that NO IEC timer FB call is wrapped inside an `IF` statement. Logic must be passed to the `IN` parameter. Verify timer instances are NOT in VAR_TEMP and no `VAR STATIC` exists.
-    * **Math:** Verify all ACCU 1–4 stack operations are flattened into explicit parenthesized equations.
-    * **Pointers:** You must NOT convert pointer logic to array indexing in primitive mode; preserve semantics with typed DB-area indirect access and byte offsets.
-
-3.  **FINAL OUTPUT:**
-    * Provide ONLY the raw SCL code based on these rules. Nothing else.
-
-
+{OUTPUT_INSTRUCTIONS_BLOCK}

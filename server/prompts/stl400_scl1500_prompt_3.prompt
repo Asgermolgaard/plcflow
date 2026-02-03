@@ -123,19 +123,4 @@ Symbols and DB layouts are available. Use them. Do not guess anything not provid
    - SCL assignments MUST be `Target := Source;`.
    - Never place a boolean expression on the left side.
 
-**OUTPUT INSTRUCTIONS (STRICT SILENCE):**
-
-1.  **VISUAL CONSTRAINTS (MANDATORY):**
-    * **ABSOLUTE SILENCE:** You are FORBIDDEN from writing any comments (no `// Network`, no `// Mapping`).
-    * **PURE CODE:** Provide ONLY the raw SCL code. Do not wrap it in markdown text.
-
-2.  **LOGIC CONSTRAINTS (INTERNAL CHECK):**
-    * **Timers:** Verify that NO IEC timer FB call is wrapped inside an `IF` statement; logic must be passed to the `IN` parameter. Verify timer instances are NOT declared in `VAR_TEMP`.
-    * **Math:** Verify all ACCU 1–4 stack operations are flattened into explicit parenthesized equations.
-    * **Pointers:** Convert pointer logic to array indexing ONLY when provable from DB Definitions; otherwise preserve semantics with typed DB-area indirect access and byte offsets.
-    * **Offsets/Casts:** Verify `#temp_Offset` is assigned only as `DINT#0 + <expr>` and there are NO identity casts and no offset casts through DWORD/WORD.
-    * **Direct DB Offsets:** Verify direct fixed offsets like `DBD100` are resolved to array elements when provable from DB definitions.
-
-3.  **FINAL OUTPUT:**
-    * Provide ONLY the raw SCL code based on these rules. Nothing else.
-
+{OUTPUT_INSTRUCTIONS_BLOCK}

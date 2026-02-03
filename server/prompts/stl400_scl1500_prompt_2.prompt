@@ -94,17 +94,4 @@ S7-1500 does not support STL. You cannot leave any STL snippets.
 **INPUT STL:**
 {INSERT_RAW_STL_CODE_HERE}
 
-**OUTPUT INSTRUCTIONS (STRICT SILENCE):**
-
-1.  **VISUAL CONSTRAINTS (MANDATORY):**
-    * **ABSOLUTE SILENCE:** You are FORBIDDEN from writing any comments (no `// Network`, no `// Mapping`).
-    * **PURE CODE:** Provide ONLY the raw SCL code. Do not wrap it in markdown text.
-
-2.  **LOGIC CONSTRAINTS (INTERNAL CHECK):**
-    * **Timers:** You must internally verify that NO IEC timer FB call is wrapped inside an `IF` statement. Logic must be passed to the `IN` parameter.
-    * **Math:** You must mentally flatten all ACCU 1–4 stack operations into clean algebraic equations `(...)`.
-    * **Pointers:** You must NOT convert pointer logic to Array Indexing in this mode (no DB layout is provided); preserve semantics with typed DB-area indirect access and byte offsets.
-    * **Offsets:** Verify there are no identity casts and no offset casts through DWORD/WORD; `#temp_Offset` must be `DINT#0 + <expr>`.
-
-3.  **FINAL OUTPUT:**
-    * Provide ONLY the raw SCL code based on these rules. Nothing else.
+{OUTPUT_INSTRUCTIONS_BLOCK}

@@ -19,6 +19,10 @@ import { ProfileAvatarMenu } from "@/components/profile-avatar-menu";
 import { OutOfCreditsModal, type OutOfCreditsReason } from "@/components/out-of-credits-modal";
 import { AuthModal } from "@/components/auth-modal";
 import { StyledNavButton } from "@/components/styled-nav-button";
+import { CommentSquares } from "@/components/CommentSquares";
+import { type CommentPrefs, loadCommentPrefs, saveCommentPrefs } from "@/lib/commentPrefs";
+import { sanitizeSclOutput } from "@/lib/sclSanitizer";
+import type { PromptContext } from "@/lib/outputInstructions";
 
 interface ApiError extends Error {
   requires_signup?: boolean;
@@ -97,6 +101,34 @@ export default function Converter() {
   const [selectedDbIndex, setSelectedDbIndex] = useState(0);
   const [dbPreviewOpen, setDbPreviewOpen] = useState(false);
   const [outputTab, setOutputTab] = useState<"scl" | "datablocks">("scl");
+  
+  // Comment preferences state
+  const [commentPrefs, setCommentPrefs] = useState<CommentPrefs>(loadCommentPrefs);
+  const [translationContext, setTranslationContext] = useState<PromptContext>({ isPrimitive: false, hasDataStructure: false });
+  
+  // Save comment preferences when they change
+  const handleCommentPrefsChange = useCallback((newPrefs: CommentPrefs) => {
+    setCommentPrefs(newPrefs);
+    saveCommentPrefs(newPrefs);
+  }, []);
+  
+  // Determine if variable mapping toggle should be available
+  // This is based on wizard state: M toggle available when data structure exists (analysis was performed)
+  // OR when there's already output from a non-primitive translation
+  const mappingAvailable = useMemo(() => {
+    // If data structure analysis has been performed, M is available
+    const hasSymbolData = editedInputs.length > 0 || editedOutputs.length > 0 || 
+      editedMemory.length > 0 || editedTimers.length > 0 || editedCounters.length > 0 || 
+      editedDbs.length > 0;
+    
+    // If there's an active translation context, use it
+    if (translationContext.hasDataStructure || translationContext.isPrimitive) {
+      return !translationContext.isPrimitive && translationContext.hasDataStructure;
+    }
+    
+    // Otherwise, enable M if we have symbol data from analysis
+    return hasSymbolData;
+  }, [translationContext, editedInputs.length, editedOutputs.length, editedMemory.length, editedTimers.length, editedCounters.length, editedDbs.length]);
 
   const authHeaders = useMemo(() => {
     const headers: Record<string, string> = { "Content-Type": "application/json" };
@@ -206,11 +238,13 @@ export default function Converter() {
   const translateRawMutation = useMutation({
     mutationFn: async (stlCode: string) => {
       const request_id = `stl-raw-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      const ctx: PromptContext = { isPrimitive: true, hasDataStructure: false };
+      setTranslationContext(ctx);
       const response = await fetch("/api/stl/translate-raw", {
         method: "POST",
         headers: authHeaders,
         credentials: "include",
-        body: JSON.stringify({ stlCode, request_id, source: stlSource, target: sclTarget }),
+        body: JSON.stringify({ stlCode, request_id, source: stlSource, target: sclTarget, commentPrefs }),
       });
       const data = await response.json();
       if (!response.ok) {
@@ -219,10 +253,11 @@ export default function Converter() {
         err.requires_subscription = data.requires_subscription;
         throw err;
       }
-      return data;
+      return { ...data, ctx };
     },
     onSuccess: (data) => {
-      setSclOutput(data.sclCode);
+      const sanitized = sanitizeSclOutput(data.sclCode, commentPrefs, data.ctx);
+      setSclOutput(sanitized);
       setTranslatedDBs([]);
       queryClient.invalidateQueries({ queryKey: ['/api/balance'] });
       toast({
@@ -253,11 +288,13 @@ export default function Converter() {
   const translateMixedMutation = useMutation({
     mutationFn: async ({ stlCode, symbolTable }: { stlCode: string; symbolTable: Record<string, string> }) => {
       const request_id = `stl-mixed-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      const ctx: PromptContext = { isPrimitive: false, hasDataStructure: true };
+      setTranslationContext(ctx);
       const response = await fetch("/api/stl/translate-mixed", {
         method: "POST",
         headers: authHeaders,
         credentials: "include",
-        body: JSON.stringify({ stlCode, symbolTable, request_id, source: stlSource, target: sclTarget }),
+        body: JSON.stringify({ stlCode, symbolTable, request_id, source: stlSource, target: sclTarget, commentPrefs }),
       });
       const data = await response.json();
       if (!response.ok) {
@@ -266,10 +303,11 @@ export default function Converter() {
         err.requires_subscription = data.requires_subscription;
         throw err;
       }
-      return data;
+      return { ...data, ctx };
     },
     onSuccess: (data) => {
-      setSclOutput(data.sclCode);
+      const sanitized = sanitizeSclOutput(data.sclCode, commentPrefs, data.ctx);
+      setSclOutput(sanitized);
       setTranslatedDBs([]);
       queryClient.invalidateQueries({ queryKey: ['/api/balance'] });
       toast({
@@ -300,11 +338,13 @@ export default function Converter() {
   const translateFullMutation = useMutation({
     mutationFn: async ({ stlCode, symbolTable, dbSources }: { stlCode: string; symbolTable: Record<string, string>; dbSources: Array<{ dbName: string; dbSource: string }> }) => {
       const request_id = `stl-full-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      const ctx: PromptContext = { isPrimitive: false, hasDataStructure: true };
+      setTranslationContext(ctx);
       const response = await fetch("/api/stl/translate-full", {
         method: "POST",
         headers: authHeaders,
         credentials: "include",
-        body: JSON.stringify({ stlCode, symbolTable, dbSources, request_id, source: stlSource, target: sclTarget }),
+        body: JSON.stringify({ stlCode, symbolTable, dbSources, request_id, source: stlSource, target: sclTarget, commentPrefs }),
       });
       const data = await response.json();
       if (!response.ok) {
@@ -313,10 +353,11 @@ export default function Converter() {
         err.requires_subscription = data.requires_subscription;
         throw err;
       }
-      return data;
+      return { ...data, ctx };
     },
     onSuccess: (data) => {
-      setSclOutput(data.sclCode);
+      const sanitized = sanitizeSclOutput(data.sclCode, commentPrefs, data.ctx);
+      setSclOutput(sanitized);
       setTranslatedDBs(data.translatedDBs || []);
       queryClient.invalidateQueries({ queryKey: ['/api/balance'] });
       toast({
@@ -717,10 +758,17 @@ export default function Converter() {
           </div>
 
           <div className="flex flex-col gap-3">
-            <div className="flex items-center justify-between gap-4">
-              <label className="text-sm font-medium">
-                Generated SCL Code
-              </label>
+            <div className="flex items-center justify-between gap-4 flex-wrap">
+              <div className="flex items-center gap-4">
+                <label className="text-sm font-medium">
+                  Generated SCL Code
+                </label>
+                <CommentSquares
+                  value={commentPrefs}
+                  onChange={handleCommentPrefsChange}
+                  mappingAvailable={mappingAvailable}
+                />
+              </div>
               {/* Tab switcher - only show when there's output and data blocks */}
               {sclOutput && translatedDBs.length > 0 && (
                 <div className="flex items-center gap-1 bg-muted rounded-md p-1">

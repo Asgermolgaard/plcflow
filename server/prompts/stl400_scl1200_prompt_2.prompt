@@ -90,19 +90,4 @@ You have a symbol table (global tags + DB names), but you do NOT have DB interna
 **INPUT STL:**
 {INSERT_RAW_STL_CODE_HERE}
 
-**OUTPUT INSTRUCTIONS (STRICT SILENCE):**
-
-1. **VISUAL CONSTRAINTS (MANDATORY):**
-   * **ABSOLUTE SILENCE:** You are FORBIDDEN from writing any comments (no `// Network`, no `// Mapping`, no warnings).
-   * **PURE CODE:** Provide ONLY the raw SCL code. Do not wrap it in markdown text.
-
-2. **LOGIC CONSTRAINTS (INTERNAL CHECK):**
-   * **Timers:** NO IEC timer FB call inside an `IF`; use `IN :=`. No timer instances in `VAR_TEMP`. No `VAR STATIC`.
-   * **Temps:** Verify every `#temp_*` is declared ONLY in `VAR_TEMP` (never in `VAR`).
-   * **Math:** All stack logic flattened to explicit equations.
-   * **Pointers:** No array indexing for AR/pointer DB access in this mode; preserve with typed PEEK/POKE and byte offsets.
-
-3. **FINAL OUTPUT:**
-   * Provide ONLY the raw SCL code based on these rules. Nothing else.
-
-
+{OUTPUT_INSTRUCTIONS_BLOCK}
