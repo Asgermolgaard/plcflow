@@ -1,0 +1,74 @@
+Fix the WARN/ASSUME implementation so it matches the structure of the other comment types (H/?/S) and does NOT add a separate static “WARN/ASSUME PLACEMENT RULES” block into every translation prompt.
+
+WHAT’S WRONG NOW
+- You appended a new hard-coded block (“WARN/ASSUME PLACEMENT RULES…”) into the bottom of every translation prompt template.
+- That is NOT the pattern. All comment behavior must be controlled only by {OUTPUT_INSTRUCTIONS_BLOCK}, like headers/WHY/STL already are.
+
+WHAT WE WANT (FINAL DESIGN)
+- There is ONE control point for comments: {OUTPUT_INSTRUCTIONS_BLOCK}.
+- The “!” square enables WARN/ASSUME as an allowed comment type.
+- If “!” is OFF, WARN/ASSUME must be forbidden and also stripped by sanitizer.
+- WARN/ASSUME placement rules must live INSIDE the output instructions block (same as other comment types), not as a separate block appended to the prompt template.
+- Issues still come from the Data Structure analyzer (Option A). Translation must not invent warnings.
+
+TASKS
+A) Remove the hard-coded WARN/ASSUME block from prompt templates
+1) Find and delete the literal section that you injected into translation prompt templates:
+   "**WARN/ASSUME PLACEMENT RULES:** ... "
+   It should not exist in any prompt file.
+2) Prompt templates should remain:
+   - your normal content + INTERNAL CHECKS
+   - then:
+     **OUTPUT INSTRUCTIONS (MANDATORY):**
+     {OUTPUT_INSTRUCTIONS_BLOCK}
+   Nothing else appended below that.
+
+B) Keep issues available to the translation prompt, but without extra “rules” text
+- It’s OK to keep a placeholder like {ISSUES_JSON} (or add it) ONLY as raw data, without instruction prose.
+- Example placement (near INPUT STL, before OUTPUT INSTRUCTIONS):
+  **ISSUES_JSON:**
+  {ISSUES_JSON}
+- If there are no issues, pass [].
+- Do not include any additional “placement rules” in the prompt template itself.
+
+C) Move WARN/ASSUME instructions into the Output-Instructions builder
+Update buildOutputInstructionsBlock so:
+1) It controls allowed prefixes based on the four squares:
+   - H => allow “// ---”
+   - ? => allow “// WHY:”
+   - S => allow “// STL:”
+   - ! => allow “// WARN:” and “// ASSUME:”
+2) When “!” is enabled, append these rules INSIDE {OUTPUT_INSTRUCTIONS_BLOCK}:
+   - Only emit // WARN: and // ASSUME: if they come from the provided issues array (do not invent).
+   - Place each WARN/ASSUME comment immediately ABOVE the relevant SCL line/block that matches its anchor.
+   - No top-of-file warning headers.
+   - No inline trailing comments.
+   - If issues array is empty [], emit no WARN/ASSUME comments.
+3) When “!” is disabled:
+   - Explicitly forbid outputting WARN/ASSUME.
+   - Sanitizer must strip them if model outputs them anyway.
+
+D) Keep sanitizer consistent with the comment system
+- Sanitizer must treat WARN/ASSUME like other comment types:
+  - If “!” is OFF => remove all “// WARN:” and “// ASSUME:” lines
+  - If “!” is ON => allow only those prefixes
+- Keep the existing rule: no inline comments (strip inline // always).
+- Keep the rule: if none of the four squares selected => output must contain absolutely ZERO comments.
+
+E) Translation prompt behavior (Option A)
+- Ensure analyze step produces issues[] (already done).
+- Ensure translation endpoints pass issues JSON into {ISSUES_JSON}.
+- Ensure translation prompts do NOT instruct warnings outside {OUTPUT_INSTRUCTIONS_BLOCK}.
+- The model uses issues JSON + output instructions to place comments locally.
+
+VALIDATION / DONE WHEN
+1) Search across prompt templates: the string “WARN/ASSUME PLACEMENT RULES” does NOT appear anywhere.
+2) With only “!” enabled and issues non-empty:
+   - Output contains only comment-only lines “// WARN:” and/or “// ASSUME:” placed above relevant code.
+   - No global header of warnings at top.
+3) With “!” disabled but issues non-empty:
+   - Output contains no WARN/ASSUME lines (and sanitizer strips any accidental ones).
+4) With no squares selected:
+   - Output contains zero “//” anywhere.
+
+Implement the changes and run a quick grep/search to ensure the old hard-coded block is removed from every prompt file.

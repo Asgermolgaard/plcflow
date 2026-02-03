@@ -129,14 +129,4 @@ Symbols and DB layouts are available. Use them. Do not guess anything not provid
 {ISSUES_JSON}
 *(Format: JSON array of issues from analysis. Each issue has kind="WARN"|"ASSUME", message, and anchor object)*
 
-**WARN/ASSUME PLACEMENT RULES:**
-- Only emit // WARN: and // ASSUME: comments if output instructions allow them.
-- Do NOT invent new warnings or assumptions - use ONLY what is in the issues array.
-- Place each WARN/ASSUME comment immediately ABOVE the SCL line/block that matches its anchor:
-  - anchor.type="timer" with anchor.value="T10" => place above code using that timer
-  - anchor.type="memory" with anchor.value="MW 10" => place above code accessing that memory
-  - anchor.type="stl_line_contains" with anchor.value="LAR1" => place above code derived from STL lines containing that pattern
-- No top-of-file warning headers. No inline trailing comments.
-- If issues array is empty [], emit no WARN/ASSUME comments.
-
 {OUTPUT_INSTRUCTIONS_BLOCK}
