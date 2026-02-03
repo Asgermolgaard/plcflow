@@ -52,6 +52,18 @@ Preferred communication style: Simple, everyday language.
 2. **Path Aliases**: `@/*` for client, `@shared/*` for shared code
 3. **API Request Pattern**: Centralized `apiRequest` function with error handling in `queryClient.ts`
 4. **Dynamic Prompt Architecture**: STL-to-SCL conversion uses source/target-specific prompts loaded dynamically based on conversion path (e.g., `stl300_scl1500_prompt_2.prompt`)
+5. **Comment Selection System**: Four configurable comment toggles (H=Section headers, ?=Logic explanations, !=Warnings & assumptions, S=Original STL) control SCL output. Preferences stored in localStorage with key "plcflow_comment_prefs_v3".
+
+### Comment System Architecture
+- **UI Component**: `CommentSquares.tsx` - Four toggle buttons (H, ?, !, S) for selecting comment types
+- **Comment Preferences**: Stored in `client/src/lib/commentPrefs.ts` and `server/utils/commentPrefs.ts`
+- **Output Instructions**: Dynamic prompt injection via `{OUTPUT_INSTRUCTIONS_BLOCK}` placeholder in all translation prompts
+- **Warnings/Assumptions Flow**: 
+  1. Data Structure analyzer outputs `issues[]` array with WARN/ASSUME entries
+  2. Issues are carried from analyze step to translation endpoints
+  3. When "!" toggle is enabled, issues are injected via `{ISSUES_JSON}` placeholder
+  4. Translation places `// WARN:` and `// ASSUME:` comments near affected code based on anchors
+- **Post-processing**: `sanitizeSclOutput()` strips comments not matching enabled prefixes
 
 ## External Dependencies
 

@@ -1,22 +1,22 @@
 export type CommentPrefs = {
-  sectionHeaders: boolean;
-  variableMappings: boolean;
-  logicExplanations: boolean;
-  originalStlLines: boolean;
+  sectionHeaders: boolean;        // H: // ---
+  logicExplanations: boolean;     // ?: // WHY:
+  warningsAssumptions: boolean;   // !: // WARN: and // ASSUME:
+  originalStlLines: boolean;      // S: // STL:
 };
 
 export const DEFAULT_COMMENT_PREFS: CommentPrefs = {
   sectionHeaders: false,
-  variableMappings: false,
   logicExplanations: false,
+  warningsAssumptions: false,
   originalStlLines: false,
 };
 
 export function commentsEnabled(prefs: CommentPrefs): boolean {
   return Boolean(
     prefs.sectionHeaders ||
-      prefs.variableMappings ||
       prefs.logicExplanations ||
+      prefs.warningsAssumptions ||
       prefs.originalStlLines
   );
 }
@@ -28,8 +28,8 @@ export function parseCommentPrefs(input: unknown): CommentPrefs {
   const obj = input as Record<string, unknown>;
   return {
     sectionHeaders: Boolean(obj.sectionHeaders),
-    variableMappings: Boolean(obj.variableMappings),
     logicExplanations: Boolean(obj.logicExplanations),
+    warningsAssumptions: Boolean(obj.warningsAssumptions),
     originalStlLines: Boolean(obj.originalStlLines),
   };
 }

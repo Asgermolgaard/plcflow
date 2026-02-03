@@ -36,19 +36,20 @@ function startsWithAllowedPrefix(line: string, allowed: string[]): boolean {
   return allowed.some((p) => t.startsWith(p));
 }
 
-export function sanitizeSclOutput(raw: string, prefs: CommentPrefs, ctx: PromptContext): string {
+export function sanitizeSclOutput(raw: string, prefs: CommentPrefs, _ctx: PromptContext): string {
   let text = extractFromCodeFence(raw).trim();
   const lines = text.split(/\r?\n/);
 
   const enabled = commentsEnabled(prefs);
 
-  const allowMappings = Boolean(prefs.variableMappings && ctx.hasDataStructure && !ctx.isPrimitive);
-
   const allowedPrefixes: string[] = [];
   if (enabled) {
     if (prefs.sectionHeaders) allowedPrefixes.push("// ---");
-    if (allowMappings) allowedPrefixes.push("// MAP:");
     if (prefs.logicExplanations) allowedPrefixes.push("// WHY:");
+    if (prefs.warningsAssumptions) {
+      allowedPrefixes.push("// WARN:");
+      allowedPrefixes.push("// ASSUME:");
+    }
     if (prefs.originalStlLines) allowedPrefixes.push("// STL:");
   }
 
@@ -73,5 +74,5 @@ export function sanitizeSclOutput(raw: string, prefs: CommentPrefs, ctx: PromptC
   }
 
   const joined = out.join("\n").replace(/^\s*\n+/, "").replace(/\n+\s*$/, "");
-  return joined;
+  return joined.split(/\r?\n/).join("\r\n");
 }

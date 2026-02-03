@@ -6,7 +6,7 @@ export type PromptContext = {
   hasDataStructure: boolean;
 };
 
-export function buildOutputInstructionsBlock(prefs: CommentPrefs, ctx: PromptContext): string {
+export function buildOutputInstructionsBlock(prefs: CommentPrefs, _ctx: PromptContext): string {
   if (!commentsEnabled(prefs)) {
     return [
       "**OUTPUT INSTRUCTIONS (STRICT SILENCE):**",
@@ -25,17 +25,18 @@ export function buildOutputInstructionsBlock(prefs: CommentPrefs, ctx: PromptCon
     ].join("\n");
   }
 
-  const allowMappings = Boolean(prefs.variableMappings && ctx.hasDataStructure && !ctx.isPrimitive);
-
   const allowedPrefixes: string[] = [];
   if (prefs.sectionHeaders) allowedPrefixes.push("// ---");
-  if (allowMappings) allowedPrefixes.push("// MAP:");
   if (prefs.logicExplanations) allowedPrefixes.push("// WHY:");
+  if (prefs.warningsAssumptions) {
+    allowedPrefixes.push("// WARN:");
+    allowedPrefixes.push("// ASSUME:");
+  }
   if (prefs.originalStlLines) allowedPrefixes.push("// STL:");
 
   const prefixList = allowedPrefixes.map((p) => `    - \`${p}\``).join("\n");
 
-  return [
+  const lines = [
     "**OUTPUT INSTRUCTIONS (COMMENTING MODE):**",
     "",
     "1.  **VISUAL CONSTRAINTS (MANDATORY):**",
@@ -49,16 +50,32 @@ export function buildOutputInstructionsBlock(prefs: CommentPrefs, ctx: PromptCon
     "",
     "3.  **COMMENT GUIDELINES:**",
     "    * `// ---` for section headers (max 1 per logical section).",
-    "    * `// MAP:` for variable mappings like `// MAP: I0.0 -> Start_Button` (max 1 per mapping).",
     "    * `// WHY:` for short logic explanations (max 80 chars, max 2 per section).",
     "    * `// STL:` for original STL context (max 100 chars, truncate with `...`).",
+  ];
+
+  if (prefs.warningsAssumptions) {
+    lines.push(
+      "",
+      "4.  **WARN/ASSUME PLACEMENT:**",
+      "    * `// WARN:` and `// ASSUME:` comments must come from the provided issues[] array.",
+      "    * Do NOT invent new warnings or assumptions.",
+      "    * Place each WARN/ASSUME immediately ABOVE the SCL line/block it refers to.",
+      "    * No top-of-file warning headers. No inline trailing comments.",
+      "    * Max 120 chars per WARN/ASSUME comment."
+    );
+  }
+
+  lines.push(
     "",
-    "4.  **LOGIC CONSTRAINTS (INTERNAL CHECK):**",
+    `${prefs.warningsAssumptions ? "5" : "4"}.  **LOGIC CONSTRAINTS (INTERNAL CHECK):**`,
     "    * **Timers:** No IEC timer FB call inside an `IF` statement. Pass logic to `IN`.",
     "    * **Math:** Flatten all ACCU operations into clean algebraic equations.",
     "    * **Casts:** No identity casts anywhere.",
     "",
-    "5.  **FINAL OUTPUT:**",
-    "    * Provide ONLY the raw SCL code with allowed comments. Nothing else.",
-  ].join("\n");
+    `${prefs.warningsAssumptions ? "6" : "5"}.  **FINAL OUTPUT:**`,
+    "    * Provide ONLY the raw SCL code with allowed comments. Nothing else."
+  );
+
+  return lines.join("\n");
 }

@@ -5,7 +5,7 @@ INPUT CODE:
 
 HARD RULES:
 1) Output MUST be valid JSON only. No extra text. No markdown.
-2) Do NOT invent names. Do NOT guess meanings. Do NOT “correct” names.
+2) Do NOT invent names. Do NOT guess meanings. Do NOT "correct" names.
 3) Do NOT suggest names for Data Blocks. In "dbs", always set "suggested_name" to "".
 4) Deduplicate: each unique address/symbol appears once.
 5) Keep the output schema EXACTLY as specified under JSON OUTPUT FORMAT. Do not add keys.
@@ -46,10 +46,38 @@ TYPE INFERENCE (suggested_type):
 - COUNTER for C n
 - DB for quoted DB symbols in "symbols"
 
+ISSUES DETECTION:
+Scan for patterns that require warnings or assumptions during translation. Only emit issues when truly necessary.
+
+Emit WARN for:
+- Indirect addressing via AR1/AR2 that cannot be resolved statically
+- Use of obsolete/deprecated instructions that may behave differently
+- Timer/counter patterns that require manual verification
+- Potential timing-sensitive code sections
+
+Emit ASSUME for:
+- Type inferences that are ambiguous (e.g., could be INT or WORD)
+- DB structure assumptions when offset layout is unclear
+- Default values assumed for uninitialized variables
+
+Each issue must have:
+- kind: "WARN" or "ASSUME"
+- message: short description (max 120 chars)
+- anchor: object to locate where the issue applies during translation:
+  - { "type": "timer", "value": "T10" } - near timer usage
+  - { "type": "counter", "value": "C5" } - near counter usage
+  - { "type": "db_address", "value": "DB20.DBW0" } - near DB access
+  - { "type": "stl_label", "value": "_skip" } - near a label
+  - { "type": "stl_line_contains", "value": "LAR1" } - near lines containing pattern
+  - { "type": "memory", "value": "MW 10" } - near memory access
+  - { "type": "input", "value": "I 0.0" } - near input usage
+  - { "type": "output", "value": "Q 4.0" } - near output usage
+
 OUTPUT REQUIREMENTS:
 - Every DB number referenced anywhere must appear once in "dbs" with suggested_name "".
 - Every DB offset referenced must appear in "memory" as a "DB n.DB*" address entry.
 - Keep addresses exactly in the normalized forms above.
+- issues[] must be empty [] if no warnings or assumptions are needed.
 
 JSON OUTPUT FORMAT (MUST MATCH EXACTLY):
 {
@@ -59,5 +87,6 @@ JSON OUTPUT FORMAT (MUST MATCH EXACTLY):
   "dbs": [ {"db_number": "10", "suggested_name": ""} ],
   "timers": [ {"address": "T 1", "suggested_type": "TIMER"} ],
   "counters": [ {"address": "C 1", "suggested_type": "COUNTER"} ],
-  "symbols": [ {"name": "Start_Btn", "suggested_type": "BOOL"}, {"name": "Motor_Data", "suggested_type": "DB"} ]
+  "symbols": [ {"name": "Start_Btn", "suggested_type": "BOOL"}, {"name": "Motor_Data", "suggested_type": "DB"} ],
+  "issues": [ {"kind": "WARN", "message": "AR1 indirect addressing may need manual verification", "anchor": {"type": "stl_line_contains", "value": "LAR1"}} ]
 }

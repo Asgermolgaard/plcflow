@@ -3,7 +3,6 @@ import type { CommentPrefs } from "../lib/commentPrefs";
 type Props = {
   value: CommentPrefs;
   onChange: (next: CommentPrefs) => void;
-  mappingAvailable?: boolean;
 };
 
 function SquareButton({
@@ -41,7 +40,7 @@ function SquareButton({
   );
 }
 
-export function CommentSquares({ value, onChange, mappingAvailable = true }: Props) {
+export function CommentSquares({ value, onChange }: Props) {
   const set = (patch: Partial<CommentPrefs>) => onChange({ ...value, ...patch });
 
   return (
@@ -65,15 +64,10 @@ export function CommentSquares({ value, onChange, mappingAvailable = true }: Pro
           onClick={() => set({ logicExplanations: !value.logicExplanations })}
         />
         <SquareButton
-          active={value.variableMappings}
-          disabled={!mappingAvailable}
-          title={
-            mappingAvailable
-              ? "Variable mappings: adds // MAP: old -> new (requires Data Structure)"
-              : "Variable mappings not available in primitive/no-DS mode"
-          }
-          label="M"
-          onClick={() => set({ variableMappings: !value.variableMappings })}
+          active={value.warningsAssumptions}
+          title="Warnings & assumptions: shows // WARN: and // ASSUME: near affected lines"
+          label="!"
+          onClick={() => set({ warningsAssumptions: !value.warningsAssumptions })}
         />
         <SquareButton
           active={value.originalStlLines}

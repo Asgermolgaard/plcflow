@@ -1,18 +1,18 @@
 export type CommentPrefs = {
-  sectionHeaders: boolean;     // // ---
-  variableMappings: boolean;   // // MAP:
-  logicExplanations: boolean;  // // WHY:
-  originalStlLines: boolean;   // // STL:
+  sectionHeaders: boolean;        // H: // ---
+  logicExplanations: boolean;     // ?: // WHY:
+  warningsAssumptions: boolean;   // !: // WARN: and // ASSUME:
+  originalStlLines: boolean;      // S: // STL:
 };
 
 export const DEFAULT_COMMENT_PREFS: CommentPrefs = {
   sectionHeaders: false,
-  variableMappings: false,
   logicExplanations: false,
+  warningsAssumptions: false,
   originalStlLines: false,
 };
 
-const STORAGE_KEY = "plcflow_comment_prefs_v2";
+const STORAGE_KEY = "plcflow_comment_prefs_v3";
 
 export function loadCommentPrefs(): CommentPrefs {
   if (typeof window === "undefined") return DEFAULT_COMMENT_PREFS;
@@ -22,8 +22,8 @@ export function loadCommentPrefs(): CommentPrefs {
     const p = JSON.parse(raw);
     return {
       sectionHeaders: Boolean(p.sectionHeaders),
-      variableMappings: Boolean(p.variableMappings),
       logicExplanations: Boolean(p.logicExplanations),
+      warningsAssumptions: Boolean(p.warningsAssumptions),
       originalStlLines: Boolean(p.originalStlLines),
     };
   } catch {
@@ -39,8 +39,8 @@ export function saveCommentPrefs(prefs: CommentPrefs) {
 export function commentsEnabled(prefs: CommentPrefs): boolean {
   return Boolean(
     prefs.sectionHeaders ||
-      prefs.variableMappings ||
       prefs.logicExplanations ||
+      prefs.warningsAssumptions ||
       prefs.originalStlLines
   );
 }

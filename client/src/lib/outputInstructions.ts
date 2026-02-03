@@ -16,17 +16,15 @@ export function buildOutputInstructionsBlock(prefs: CommentPrefs, ctx: PromptCon
     ].join("\n");
   }
 
-  const allowMappings = Boolean(prefs.variableMappings && ctx.hasDataStructure && !ctx.isPrimitive);
-
   const allowedPrefixes: string[] = [];
   if (prefs.sectionHeaders) allowedPrefixes.push("// ---");
-  if (allowMappings) allowedPrefixes.push("// MAP:");
   if (prefs.logicExplanations) allowedPrefixes.push("// WHY:");
+  if (prefs.warningsAssumptions) allowedPrefixes.push("// WARN:", "// ASSUME:");
   if (prefs.originalStlLines) allowedPrefixes.push("// STL:");
 
   const prefixList = allowedPrefixes.map((p) => `- ${p}`).join("\n");
 
-  return [
+  const lines = [
     "OUTPUT_MODE: COMMENTING (NORMAL)",
     "- Provide ONLY raw SCL code. No markdown. No explanations outside of code comments.",
     "- All comments must use ONLY '//' comments.",
@@ -40,9 +38,20 @@ export function buildOutputInstructionsBlock(prefs: CommentPrefs, ctx: PromptCon
     "- Max 2 comment lines per logical section.",
     "- // WHY: max 80 chars.",
     "- // STL: single line max 100 chars; truncate with '...'.",
-    "",
-    "CLEANUP:",
-    "- Do not output any other comments.",
-    "- If mappings are not allowed (primitive/no-DS), DO NOT emit // MAP: lines.",
-  ].join("\n");
+  ];
+
+  if (prefs.warningsAssumptions) {
+    lines.push(
+      "",
+      "WARN/ASSUME PLACEMENT:",
+      "- // WARN: and // ASSUME: comments must come from the provided issues[] array.",
+      "- Do NOT invent new warnings or assumptions.",
+      "- Place each WARN/ASSUME immediately ABOVE the SCL line/block it refers to.",
+      "- No top-of-file warning headers. No inline trailing comments."
+    );
+  }
+
+  lines.push("", "CLEANUP:", "- Do not output any other comments.");
+
+  return lines.join("\n");
 }

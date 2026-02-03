@@ -1822,7 +1822,7 @@ export async function registerRoutes(
     let chargeResult: Awaited<ReturnType<typeof chargeCredits>> | null = null;
 
     try {
-      const { stlCode, symbolTable, source, target, commentPrefs: rawCommentPrefs } = req.body;
+      const { stlCode, symbolTable, source, target, commentPrefs: rawCommentPrefs, issues: rawIssues } = req.body;
 
       if (!stlCode || typeof stlCode !== "string" || stlCode.trim().length === 0) {
         return res.status(400).json({ error: "STL code is required" });
@@ -1841,6 +1841,9 @@ export async function registerRoutes(
       // Parse comment preferences (Path 2 = has data structure)
       const commentPrefs = parseCommentPrefs(rawCommentPrefs);
       const ctx: PromptContext = { isPrimitive: false, hasDataStructure: true };
+      
+      // Parse issues array from data structure analysis
+      const issues = Array.isArray(rawIssues) ? rawIssues : [];
 
       chargeResult = await chargeCredits(req, requestId);
       if (!chargeResult.ok) {
@@ -1867,10 +1870,17 @@ export async function registerRoutes(
       // Build and inject output instructions block
       const outputInstructions = buildOutputInstructionsBlock(commentPrefs, ctx);
       const symbolTableStr = typeof symbolTable === 'string' ? symbolTable : JSON.stringify(symbolTable, null, 2);
+      
+      // Build issues JSON for WARN/ASSUME placement (only if ! toggle is enabled)
+      const issuesJson = commentPrefs.warningsAssumptions && issues.length > 0
+        ? JSON.stringify(issues, null, 2)
+        : "[]";
+      
       systemPrompt = systemPrompt
         .replace("{INSERT_USER_FILLED_JSON_OR_CSV_HERE}", symbolTableStr)
         .replace("{INSERT_RAW_STL_CODE_HERE}", stlCode)
-        .replace("{OUTPUT_INSTRUCTIONS_BLOCK}", outputInstructions);
+        .replace("{OUTPUT_INSTRUCTIONS_BLOCK}", outputInstructions)
+        .replace("{ISSUES_JSON}", issuesJson);
 
       const anthropic = new Anthropic({ apiKey });
 
@@ -1916,7 +1926,7 @@ export async function registerRoutes(
     let chargeResult: Awaited<ReturnType<typeof chargeCredits>> | null = null;
 
     try {
-      const { stlCode, symbolTable, dbSources, source, target, commentPrefs: rawCommentPrefs } = req.body;
+      const { stlCode, symbolTable, dbSources, source, target, commentPrefs: rawCommentPrefs, issues: rawIssues } = req.body;
       
       console.log("[DEBUG translate-full] Received request:");
       console.log("[DEBUG translate-full] source:", source, "target:", target);
@@ -1951,6 +1961,9 @@ export async function registerRoutes(
       // Parse comment preferences (Path 3 = has data structure)
       const commentPrefs = parseCommentPrefs(rawCommentPrefs);
       const ctx: PromptContext = { isPrimitive: false, hasDataStructure: true };
+      
+      // Parse issues array from data structure analysis
+      const issues = Array.isArray(rawIssues) ? rawIssues : [];
 
       chargeResult = await chargeCredits(req, requestId);
       if (!chargeResult.ok) {
@@ -1988,12 +2001,18 @@ export async function registerRoutes(
       // Build and inject output instructions block
       const outputInstructions = buildOutputInstructionsBlock(commentPrefs, ctx);
       
+      // Build issues JSON for WARN/ASSUME placement (only if ! toggle is enabled)
+      const issuesJson = commentPrefs.warningsAssumptions && issues.length > 0
+        ? JSON.stringify(issues, null, 2)
+        : "[]";
+      
       // Run Prompt 3 for main SCL translation
       let systemPrompt3 = prompt3
         .replace("{INSERT_USER_SYMBOL_JSON}", symbolTableStr)
         .replace("{INSERT_USER_DB_STRUCTURES}", dbStructuresStr)
         .replace("{INSERT_RAW_STL_CODE}", stlCode)
-        .replace("{OUTPUT_INSTRUCTIONS_BLOCK}", outputInstructions);
+        .replace("{OUTPUT_INSTRUCTIONS_BLOCK}", outputInstructions)
+        .replace("{ISSUES_JSON}", issuesJson);
 
       const mainTranslation = await anthropic.messages.create({
         model: "claude-sonnet-4-20250514",

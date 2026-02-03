@@ -1,0 +1,75 @@
+Implement Option A for the 4th comment square by REPLACING the old “Variable mappings” comment feature.
+
+CRITICAL FIRST REQUIREMENT:
+- Replace the “Variable mappings” square/feature with “Warnings & assumptions”.
+- The 4th square must be “!” and controls output of:
+  // WARN: ...
+  // ASSUME: ...
+- Remove/stop using any “variableMappings” behavior in prompts/output rules. It should no longer exist as a comment type.
+
+CONTEXT / DECISIONS (must follow exactly)
+1) The UI uses four small square toggles (no enable switch, no density dropdown):
+   - H = Section headers (// ---)
+   - ? = Logic explanations (// WHY:)
+   - ! = Warnings & assumptions (// WARN: and // ASSUME:)
+   - S = Original STL (// STL:)
+2) If NONE of the squares are selected, generated SCL output must contain absolutely ZERO comments (no // anywhere, including inline).
+3) WARN/ASSUME must be sprinkled locally:
+   - Each // WARN: or // ASSUME: line must appear immediately ABOVE the SCL line or small block it refers to.
+   - No global top-of-file warning header.
+   - No inline trailing comments.
+4) Option A: WARN/ASSUME are produced by the Data Structure/Analyzer step, then placed during translation.
+   - Translation must NOT invent warnings; it must only place warnings provided by the analyzer.
+
+TASKS
+A) Update comment preferences + UI square
+- Update the comment prefs model:
+  - delete/replace “variableMappings”
+  - add “warningsAssumptions” boolean for “!”
+- Update the UI squares:
+  - replace the “M” square with “!”
+  - tooltip: “Warnings & assumptions: shows // WARN: and // ASSUME: near affected lines.”
+- Keep H, ?, S unchanged.
+
+B) Update Data Structure step output to include issues[]
+- Modify the Data Structure prompt output schema to include:
+  issues: Issue[]
+- Each Issue must include:
+  - kind: "WARN" | "ASSUME"
+  - message: short string (max ~120 chars)
+  - anchor: object used to locate placement near translated code, e.g.:
+    { type: "timer", value: "T10" }
+    { type: "db_address", value: "DB20.DBW0" }
+    { type: "stl_label", value: "_skip" }
+    { type: "stl_line_contains", value: "LAR1" }
+    { type: "pattern", value: "ar_indirect_db" }
+- Only emit issues when truly needed; otherwise issues must be [].
+
+C) Carry issues[] forward to translation
+- Ensure issues[] is stored in your run/session state (or returned to client and sent back) so it is available when executing translation prompts (1)/(2)/(3).
+
+D) Translation: place WARN/ASSUME only when “!” is enabled
+- When “!” is enabled, pass issues[] into the translation prompt context and instruct:
+  - Only output WARN/ASSUME comments if they come from issues[] (do not invent new warnings).
+  - Place each warning immediately above the translated SCL line/block that matches its anchor.
+  - No top-of-file warning header; no inline trailing comments.
+- When “!” is disabled, do not emit WARN/ASSUME at all even if issues[] exists.
+- If no squares are selected, enforce SILENT output: no comments of any kind.
+
+E) Update output instruction builder and sanitizer
+- Update the output-instructions builder so it knows the 4th option is WARN/ASSUME (not mappings).
+- Update sanitization rules:
+  - No squares selected => strip ALL comments (full-line and inline).
+  - Allow only the prefixes selected:
+    - H => // ---
+    - ? => // WHY:
+    - ! => // WARN: and // ASSUME:
+    - S => // STL:
+  - Strip everything else.
+  - Strip inline trailing comments always.
+
+ACCEPTANCE TESTS
+1) No squares selected => output contains zero “//” anywhere.
+2) Only “!” selected => only // WARN: and // ASSUME: comment-only lines appear, placed locally above affected code.
+3) “!” off but issues[] exists => no WARN/ASSUME appear.
+4) H/?/S behave as before with their prefixes.

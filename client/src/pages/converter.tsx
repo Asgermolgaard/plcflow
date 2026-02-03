@@ -48,6 +48,17 @@ interface SymbolItem {
   db_source: string;
 }
 
+interface IssueAnchor {
+  type: "timer" | "counter" | "db_address" | "stl_label" | "stl_line_contains" | "memory" | "input" | "output" | "pattern";
+  value: string;
+}
+
+interface Issue {
+  kind: "WARN" | "ASSUME";
+  message: string;
+  anchor: IssueAnchor;
+}
+
 interface DataStructure {
   inputs: DataStructureItem[];
   outputs: DataStructureItem[];
@@ -56,6 +67,7 @@ interface DataStructure {
   counters: DataStructureItem[];
   dbs: DbItem[];
   symbols: SymbolItem[];
+  issues?: Issue[];
 }
 
 type StlSourceType = "s7-300" | "s7-400";
@@ -112,24 +124,6 @@ export default function Converter() {
     saveCommentPrefs(newPrefs);
   }, []);
   
-  // Determine if variable mapping toggle should be available
-  // This is based on wizard state: M toggle available when data structure exists (analysis was performed)
-  // OR when there's already output from a non-primitive translation
-  const mappingAvailable = useMemo(() => {
-    // If data structure analysis has been performed, M is available
-    const hasSymbolData = editedInputs.length > 0 || editedOutputs.length > 0 || 
-      editedMemory.length > 0 || editedTimers.length > 0 || editedCounters.length > 0 || 
-      editedDbs.length > 0;
-    
-    // If there's an active translation context, use it
-    if (translationContext.hasDataStructure || translationContext.isPrimitive) {
-      return !translationContext.isPrimitive && translationContext.hasDataStructure;
-    }
-    
-    // Otherwise, enable M if we have symbol data from analysis
-    return hasSymbolData;
-  }, [translationContext, editedInputs.length, editedOutputs.length, editedMemory.length, editedTimers.length, editedCounters.length, editedDbs.length]);
-
   const authHeaders = useMemo(() => {
     const headers: Record<string, string> = { "Content-Type": "application/json" };
     if (session?.access_token) {
@@ -290,11 +284,12 @@ export default function Converter() {
       const request_id = `stl-mixed-${Date.now()}-${Math.random().toString(36).slice(2)}`;
       const ctx: PromptContext = { isPrimitive: false, hasDataStructure: true };
       setTranslationContext(ctx);
+      const issues = dataStructure?.issues || [];
       const response = await fetch("/api/stl/translate-mixed", {
         method: "POST",
         headers: authHeaders,
         credentials: "include",
-        body: JSON.stringify({ stlCode, symbolTable, request_id, source: stlSource, target: sclTarget, commentPrefs }),
+        body: JSON.stringify({ stlCode, symbolTable, request_id, source: stlSource, target: sclTarget, commentPrefs, issues }),
       });
       const data = await response.json();
       if (!response.ok) {
@@ -340,11 +335,12 @@ export default function Converter() {
       const request_id = `stl-full-${Date.now()}-${Math.random().toString(36).slice(2)}`;
       const ctx: PromptContext = { isPrimitive: false, hasDataStructure: true };
       setTranslationContext(ctx);
+      const issues = dataStructure?.issues || [];
       const response = await fetch("/api/stl/translate-full", {
         method: "POST",
         headers: authHeaders,
         credentials: "include",
-        body: JSON.stringify({ stlCode, symbolTable, dbSources, request_id, source: stlSource, target: sclTarget, commentPrefs }),
+        body: JSON.stringify({ stlCode, symbolTable, dbSources, request_id, source: stlSource, target: sclTarget, commentPrefs, issues }),
       });
       const data = await response.json();
       if (!response.ok) {
@@ -766,7 +762,6 @@ export default function Converter() {
                 <CommentSquares
                   value={commentPrefs}
                   onChange={handleCommentPrefsChange}
-                  mappingAvailable={mappingAvailable}
                 />
               </div>
               {/* Tab switcher - only show when there's output and data blocks */}
