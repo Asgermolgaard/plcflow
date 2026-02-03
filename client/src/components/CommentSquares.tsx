@@ -25,7 +25,7 @@ function SquareButton({
       onClick={onClick}
       disabled={disabled}
       className={[
-        "h-7 w-7 rounded-md border text-xs font-semibold transition",
+        "h-7 px-2 rounded-md border text-xs font-semibold transition",
         disabled
           ? "cursor-not-allowed border-muted bg-muted/50 text-muted-foreground/30"
           : active
@@ -54,25 +54,25 @@ export function CommentSquares({ value, onChange }: Props) {
         <SquareButton
           active={value.sectionHeaders}
           title="Section headers: adds // --- labels"
-          label="H"
+          label="Sections"
           onClick={() => set({ sectionHeaders: !value.sectionHeaders })}
         />
         <SquareButton
           active={value.logicExplanations}
           title="Logic explanations: adds short // WHY: notes"
-          label="?"
+          label="Explain"
           onClick={() => set({ logicExplanations: !value.logicExplanations })}
         />
         <SquareButton
           active={value.warningsAssumptions}
           title="Warnings & assumptions: shows // WARN: and // ASSUME: near affected lines"
-          label="!"
+          label="Warn"
           onClick={() => set({ warningsAssumptions: !value.warningsAssumptions })}
         />
         <SquareButton
           active={value.originalStlLines}
           title="Original STL: adds // STL: context lines"
-          label="S"
+          label="STL"
           onClick={() => set({ originalStlLines: !value.originalStlLines })}
         />
       </div>
