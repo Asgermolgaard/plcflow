@@ -733,7 +733,7 @@ export default function Converter() {
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <div className="flex flex-col gap-3">
-            <div className="flex items-center justify-between gap-4">
+            <div className="flex items-center justify-between gap-4 min-h-[40px]">
               <label className="text-sm font-medium">
                 Input STL Code
               </label>
@@ -754,7 +754,7 @@ export default function Converter() {
           </div>
 
           <div className="flex flex-col gap-3">
-            <div className="flex items-center justify-between gap-4 flex-wrap">
+            <div className="flex items-center justify-between gap-4 flex-wrap min-h-[40px]">
               <label className="text-sm font-medium">
                 Generated SCL Code
               </label>
