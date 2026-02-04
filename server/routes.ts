@@ -2032,12 +2032,20 @@ export async function registerRoutes(
       
       // Determine optimized access value (default to TRUE if not specified)
       const optimizedAccessValue = optimizedAccess === false ? "FALSE" : "TRUE";
+      console.log("[DEBUG DB-translate] optimizedAccess:", optimizedAccess, "→ value:", optimizedAccessValue);
       
       for (const db of dbSources as Array<{ dbName: string; dbSource: string }>) {
         const dbPrompt = dbTranslatorPrompt
           .replace(/\{INSERT_DB_SYMBOL_NAME\}/g, db.dbName)
           .replace("{INSERT_OLD_DB_SOURCE_CODE}", db.dbSource)
           .replace(/\{INSERT_OPTIMIZED_ACCESS_TRUE_OR_FALSE\}/g, optimizedAccessValue);
+
+        // Debug: verify prompt contains correct placeholders replaced
+        console.log("[DEBUG DB-translate] DB:", db.dbName);
+        console.log("[DEBUG DB-translate] Prompt first 400 chars:", dbPrompt.substring(0, 400));
+        console.log("[DEBUG DB-translate] Prompt last 300 chars:", dbPrompt.substring(dbPrompt.length - 300));
+        console.log("[DEBUG DB-translate] Contains S7_Optimized_Access:", dbPrompt.includes("S7_Optimized_Access"));
+        console.log("[DEBUG DB-translate] Contains '" + optimizedAccessValue + "':", dbPrompt.includes(`'${optimizedAccessValue}'`));
 
         const dbTranslation = await anthropic.messages.create({
           model: "claude-sonnet-4-20250514",
@@ -2049,7 +2057,12 @@ export async function registerRoutes(
 
         const dbText = dbTranslation.content.find((block) => block.type === "text");
         if (dbText && dbText.type === "text") {
+          console.log("[DEBUG DB-translate] Response first 300 chars:", dbText.text.substring(0, 300));
+          console.log("[DEBUG DB-translate] Contains DATA_BLOCK:", dbText.text.includes('DATA_BLOCK "'));
+          console.log("[DEBUG DB-translate] Contains VAR:", dbText.text.includes('VAR'));
           translatedDBs.push({ dbName: db.dbName, translatedCode: dbText.text });
+        } else {
+          console.error("[DEBUG DB-translate] No text response for DB:", db.dbName);
         }
       }
 

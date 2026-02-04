@@ -1,0 +1,66 @@
+Replit — we have a bug in the “Data Block Variable” popup DB-source converter (the thing that converts old STEP7 DB source into TIA SCL DATA_BLOCK source).
+
+PROBLEM SYMPTOMS
+- I generated DB10/DB20/DB30 with “Optimized access ON” and again with “Optimized access OFF”.
+- Both outputs are IDENTICAL and look like the ORIGINAL STEP7 DB source (e.g.:
+  DATA_BLOCK DB 10
+  STRUCT ... END_STRUCT
+  types still BOOL/INT/S5TIME
+  no VAR/END_VAR
+  no TIA header: DATA_BLOCK "DB10_Control"
+  no { S7_Optimized_Access := 'TRUE' } or 'FALSE'
+- This means the converter isn’t actually running, or we are rendering the input instead of the model output, or we are calling the wrong prompt/endpoint.
+
+EXPECTED BEHAVIOR
+- The output must be TIA-importable DB SOURCE CODE:
+  - Starts with: DATA_BLOCK "<symbol name>"
+  - Includes the attribute line exactly:
+    { S7_Optimized_Access := '<TRUE or FALSE>' }
+  - Has VERSION (keep existing or insert VERSION : 0.1)
+  - Converts TOP-LEVEL STRUCT…END_STRUCT into VAR…END_VAR (nested STRUCT types must remain STRUCT)
+  - Converts S5TIME -> Time (and normalize casing BOOL->Bool, INT->Int, DINT->DInt, etc.)
+  - Contains BEGIN / END_DATA_BLOCK
+- The ONLY difference between Optimized ON vs OFF should be TRUE vs FALSE in that attribute line.
+
+WHAT TO FIX
+1) Ensure the DB converter popup calls the correct backend route and prompt (the DB source converter prompt), NOT the main STL→SCL translator and NOT a “preview” that just re-displays the input.
+2) Ensure placeholder replacements happen BEFORE calling the model:
+   - Replace {INSERT_DB_SYMBOL_NAME}
+   - Replace {INSERT_OPTIMIZED_ACCESS_TRUE_OR_FALSE} with TRUE or FALSE (no quotes; prompt wraps it)
+   - Replace {INSERT_OLD_DB_SOURCE_CODE}
+3) Ensure the UI displays the MODEL RESPONSE, not the original input source code.
+4) Add logging (temporary) to confirm:
+   - Final prompt string contains “S7_Optimized_Access” and the correct TRUE/FALSE.
+   - Final prompt string contains the old DB source content.
+   - Model response contains `DATA_BLOCK "` and either `'TRUE'` or `'FALSE'`.
+   - If model response does NOT contain `DATA_BLOCK "`, treat as failure and show an error.
+
+DEBUG CHECKLIST (DO THIS)
+- Find the function that fires when user clicks “Translate/Convert DB” in the Data Variable popup.
+- Confirm it calls the DB converter endpoint/prompt (not the STL converter).
+- Print/log:
+  - optimizedAccess value (boolean)
+  - the exact prompt sent to the LLM (first ~300 chars + last ~300 chars)
+  - the first ~300 chars of LLM response
+- Confirm that toggling optimized access changes ONLY the prompt token TRUE/FALSE.
+
+ACCEPTANCE TEST
+Use this DB snippet:
+DATA_BLOCK DB 10
+TITLE = 'Control'
+VERSION : 0.1
+STRUCT
+  RunLatch : BOOL;
+  RuntimeS5 : S5TIME := S5T#0S;
+END_STRUCT
+BEGIN
+END_DATA_BLOCK
+
+With DB name "DB10_Control":
+- Optimized ON output must include: { S7_Optimized_Access := 'TRUE' }
+- Optimized OFF output must include: { S7_Optimized_Access := 'FALSE' }
+- Output must contain VAR/END_VAR (top-level), and S5TIME->Time.
+
+Deliverable
+- Fix the code so the popup returns the correct converted TIA DB source, and the optimized toggle actually changes the attribute line.
+- Remove temporary logs after verified.
