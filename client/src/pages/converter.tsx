@@ -366,6 +366,14 @@ export default function Converter() {
     onSuccess: (data) => {
       const sanitized = sanitizeSclOutput(data.sclCode, commentPrefs, data.ctx);
       setSclOutput(sanitized);
+      // Debug: Log what we received from server
+      console.log("[DEBUG Client] Received translatedDBs:", data.translatedDBs?.length || 0);
+      if (data.translatedDBs?.length > 0) {
+        console.log("[DEBUG Client] First DB name:", data.translatedDBs[0].dbName);
+        console.log("[DEBUG Client] First DB code (first 200 chars):", data.translatedDBs[0].translatedCode?.substring(0, 200));
+        console.log("[DEBUG Client] First DB contains DATA_BLOCK:", data.translatedDBs[0].translatedCode?.includes('DATA_BLOCK "'));
+        console.log("[DEBUG Client] First DB contains VAR:", data.translatedDBs[0].translatedCode?.includes('VAR'));
+      }
       setTranslatedDBs(data.translatedDBs || []);
       queryClient.invalidateQueries({ queryKey: ['/api/balance'] });
       toast({
@@ -930,7 +938,10 @@ export default function Converter() {
                       {/* Body: accordion list of all blocks */}
                       <div className="flex-1 overflow-auto px-4">
                         <Accordion type="multiple" className="w-full">
-                          {translatedDBs.map((db, idx) => (
+                          {translatedDBs.map((db, idx) => {
+                            // Debug: Log what we're rendering
+                            console.log(`[DEBUG Render] DB ${idx} name: ${db.dbName}, code starts with: ${db.translatedCode?.substring(0, 50)}`);
+                            return (
                             <AccordionItem key={idx} value={`db-${idx}`}>
                               <AccordionTrigger className="text-sm" data-testid={`accordion-trigger-${idx}`}>
                                 {db.dbName}
@@ -970,7 +981,8 @@ export default function Converter() {
                                 </div>
                               </AccordionContent>
                             </AccordionItem>
-                          ))}
+                          );
+                          })}
                         </Accordion>
                       </div>
                     </div>

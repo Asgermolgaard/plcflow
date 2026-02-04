@@ -1,0 +1,51 @@
+We confirmed the DB conversion LLM response is correct (logs show DATA_BLOCK "DB10_Control", S7_Optimized_Access TRUE/FALSE, VAR/END_VAR, S5TIME->Time). BUT the UI still shows the original STEP7 DB input (DATA_BLOCK DB 10 / STRUCT / S5TIME). So the bug is in client state/rendering or response mapping (we’re showing oldSource, not convertedSource).
+
+TASK: Fix frontend so the Data Block popup and the “Translated Data Blocks” output uses the converted DB source returned by the server.
+
+1) Verify network response payload
+- In the DB conversion API call (convert DB), inspect the JSON response and confirm which field contains the converted text.
+  Example: { converted: "..."} or { output: "..."} or { text: "..."}.
+- Ensure the client reads the correct field when setting state.
+
+2) Fix state assignment (most likely bug)
+- Find the Data Variable / Data Block popup component state.
+- We have both:
+  - old DB source input text (what user pasted)
+  - converted DB output text (from server)
+- Ensure the UI binds the output textarea/preview to the converted output, not the input.
+  i.e. render `db.convertedSource ?? ""` instead of `db.oldSource`.
+
+3) Fix key mismatch / fallback logic (common cause)
+- If converted DB sources are stored in a map/object, check what key is used:
+  - key by dbSymbolName (e.g. "DB10_Control") OR db_number ("10") consistently.
+- If current code stores converted output under symbol name but UI looks up by dbNumber (or vice versa), it will always miss and fall back to input.
+- Fix by storing a single array/object per DB:
+  { dbNumber, dbSymbolName, oldSource, convertedSource, optimizedAccess }
+  and render convertedSource.
+
+4) Prevent silent fallback to old input
+- Search for any logic like:
+  `displayText = convertedText || oldText`
+- Remove fallback in the display area. If convertedText is empty, show an error state (“Conversion failed”) instead of showing oldText, because that makes it look like “conversion did nothing”.
+
+5) Confirm optimized toggle affects displayed output
+- When optimizedAccess is toggled and user converts, the displayed output MUST update and show:
+  { S7_Optimized_Access := 'TRUE' } or 'FALSE'
+- Ensure the toggle value is included in the conversion request, and the UI does not reuse a cached converted result from the previous toggle.
+
+6) Add a quick verification log (temporary)
+After setting state with response, log:
+- dbSymbolName/dbNumber
+- first 120 chars of convertedSource
+- which field the UI is rendering (old vs converted)
+Remove after confirmation.
+
+ACCEPTANCE TEST
+- Paste a STEP7 DB source with S5TIME.
+- Convert with optimized TRUE -> UI output shows:
+  DATA_BLOCK "DB10_Control"
+  { S7_Optimized_Access := 'TRUE' }
+  VAR
+  RuntimeS5 : Time := T#0S;
+- Convert with optimized FALSE -> UI output shows same but 'FALSE'.
+- The UI must NOT show the original STRUCT/S5TIME text after conversion.
