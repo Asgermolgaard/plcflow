@@ -1,0 +1,85 @@
+We verified the DB converter route uses the correct system prompt (we tested with a system prompt that always outputs "90" and the response was 90). So the DB conversion failure is an INPUT / wiring bug, not prompt selection.
+
+CURRENT BUG
+- When using the real DB conversion system prompt, the output is NOT converted: it matches the original STEP7 DB source (DATA_BLOCK DB 10, STRUCT, S5TIME, etc).
+- Optimized ON vs OFF makes no difference.
+- Therefore the converter is either not receiving the correct inputs (dbName, optimized flag, old source), OR a post-step overwrites the model output with the original input.
+
+YOUR TASK (DO NOT CHANGE UI)
+1) Instrument the DB conversion request (temporary logs)
+- In the code path that calls the LLM for DB conversion, log the exact messages being sent:
+  - system message first 300 chars
+  - user message first 300 chars
+  - user message last 300 chars
+  - optimizedAccess value used
+  - dbSymbolName used
+- Also log first 300 chars of model response.
+
+2) Confirm the LLM inputs are correct
+The LLM call must satisfy ALL:
+- system prompt contains the conversion rules text (must include "Convert an old ... Data Block ... into TIA SCL DATA_BLOCK source")
+- user content (or injected placeholder) contains the FULL original DB source, including "DATA_BLOCK DB"
+- dbSymbolName is present (either injected into the system prompt or included in the user message)
+- optimizedAccess is present and is inserted as EXACTLY "TRUE" or "FALSE" (uppercase)
+
+3) Fix placeholder injection (most likely failure)
+If the system prompt template uses placeholders:
+- Replace {INSERT_DB_SYMBOL_NAME}
+- Replace {INSERT_OLD_DB_SOURCE_CODE}
+- Replace {INSERT_OPTIMIZED_ACCESS_TRUE_OR_FALSE} with "TRUE" or "FALSE" (uppercase, no extra quotes)
+Add a unit helper: buildDbPrompt(template, {dbName, optimizedAccess, oldSource}) that throws if any placeholder remains.
+
+4) Prefer a safer structure (recommended)
+If placeholder injection is fragile, refactor the LLM messages to remove placeholders entirely:
+- Keep the RULES as the system prompt (static string).
+- Put the inputs in the user message like:
+
+DB Name: "DB10_Control"
+Optimized Access: TRUE
+Old Source:
+<full STEP7 DB source here>
+
+This prevents "missing placeholder" bugs forever.
+
+5) Add a hard validation gate (prevents silent failure)
+After the LLM responds, validate:
+- Must contain `DATA_BLOCK "` (quoted name form)
+- Must contain `S7_Optimized_Access`
+- Must contain `VAR` and `END_VAR`
+- Must contain `END_DATA_BLOCK`
+If validation fails:
+- DO NOT silently show the input.
+- Return an error "DB conversion failed: inputs not injected or wrong prompt wiring."
+- Log the prompt and response snippet for debugging.
+
+6) Confirm optimized toggle actually changes output
+Run the same DB with optimizedAccess TRUE and FALSE.
+Expected difference: ONLY the attribute line changes TRUE/FALSE.
+
+ACCEPTANCE TEST
+Input old DB source:
+DATA_BLOCK DB 10
+TITLE = 'Control'
+VERSION : 0.1
+STRUCT
+  RunLatch : BOOL;
+  RuntimeS5 : S5TIME := S5T#0S;
+END_STRUCT
+BEGIN
+END_DATA_BLOCK
+
+dbSymbolName = "DB10_Control"
+
+Expected output includes:
+DATA_BLOCK "DB10_Control"
+{ S7_Optimized_Access := 'TRUE' }  (or FALSE)
+VAR
+...
+RuntimeS5 : Time := T#0S;
+END_VAR
+BEGIN
+END_DATA_BLOCK
+
+DELIVERABLE
+- Fix the DB conversion so it actually converts, and optimizedAccess affects the attribute line.
+- Remove temporary logs after verified.
