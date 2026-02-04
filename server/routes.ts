@@ -1926,7 +1926,7 @@ export async function registerRoutes(
     let chargeResult: Awaited<ReturnType<typeof chargeCredits>> | null = null;
 
     try {
-      const { stlCode, symbolTable, dbSources, source, target, commentPrefs: rawCommentPrefs, issues: rawIssues } = req.body;
+      const { stlCode, symbolTable, dbSources, source, target, commentPrefs: rawCommentPrefs, issues: rawIssues, optimizedAccess } = req.body;
       
       console.log("[DEBUG translate-full] Received request:");
       console.log("[DEBUG translate-full] source:", source, "target:", target);
@@ -2030,10 +2030,14 @@ export async function registerRoutes(
       // Translate each DB using db_translator prompt
       const translatedDBs: Array<{ dbName: string; translatedCode: string }> = [];
       
+      // Determine optimized access value (default to TRUE if not specified)
+      const optimizedAccessValue = optimizedAccess === false ? "FALSE" : "TRUE";
+      
       for (const db of dbSources as Array<{ dbName: string; dbSource: string }>) {
         const dbPrompt = dbTranslatorPrompt
           .replace(/\{INSERT_DB_SYMBOL_NAME\}/g, db.dbName)
-          .replace("{INSERT_OLD_DB_SOURCE_CODE}", db.dbSource);
+          .replace("{INSERT_OLD_DB_SOURCE_CODE}", db.dbSource)
+          .replace(/\{INSERT_OPTIMIZED_ACCESS_TRUE_OR_FALSE\}/g, optimizedAccessValue);
 
         const dbTranslation = await anthropic.messages.create({
           model: "claude-sonnet-4-20250514",

@@ -118,6 +118,18 @@ export default function Converter() {
   const [commentPrefs, setCommentPrefs] = useState<CommentPrefs>(loadCommentPrefs);
   const [translationContext, setTranslationContext] = useState<PromptContext>({ isPrimitive: false, hasDataStructure: false });
   
+  // Optimized Access preference for DB translation (localStorage persisted)
+  const [optimizedAccess, setOptimizedAccess] = useState<boolean>(() => {
+    if (typeof window === "undefined") return true;
+    const stored = window.localStorage.getItem("plcflow_db_optimized_access_default");
+    return stored === null ? true : stored === "true";
+  });
+  
+  // Save optimized access preference when it changes
+  useEffect(() => {
+    window.localStorage.setItem("plcflow_db_optimized_access_default", String(optimizedAccess));
+  }, [optimizedAccess]);
+  
   // Save comment preferences when they change
   const handleCommentPrefsChange = useCallback((newPrefs: CommentPrefs) => {
     setCommentPrefs(newPrefs);
@@ -331,7 +343,7 @@ export default function Converter() {
 
   // Wizard: Full translation (Path 3)
   const translateFullMutation = useMutation({
-    mutationFn: async ({ stlCode, symbolTable, dbSources }: { stlCode: string; symbolTable: Record<string, string>; dbSources: Array<{ dbName: string; dbSource: string }> }) => {
+    mutationFn: async ({ stlCode, symbolTable, dbSources, optimizedAccessFlag }: { stlCode: string; symbolTable: Record<string, string>; dbSources: Array<{ dbName: string; dbSource: string }>; optimizedAccessFlag: boolean }) => {
       const request_id = `stl-full-${Date.now()}-${Math.random().toString(36).slice(2)}`;
       const ctx: PromptContext = { isPrimitive: false, hasDataStructure: true };
       setTranslationContext(ctx);
@@ -340,7 +352,7 @@ export default function Converter() {
         method: "POST",
         headers: authHeaders,
         credentials: "include",
-        body: JSON.stringify({ stlCode, symbolTable, dbSources, request_id, source: stlSource, target: sclTarget, commentPrefs, issues }),
+        body: JSON.stringify({ stlCode, symbolTable, dbSources, request_id, source: stlSource, target: sclTarget, commentPrefs, issues, optimizedAccess: optimizedAccessFlag }),
       });
       const data = await response.json();
       if (!response.ok) {
@@ -479,9 +491,9 @@ export default function Converter() {
       translateMixedMutation.mutate({ stlCode: stlInput, symbolTable });
     } else {
       console.log("[DEBUG handleTranslateFull] → calling translateFullMutation (Prompt 3)");
-      translateFullMutation.mutate({ stlCode: stlInput, symbolTable, dbSources });
+      translateFullMutation.mutate({ stlCode: stlInput, symbolTable, dbSources, optimizedAccessFlag: optimizedAccess });
     }
-  }, [editedDbs, editedSymbols, stlInput, buildSymbolTable, translateMixedMutation, translateFullMutation]);
+  }, [editedDbs, editedSymbols, stlInput, buildSymbolTable, translateMixedMutation, translateFullMutation, optimizedAccess]);
 
   // Edit mode handlers (post-translation editing)
   const handleEditDataStructure = useCallback(() => {
@@ -1167,6 +1179,33 @@ export default function Converter() {
           </DialogHeader>
           
           <div className="py-4 space-y-4">
+            {/* Optimized Access Toggle */}
+            <div className="p-3 rounded-lg bg-muted/50 border border-border">
+              <div className="flex items-center justify-between gap-4">
+                <div className="flex-1">
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-medium">Optimized access</span>
+                    <span className="text-xs text-muted-foreground">(recommended)</span>
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    {optimizedAccess 
+                      ? "Best for symbolic access in S7-1200/1500" 
+                      : "Classic layout for systems relying on fixed offsets"}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setOptimizedAccess(!optimizedAccess)}
+                  className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${optimizedAccess ? 'bg-primary' : 'bg-muted'}`}
+                  data-testid="toggle-optimized-access"
+                >
+                  <span
+                    className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-background shadow-lg ring-0 transition-transform ${optimizedAccess ? 'translate-x-5' : 'translate-x-0'}`}
+                  />
+                </button>
+              </div>
+            </div>
+            
             {editedDbs.map((db, idx) => (
               <div key={`db-source-${idx}`}>
                 <label className="text-sm font-medium mb-2 block">
