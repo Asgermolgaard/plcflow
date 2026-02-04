@@ -2032,7 +2032,17 @@ export async function registerRoutes(
       
       // Determine optimized access value (default to TRUE if not specified)
       const optimizedAccessValue = optimizedAccess === false ? "FALSE" : "TRUE";
-      console.log("[DEBUG DB-translate] optimizedAccess:", optimizedAccess, "→ value:", optimizedAccessValue);
+      
+      // Validation helper for DB conversion output
+      const validateDbConversion = (output: string, dbName: string): { valid: boolean; errors: string[] } => {
+        const errors: string[] = [];
+        if (!output.includes('DATA_BLOCK "')) errors.push('Missing DATA_BLOCK "<name>" format');
+        if (!output.includes('S7_Optimized_Access')) errors.push('Missing S7_Optimized_Access attribute');
+        if (!output.includes('VAR')) errors.push('Missing VAR section');
+        if (!output.includes('END_VAR')) errors.push('Missing END_VAR');
+        if (!output.includes('END_DATA_BLOCK')) errors.push('Missing END_DATA_BLOCK');
+        return { valid: errors.length === 0, errors };
+      };
       
       for (const db of dbSources as Array<{ dbName: string; dbSource: string }>) {
         const dbPrompt = dbTranslatorPrompt
@@ -2040,12 +2050,13 @@ export async function registerRoutes(
           .replace("{INSERT_OLD_DB_SOURCE_CODE}", db.dbSource)
           .replace(/\{INSERT_OPTIMIZED_ACCESS_TRUE_OR_FALSE\}/g, optimizedAccessValue);
 
-        // Debug: verify prompt contains correct placeholders replaced
-        console.log("[DEBUG DB-translate] DB:", db.dbName);
-        console.log("[DEBUG DB-translate] Prompt first 400 chars:", dbPrompt.substring(0, 400));
-        console.log("[DEBUG DB-translate] Prompt last 300 chars:", dbPrompt.substring(dbPrompt.length - 300));
-        console.log("[DEBUG DB-translate] Contains S7_Optimized_Access:", dbPrompt.includes("S7_Optimized_Access"));
-        console.log("[DEBUG DB-translate] Contains '" + optimizedAccessValue + "':", dbPrompt.includes(`'${optimizedAccessValue}'`));
+        // Verify placeholders were replaced correctly
+        if (dbPrompt.includes("{INSERT_DB_SYMBOL_NAME}") || 
+            dbPrompt.includes("{INSERT_OLD_DB_SOURCE_CODE}") || 
+            dbPrompt.includes("{INSERT_OPTIMIZED_ACCESS_TRUE_OR_FALSE}")) {
+          console.error("[DB-translate] Placeholder injection failed for DB:", db.dbName);
+          throw new Error(`DB conversion failed: placeholder injection incomplete for ${db.dbName}`);
+        }
 
         const dbTranslation = await anthropic.messages.create({
           model: "claude-sonnet-4-20250514",
@@ -2057,12 +2068,16 @@ export async function registerRoutes(
 
         const dbText = dbTranslation.content.find((block) => block.type === "text");
         if (dbText && dbText.type === "text") {
-          console.log("[DEBUG DB-translate] Response first 300 chars:", dbText.text.substring(0, 300));
-          console.log("[DEBUG DB-translate] Contains DATA_BLOCK:", dbText.text.includes('DATA_BLOCK "'));
-          console.log("[DEBUG DB-translate] Contains VAR:", dbText.text.includes('VAR'));
+          // Validate the conversion output
+          const validation = validateDbConversion(dbText.text, db.dbName);
+          if (!validation.valid) {
+            console.error(`[DB-translate] Validation failed for ${db.dbName}:`, validation.errors);
+            console.error("[DB-translate] Response snippet:", dbText.text.substring(0, 200));
+            throw new Error(`DB conversion failed for ${db.dbName}: ${validation.errors.join(', ')}`);
+          }
           translatedDBs.push({ dbName: db.dbName, translatedCode: dbText.text });
         } else {
-          console.error("[DEBUG DB-translate] No text response for DB:", db.dbName);
+          throw new Error(`DB conversion failed: no response for ${db.dbName}`);
         }
       }
 
