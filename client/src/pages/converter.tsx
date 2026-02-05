@@ -481,16 +481,9 @@ export default function Converter() {
         })),
     ];
 
-    console.log("[DEBUG handleTranslateFull] symbolTable:", JSON.stringify(symbolTable, null, 2));
-    console.log("[DEBUG handleTranslateFull] dbSources count:", dbSources.length);
-    console.log("[DEBUG handleTranslateFull] dbSources:", JSON.stringify(dbSources, null, 2));
-    console.log("[DEBUG handleTranslateFull] stlInput length:", stlInput.length);
-
     if (dbSources.length === 0) {
-      console.log("[DEBUG handleTranslateFull] → calling translateMixedMutation (Prompt 2)");
       translateMixedMutation.mutate({ stlCode: stlInput, symbolTable });
     } else {
-      console.log("[DEBUG handleTranslateFull] → calling translateFullMutation (Prompt 3)");
       translateFullMutation.mutate({ stlCode: stlInput, symbolTable, dbSources, optimizedAccessFlag: optimizedAccess });
     }
   }, [editedDbs, editedSymbols, stlInput, buildSymbolTable, translateMixedMutation, translateFullMutation, optimizedAccess]);
