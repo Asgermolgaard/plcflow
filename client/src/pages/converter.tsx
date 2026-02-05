@@ -768,29 +768,6 @@ export default function Converter() {
                 onChange={handleCommentPrefsChange}
               />
             </div>
-            {/* Tab switcher - only show when there's output and data blocks */}
-            {sclOutput && translatedDBs.length > 0 && (
-              <div className="flex items-center gap-1 bg-muted rounded-md p-1 self-start">
-                <Button
-                  variant={outputTab === "scl" ? "secondary" : "ghost"}
-                  size="sm"
-                  onClick={() => setOutputTab("scl")}
-                  className="h-7 px-3 text-xs"
-                  data-testid="tab-scl"
-                >
-                  SCL
-                </Button>
-                <Button
-                  variant={outputTab === "datablocks" ? "secondary" : "ghost"}
-                  size="sm"
-                  onClick={() => setOutputTab("datablocks")}
-                  className="h-7 px-3 text-xs"
-                  data-testid="tab-datablocks"
-                >
-                  Data Blocks ({translatedDBs.length})
-                </Button>
-              </div>
-            )}
             <Card className="flex-1 min-h-[55vh] p-0 overflow-hidden relative">
               {isLoading ? (
                 <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-card">
@@ -809,47 +786,73 @@ export default function Converter() {
                 </div>
               ) : sclOutput ? (
                 <div className="h-full min-h-[55vh] flex flex-col">
-                  {/* Edit Buttons - Always at top */}
-                  {(editedInputs.length > 0 || editedOutputs.length > 0 || editedMemory.length > 0 || editedTimers.length > 0 || editedCounters.length > 0 || editedDbs.length > 0) && (
-                    <div className="border-b p-4 flex flex-wrap gap-2 flex-shrink-0">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={handleEditDataStructure}
-                        className="gap-1.5"
-                        data-testid="button-edit-data-structure"
-                      >
-                        <Pencil className="w-3.5 h-3.5" />
-                        Edit Structure
-                      </Button>
-                      {editedDbs.length > 0 && (
+                  {/* Top control row - tabs and action buttons */}
+                  <div className="border-b p-4 flex flex-wrap items-center gap-2 flex-shrink-0">
+                    {/* Tab switcher - only show when there are data blocks */}
+                    {translatedDBs.length > 0 && (
+                      <div className="flex items-center gap-1 bg-muted rounded-md p-1">
+                        <Button
+                          variant={outputTab === "scl" ? "secondary" : "ghost"}
+                          size="sm"
+                          onClick={() => setOutputTab("scl")}
+                          className="h-7 px-3 text-xs"
+                          data-testid="tab-scl"
+                        >
+                          SCL
+                        </Button>
+                        <Button
+                          variant={outputTab === "datablocks" ? "secondary" : "ghost"}
+                          size="sm"
+                          onClick={() => setOutputTab("datablocks")}
+                          className="h-7 px-3 text-xs"
+                          data-testid="tab-datablocks"
+                        >
+                          Data Blocks ({translatedDBs.length})
+                        </Button>
+                      </div>
+                    )}
+                    {/* Edit buttons */}
+                    {(editedInputs.length > 0 || editedOutputs.length > 0 || editedMemory.length > 0 || editedTimers.length > 0 || editedCounters.length > 0 || editedDbs.length > 0) && (
+                      <>
                         <Button
                           variant="outline"
                           size="sm"
-                          onClick={handleEditDbVariables}
+                          onClick={handleEditDataStructure}
                           className="gap-1.5"
-                          data-testid="button-edit-db-variables"
+                          data-testid="button-edit-data-structure"
                         >
-                          <FileText className="w-3.5 h-3.5" />
-                          Edit DB Vars
+                          <Pencil className="w-3.5 h-3.5" />
+                          Edit Structure
                         </Button>
-                      )}
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => {
-                          const textWithCRLF = sclOutput.replace(/\n/g, "\r\n");
-                          navigator.clipboard.writeText(textWithCRLF);
-                          toast({ title: "Copied", description: "SCL code copied to clipboard." });
-                        }}
-                        className="gap-1.5"
-                        data-testid="button-copy-scl"
-                      >
-                        <Copy className="w-3.5 h-3.5" />
-                        Copy
-                      </Button>
-                    </div>
-                  )}
+                        {editedDbs.length > 0 && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={handleEditDbVariables}
+                            className="gap-1.5"
+                            data-testid="button-edit-db-variables"
+                          >
+                            <FileText className="w-3.5 h-3.5" />
+                            Edit DB Vars
+                          </Button>
+                        )}
+                      </>
+                    )}
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        const textWithCRLF = sclOutput.replace(/\n/g, "\r\n");
+                        navigator.clipboard.writeText(textWithCRLF);
+                        toast({ title: "Copied", description: "SCL code copied to clipboard." });
+                      }}
+                      className="gap-1.5"
+                      data-testid="button-copy-scl"
+                    >
+                      <Copy className="w-3.5 h-3.5" />
+                      Copy
+                    </Button>
+                  </div>
 
                   {/* SCL Tab Content */}
                   {(outputTab === "scl" || translatedDBs.length === 0) && (
