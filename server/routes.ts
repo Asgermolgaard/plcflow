@@ -478,35 +478,39 @@ export async function registerRoutes(
     }
   });
 
-  // Helper: Extract input addresses from symbol table for verification
-  function extractInputAddresses(symbolTable: Record<string, unknown> | string | null): string[] {
-    if (!symbolTable) return [];
+  // Helper: Extract input addresses and names from symbol table for verification
+  function extractInputInfo(symbolTable: Record<string, unknown> | string | null): { inputAddresses: string[]; inputNames: string[] } {
+    if (!symbolTable) return { inputAddresses: [], inputNames: [] };
     
     let symbols: Record<string, unknown>;
     if (typeof symbolTable === 'string') {
       try {
         symbols = JSON.parse(symbolTable);
       } catch {
-        return [];
+        return { inputAddresses: [], inputNames: [] };
       }
     } else {
       symbols = symbolTable;
     }
     
     const inputAddresses: string[] = [];
-    for (const [, value] of Object.entries(symbols)) {
+    const inputNames: string[] = [];
+    
+    for (const [name, value] of Object.entries(symbols)) {
       const addr = typeof value === 'string' ? value : (value as { address?: string })?.address;
       if (addr && typeof addr === 'string') {
-        // Convert "I 0.0" to "%I0.0" format
+        // Check if this is an input address
         const match = addr.match(/^I\s*(\d+)\.(\d+)$/i);
         if (match) {
           inputAddresses.push(`%I${match[1]}.${match[2]}`);
+          inputNames.push(name);
         } else if (addr.startsWith('%I')) {
           inputAddresses.push(addr);
+          inputNames.push(name);
         }
       }
     }
-    return inputAddresses;
+    return { inputAddresses, inputNames };
   }
 
   // Helper: Check if any comments are enabled
@@ -1849,6 +1853,10 @@ export async function registerRoutes(
       });
 
       if (!verifyResult.ok) {
+        // Refund credits on verification failure
+        if (chargeResult?.ok && chargeResult.ownerType && chargeResult.ownerId) {
+          await refundCredits(chargeResult.ownerType, chargeResult.ownerId, requestId);
+        }
         return res.status(422).json({
           ok: false,
           error: "SCL verification failed after 3 repair attempts",
@@ -1969,7 +1977,7 @@ export async function registerRoutes(
       // Run deterministic verify+repair loop
       const allowComments = areCommentsAllowed(commentPrefs);
       const commentPolicy = { mode: allowComments ? "comments_allowed" : "no_comments" };
-      const inputAddresses = extractInputAddresses(symbolTable);
+      const { inputAddresses, inputNames } = extractInputInfo(symbolTable);
       
       const verifyResult = await verifyRepairDeterministicLoop({
         originalStl: stlCode,
@@ -1978,12 +1986,16 @@ export async function registerRoutes(
         initialScl: sanitizedScl,
         commentPolicyJson: JSON.stringify(commentPolicy),
         allowComments,
-        inputNames: [],
+        inputNames,
         inputAddresses,
         maxAttempts: 3,
       });
 
       if (!verifyResult.ok) {
+        // Refund credits on verification failure
+        if (chargeResult?.ok && chargeResult.ownerType && chargeResult.ownerId) {
+          await refundCredits(chargeResult.ownerType, chargeResult.ownerId, requestId);
+        }
         return res.status(422).json({
           ok: false,
           error: "SCL verification failed after 3 repair attempts",
@@ -2171,7 +2183,7 @@ export async function registerRoutes(
       // Run deterministic verify+repair loop for main SCL
       const allowComments = areCommentsAllowed(commentPrefs);
       const commentPolicy = { mode: allowComments ? "comments_allowed" : "no_comments" };
-      const inputAddresses = extractInputAddresses(symbolTable);
+      const { inputAddresses, inputNames } = extractInputInfo(symbolTable);
       
       const verifyResult = await verifyRepairDeterministicLoop({
         originalStl: stlCode,
@@ -2180,12 +2192,16 @@ export async function registerRoutes(
         initialScl: sanitizedScl,
         commentPolicyJson: JSON.stringify(commentPolicy),
         allowComments,
-        inputNames: [],
+        inputNames,
         inputAddresses,
         maxAttempts: 3,
       });
 
       if (!verifyResult.ok) {
+        // Refund credits on verification failure
+        if (chargeResult?.ok && chargeResult.ownerType && chargeResult.ownerId) {
+          await refundCredits(chargeResult.ownerType, chargeResult.ownerId, requestId);
+        }
         return res.status(422).json({
           ok: false,
           error: "SCL verification failed after 3 repair attempts",

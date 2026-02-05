@@ -65,6 +65,26 @@ Preferred communication style: Simple, everyday language.
   4. Translation places `// WARN:` and `// ASSUME:` comments near affected code based on anchors
 - **Post-processing**: `sanitizeSclOutput()` strips comments not matching enabled prefixes
 
+### Deterministic Verify+Repair Loop
+After LLM translation, all SCL output goes through a deterministic verification loop:
+- **Verifier**: `server/verify/sclDeterministicVerifier.ts` - Checks for common SCL errors
+- **Repair Prompt**: `server/prompts/sclDeterministicRepair.ts` - LLM prompt to fix issues
+- **Loop Orchestrator**: `server/verify/sclDeterministicLoop.ts` - Runs verify→repair up to 3 times
+
+**Verification Checks**:
+- MARKDOWN_FENCE: No markdown fences in output
+- COMMENTS_FORBIDDEN: No comments when all comment toggles are off
+- STL_LEAK: No STL mnemonics in SCL output
+- SELF_ASSIGNMENT: No X := X statements
+- ASSIGN_TO_INPUT: Inputs are read-only
+- TIMER_CALL_IN_IF: Timer calls must be outside IF blocks
+- TIMER_PROPERTY_ASSIGN: No Timer.IN/PT := assignments
+- S5T_LITERAL_IN_SCL: Replace S5T# with T# literals
+
+**API Response Contract**:
+- Success: `{ ok: true, sclCode, attempts_used, deterministic_report }`
+- Failure after 3 attempts: HTTP 422 with `{ ok: false, scl_current, deterministic_report, attempt, max_attempts }`
+
 ## External Dependencies
 
 ### AI/ML Services

@@ -2,20 +2,25 @@ import Anthropic from "@anthropic-ai/sdk";
 import { verifySclDeterministic, VerifyResult } from "./sclDeterministicVerifier";
 import { SCL_DETERMINISTIC_REPAIR_SYSTEM_PROMPT } from "../prompts/sclDeterministicRepair";
 
-const anthropic = new Anthropic();
-
 async function callLLM(systemPrompt: string, vars: Record<string, string>): Promise<string> {
   let final = systemPrompt;
   for (const [k, v] of Object.entries(vars)) {
     final = final.replaceAll(`{${k}}`, v);
   }
 
+  const apiKey = process.env.ANTHROPIC_API_KEY;
+  if (!apiKey) {
+    throw new Error("ANTHROPIC_API_KEY not configured for repair");
+  }
+
+  const anthropic = new Anthropic({ apiKey });
   const message = await anthropic.messages.create({
     model: "claude-sonnet-4-20250514",
     max_tokens: 8192,
     temperature: 0,
+    system: final,
     messages: [
-      { role: "user", content: final }
+      { role: "user", content: "Fix the SCL code according to the errors in the report." }
     ]
   });
 
