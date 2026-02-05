@@ -14,6 +14,7 @@ import Stripe from "stripe";
 import { parseCommentPrefs, DEFAULT_COMMENT_PREFS } from "./utils/commentPrefs";
 import { buildOutputInstructionsBlock, type PromptContext } from "./utils/outputInstructions";
 import { sanitizeSclOutput } from "./utils/sclSanitizer";
+import { verifyRepairDeterministicLoop } from "./verify/sclDeterministicLoop";
 
 // Credit system constants
 const TRANSLATION_COST_CREDITS = 1000;
@@ -476,6 +477,42 @@ export async function registerRoutes(
       return res.status(500).json({ ok: false, error: "Session initialization failed" });
     }
   });
+
+  // Helper: Extract input addresses from symbol table for verification
+  function extractInputAddresses(symbolTable: Record<string, unknown> | string | null): string[] {
+    if (!symbolTable) return [];
+    
+    let symbols: Record<string, unknown>;
+    if (typeof symbolTable === 'string') {
+      try {
+        symbols = JSON.parse(symbolTable);
+      } catch {
+        return [];
+      }
+    } else {
+      symbols = symbolTable;
+    }
+    
+    const inputAddresses: string[] = [];
+    for (const [, value] of Object.entries(symbols)) {
+      const addr = typeof value === 'string' ? value : (value as { address?: string })?.address;
+      if (addr && typeof addr === 'string') {
+        // Convert "I 0.0" to "%I0.0" format
+        const match = addr.match(/^I\s*(\d+)\.(\d+)$/i);
+        if (match) {
+          inputAddresses.push(`%I${match[1]}.${match[2]}`);
+        } else if (addr.startsWith('%I')) {
+          inputAddresses.push(addr);
+        }
+      }
+    }
+    return inputAddresses;
+  }
+
+  // Helper: Check if any comments are enabled
+  function areCommentsAllowed(prefs: { sectionHeaders?: boolean; logicExplanations?: boolean; warningsAssumptions?: boolean; originalStl?: boolean }): boolean {
+    return !!(prefs.sectionHeaders || prefs.logicExplanations || prefs.warningsAssumptions || prefs.originalStl);
+  }
 
   // POST /api/translate - Translation with credit charging
   app.post("/api/translate", async (req, res) => {
@@ -1795,15 +1832,44 @@ export async function registerRoutes(
       // Sanitize output based on comment preferences
       const sanitizedScl = sanitizeSclOutput(textContent.text, commentPrefs, ctx);
 
+      // Run deterministic verify+repair loop
+      const allowComments = areCommentsAllowed(commentPrefs);
+      const commentPolicy = { mode: allowComments ? "comments_allowed" : "no_comments" };
+      
+      const verifyResult = await verifyRepairDeterministicLoop({
+        originalStl: stlCode,
+        dataStructureJson: "{}",
+        dbSourcesJson: "[]",
+        initialScl: sanitizedScl,
+        commentPolicyJson: JSON.stringify(commentPolicy),
+        allowComments,
+        inputNames: [],
+        inputAddresses: [],
+        maxAttempts: 3,
+      });
+
+      if (!verifyResult.ok) {
+        return res.status(422).json({
+          ok: false,
+          error: "SCL verification failed after 3 repair attempts",
+          scl_current: verifyResult.scl_current,
+          deterministic_report: verifyResult.deterministic_report,
+          attempt: verifyResult.attempt,
+          max_attempts: verifyResult.max_attempts,
+        });
+      }
+
       if (chargeResult.userId && chargeResult.isActiveSubscriber && chargeResult.previousBalance !== undefined) {
         await trackOverageIfNeeded(chargeResult.userId, chargeResult.previousBalance, chargeResult.balance || 0);
       }
 
       return res.json({
         ok: true,
-        sclCode: sanitizedScl,
+        sclCode: verifyResult.scl_final,
         balance: chargeResult.balance,
         cost: TRANSLATION_COST_CREDITS,
+        attempts_used: verifyResult.attempts_used,
+        deterministic_report: verifyResult.deterministic_report_final,
       });
     } catch (error: unknown) {
       console.error("STL raw translation error:", error);
@@ -1900,15 +1966,45 @@ export async function registerRoutes(
       // Sanitize output based on comment preferences
       const sanitizedScl = sanitizeSclOutput(textContent.text, commentPrefs, ctx);
 
+      // Run deterministic verify+repair loop
+      const allowComments = areCommentsAllowed(commentPrefs);
+      const commentPolicy = { mode: allowComments ? "comments_allowed" : "no_comments" };
+      const inputAddresses = extractInputAddresses(symbolTable);
+      
+      const verifyResult = await verifyRepairDeterministicLoop({
+        originalStl: stlCode,
+        dataStructureJson: symbolTableStr,
+        dbSourcesJson: "[]",
+        initialScl: sanitizedScl,
+        commentPolicyJson: JSON.stringify(commentPolicy),
+        allowComments,
+        inputNames: [],
+        inputAddresses,
+        maxAttempts: 3,
+      });
+
+      if (!verifyResult.ok) {
+        return res.status(422).json({
+          ok: false,
+          error: "SCL verification failed after 3 repair attempts",
+          scl_current: verifyResult.scl_current,
+          deterministic_report: verifyResult.deterministic_report,
+          attempt: verifyResult.attempt,
+          max_attempts: verifyResult.max_attempts,
+        });
+      }
+
       if (chargeResult.userId && chargeResult.isActiveSubscriber && chargeResult.previousBalance !== undefined) {
         await trackOverageIfNeeded(chargeResult.userId, chargeResult.previousBalance, chargeResult.balance || 0);
       }
 
       return res.json({
         ok: true,
-        sclCode: sanitizedScl,
+        sclCode: verifyResult.scl_final,
         balance: chargeResult.balance,
         cost: TRANSLATION_COST_CREDITS,
+        attempts_used: verifyResult.attempts_used,
+        deterministic_report: verifyResult.deterministic_report_final,
       });
     } catch (error: unknown) {
       console.error("STL mixed translation error:", error);
@@ -2072,16 +2168,46 @@ export async function registerRoutes(
       // Sanitize output based on comment preferences
       const sanitizedScl = sanitizeSclOutput(mainText.text, commentPrefs, ctx);
 
+      // Run deterministic verify+repair loop for main SCL
+      const allowComments = areCommentsAllowed(commentPrefs);
+      const commentPolicy = { mode: allowComments ? "comments_allowed" : "no_comments" };
+      const inputAddresses = extractInputAddresses(symbolTable);
+      
+      const verifyResult = await verifyRepairDeterministicLoop({
+        originalStl: stlCode,
+        dataStructureJson: symbolTableStr,
+        dbSourcesJson: dbStructuresStr,
+        initialScl: sanitizedScl,
+        commentPolicyJson: JSON.stringify(commentPolicy),
+        allowComments,
+        inputNames: [],
+        inputAddresses,
+        maxAttempts: 3,
+      });
+
+      if (!verifyResult.ok) {
+        return res.status(422).json({
+          ok: false,
+          error: "SCL verification failed after 3 repair attempts",
+          scl_current: verifyResult.scl_current,
+          deterministic_report: verifyResult.deterministic_report,
+          attempt: verifyResult.attempt,
+          max_attempts: verifyResult.max_attempts,
+        });
+      }
+
       if (chargeResult.userId && chargeResult.isActiveSubscriber && chargeResult.previousBalance !== undefined) {
         await trackOverageIfNeeded(chargeResult.userId, chargeResult.previousBalance, chargeResult.balance || 0);
       }
 
       return res.json({
         ok: true,
-        sclCode: sanitizedScl,
+        sclCode: verifyResult.scl_final,
         translatedDBs,
         balance: chargeResult.balance,
         cost: TRANSLATION_COST_CREDITS,
+        attempts_used: verifyResult.attempts_used,
+        deterministic_report: verifyResult.deterministic_report_final,
       });
     } catch (error: unknown) {
       console.error("STL full translation error:", error);
