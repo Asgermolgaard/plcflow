@@ -1821,7 +1821,7 @@ export async function registerRoutes(
       const anthropic = new Anthropic({ apiKey });
 
       const message = await anthropic.messages.create({
-        model: "claude-sonnet-4-20250514",
+        model: "claude-opus-4-20250514",
         max_tokens: 8192,
         temperature: 0,
         system: systemPrompt,
@@ -1959,7 +1959,7 @@ export async function registerRoutes(
       const anthropic = new Anthropic({ apiKey });
 
       const message = await anthropic.messages.create({
-        model: "claude-sonnet-4-20250514",
+        model: "claude-opus-4-20250514",
         max_tokens: 8192,
         temperature: 0,
         system: systemPrompt,
@@ -2111,7 +2111,7 @@ export async function registerRoutes(
         .replace("{ISSUES_JSON}", issuesJson);
 
       const mainTranslation = await anthropic.messages.create({
-        model: "claude-sonnet-4-20250514",
+        model: "claude-opus-4-20250514",
         max_tokens: 8192,
         temperature: 0,
         system: systemPrompt3,
