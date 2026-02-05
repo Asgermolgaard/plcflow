@@ -51,6 +51,15 @@ C) Data Type Normalization (TIA S7-1200):
 - TIME -> Time (normalize casing only).
 - DATE/TIME_OF_DAY/DATE_AND_TIME: preserve (normalize casing only if needed).
 
+2b) Time literal conversion (MANDATORY - NEW):
+- If any initializer uses an S5TIME literal like S5T#... (e.g., S5T#1S, S5T#500MS, S5T#2M),
+  and the target variable type is Time (because of S5TIME->Time or TIMER->Time),
+  then convert the initializer literal to the IEC Time literal form:
+    S5T#<duration>  ->  T#<duration>
+  Examples:
+    Time := S5T#1S;    -> Time := T#1S;
+    Time := S5T#500MS; -> Time := T#500MS;
+
 3) Legacy block reference types:
 - BLOCK_DB:
   - If it is clearly used as a DB reference / “DB selector” variable type, convert BLOCK_DB -> DB_ANY.
@@ -74,5 +83,7 @@ FINAL VALIDATION (DO THIS BEFORE OUTPUT):
 - The output starts with DATA_BLOCK "<name>" and includes the attribute line and a VERSION line.
 - The DB members are under VAR ... END_VAR.
 - Nested STRUCT type declarations (if any) remain STRUCT ... END_STRUCT.
+- S5TIME is converted to Time.
+- Any S5T#... initializer for a Time variable is converted to T#...
 - No new comments were added.
 - Output is SCL source that TIA Portal can import.

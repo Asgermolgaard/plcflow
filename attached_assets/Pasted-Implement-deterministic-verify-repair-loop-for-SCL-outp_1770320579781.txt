@@ -1,0 +1,49 @@
+Implement deterministic verify+repair loop for SCL output (no changes to existing translation prompts).
+
+Use these provided file contents:
+- sclDeterministicVerifier.txt = deterministic verifier code
+- sclDeterministicRepair2.txt = repair LLM system prompt
+- sclDeterministicLoop.txt = verify+repair orchestrator loop
+
+1) Create file: server/verify/sclDeterministicVerifier.ts
+- Paste the full contents of sclDeterministicVerifier.txt
+
+2) Create file: prompts/sclDeterministicRepair.ts
+- Paste the full contents of sclDeterministicRepair2.txt
+
+3) Create file: server/verify/sclDeterministicLoop.ts
+- Paste the full contents of sclDeterministicLoop.txt
+- IMPORTANT: Wire callLLM() to the project’s existing OpenAI/LLM helper (remove the throw).
+
+4) Wire into ALL translation endpoints (all 4 conversion paths):
+After the LLM generates SCL (and after any existing sanitizer), run:
+
+verifyRepairDeterministicLoop({
+  originalStl,
+  dataStructureJson: JSON.stringify(dataStructure),
+  dbSourcesJson: JSON.stringify(dbSources ?? []),
+  initialScl: generatedScl,
+  commentPolicyJson: JSON.stringify({ mode: allowComments ? "comments_allowed" : "no_comments" }),
+  allowComments,
+  inputNames: [],                 // optional if available
+  inputAddresses: inputAddresses, // recommended: %I0.0 form
+  maxAttempts: 3
+})
+
+5) Convert data-structure inputs to %I addresses:
+If your analyzer outputs inputs like "I 0.0", map them to "%I0.0" before passing to inputAddresses.
+
+6) API response contract:
+- On success: return { ok:true, scl: scl_final, attempts_used, deterministic_report_final }
+- On fail after 3 tries: return HTTP 422 with
+  { ok:false, scl_current, deterministic_report, attempt, max_attempts }
+
+Acceptance tests:
+- Reject markdown fences
+- Reject STL leakage
+- Reject self-assignments
+- Reject assignment to inputs
+- Reject timer calls inside IF
+- Reject S5T# literals in SCL
+- Enforce “no comments” strictly when disabled
+- Works the same for all STL300/400 → SCL1200/1500 endpoints

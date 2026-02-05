@@ -53,6 +53,15 @@ C) Data Types (S7-1200 compatibility):
 - S5TIME -> Time (MANDATORY).
 - TIME -> Time (normalize casing only).
 
+2b) Time literal conversion (MANDATORY - NEW):
+- If any initializer uses an S5TIME literal like S5T#... (e.g., S5T#1S, S5T#500MS, S5T#2M),
+  and the target variable type is Time (because of S5TIME->Time or TIMER->Time),
+  then convert the initializer literal to the IEC Time literal form:
+    S5T#<duration>  ->  T#<duration>
+  Examples:
+    Time := S5T#1S;    -> Time := T#1S;
+    Time := S5T#500MS; -> Time := T#500MS;
+
 3) Legacy DB reference type:
 - If BLOCK_DB is clearly used as a DB reference / selector variable type, convert BLOCK_DB -> DB_ANY.
 - If uncertain, keep BLOCK_DB unchanged rather than guessing.
@@ -78,7 +87,7 @@ FINAL VALIDATION BEFORE OUTPUT:
 - Members are under VAR ... END_VAR.
 - Nested STRUCT types remain STRUCT ... END_STRUCT.
 - S5TIME converted to Time.
+- Any S5T#... initializer for a Time variable is converted to T#...
 - BEGIN exists and preserves any init if present.
 - No new comments were added.
 - Output is valid DB source that TIA Portal can import.
-

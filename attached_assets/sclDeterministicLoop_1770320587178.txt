@@ -1,0 +1,75 @@
+import { verifySclDeterministic } from "./sclDeterministicVerifier";
+import { SCL_DETERMINISTIC_REPAIR_SYSTEM_PROMPT } from "../../prompts/sclDeterministicRepair";
+
+// IMPORTANT: replace this with the app's existing LLM helper
+async function callLLM(systemPrompt: string, vars: Record<string, string>): Promise<string> {
+  // Replace placeholders inside the system prompt
+  let final = systemPrompt;
+  for (const [k, v] of Object.entries(vars)) final = final.replaceAll(`{${k}}`, v);
+
+  // TODO: wire to the existing OpenAI call:
+  // - system message: final
+  // - user message: empty (or put vars in user if preferred)
+  throw new Error("callLLM not wired: connect to existing LLM helper");
+}
+
+export async function verifyRepairDeterministicLoop(args: {
+  originalStl: string;
+  dataStructureJson: string;
+  dbSourcesJson: string;        // "[]" allowed
+  initialScl: string;
+  commentPolicyJson: string;    // {"mode":"no_comments"} or {"mode":"comments_allowed"}
+  allowComments: boolean;
+  inputNames?: string[];
+  inputAddresses?: string[];
+  maxAttempts?: number;         // default 3
+}) {
+  const maxAttempts = args.maxAttempts ?? 3;
+  let scl = args.initialScl;
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    // 1) Deterministic verify
+    const report = verifySclDeterministic(scl, {
+      allowComments: args.allowComments,
+      inputNames: args.inputNames ?? [],
+      inputAddresses: args.inputAddresses ?? [],
+      timerStrict: true,
+    });
+
+    if (report.ok) {
+      return {
+        ok: true,
+        stage: "done",
+        attempts_used: attempt,
+        scl_final: scl,
+        deterministic_report_final: report,
+      };
+    }
+
+    // If last attempt, return failure
+    if (attempt === maxAttempts) {
+      return {
+        ok: false,
+        stage: "deterministic_verify",
+        attempt,
+        max_attempts: maxAttempts,
+        scl_current: scl,
+        deterministic_report: report,
+      };
+    }
+
+    // 2) Repair using LLM
+    const repaired = await callLLM(SCL_DETERMINISTIC_REPAIR_SYSTEM_PROMPT, {
+      ORIGINAL_STL: args.originalStl,
+      DATA_STRUCTURE_JSON: args.dataStructureJson,
+      DB_SOURCES_JSON: args.dbSourcesJson,
+      BROKEN_SCL: scl,
+      DETERMINISTIC_REPORT_JSON: JSON.stringify(report),
+      COMMENT_POLICY_JSON: args.commentPolicyJson,
+    });
+
+    scl = repaired;
+  }
+
+  return { ok: false, stage: "unknown", scl_current: scl };
+}
