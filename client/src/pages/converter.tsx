@@ -749,7 +749,7 @@ export default function Converter() {
                     Assistant knows this tool — ask anything
                   </span>
                 </Link>
-                <span className="text-xs text-muted-foreground">
+                <span className="text-xs text-muted-foreground tabular-nums w-[4.5rem] text-right flex-shrink-0">
                   {stlInput.length} chars
                 </span>
               </div>
