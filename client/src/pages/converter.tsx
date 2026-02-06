@@ -1006,7 +1006,6 @@ export default function Converter() {
               </>
             )}
           </Button>
-          <p className="text-xs text-muted-foreground">PLCflow can make mistakes</p>
           {(stlInput || sclOutput) && (
             <Button
               variant="outline"
@@ -1019,6 +1018,7 @@ export default function Converter() {
             </Button>
           )}
         </div>
+        <p className="text-xs text-muted-foreground text-center mt-2">PLCflow can make mistakes</p>
       </main>
 
       <footer className="border-t py-4">
