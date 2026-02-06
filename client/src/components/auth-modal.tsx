@@ -14,14 +14,40 @@ interface AuthModalProps {
 }
 
 export function AuthModal({ open, onOpenChange }: AuthModalProps) {
-  const [mode, setMode] = useState<"login" | "signup">("login");
+  const [mode, setMode] = useState<"login" | "signup" | "forgot">("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [forgotSent, setForgotSent] = useState(false);
   const { signIn, signUp } = useAuth();
   const { toast } = useToast();
   const { refreshBalance } = useCreditsBalance();
+
+  const handleForgotPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setLoading(true);
+
+    try {
+      const { initSupabase } = await import("@/lib/supabaseClient");
+      const supabase = await initSupabase();
+      if (!supabase) {
+        setError("Authentication service not available");
+        return;
+      }
+
+      await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: "https://plcflow.com/auth/update-password",
+      });
+
+      setForgotSent(true);
+    } catch (err) {
+      setError("An unexpected error occurred");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -88,17 +114,24 @@ export function AuthModal({ open, onOpenChange }: AuthModalProps) {
     }
   };
 
+  const resetState = () => {
+    setError(null);
+    setForgotSent(false);
+  };
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle data-testid="text-auth-title">
-            {mode === "login" ? "Sign In" : "Create Account"}
+            {mode === "forgot" ? "Reset Password" : mode === "login" ? "Sign In" : "Create Account"}
           </DialogTitle>
           <DialogDescription>
-            {mode === "login" 
-              ? "Sign in to save your credits and access them anywhere." 
-              : "Create an account to save your progress and credits."}
+            {mode === "forgot"
+              ? "Enter your email and we'll send you a link to reset your password."
+              : mode === "login" 
+                ? "Sign in to save your credits and access them anywhere." 
+                : "Create an account to save your progress and credits."}
           </DialogDescription>
           {mode === "signup" && (
             <div className="flex items-center gap-2 mt-3 p-3 rounded-md bg-primary/10 text-sm" data-testid="text-signup-bonus-info">
@@ -107,53 +140,117 @@ export function AuthModal({ open, onOpenChange }: AuthModalProps) {
             </div>
           )}
         </DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="email">Email</Label>
-            <Input
-              id="email"
-              type="email"
-              placeholder="you@example.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-              data-testid="input-auth-email"
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="password">Password</Label>
-            <Input
-              id="password"
-              type="password"
-              placeholder="Enter password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              minLength={6}
-              data-testid="input-auth-password"
-            />
-          </div>
-          {error && (
-            <p className="text-sm text-destructive" data-testid="text-auth-error">{error}</p>
-          )}
-          <div className="flex flex-col gap-3">
-            <Button type="submit" disabled={loading} data-testid="button-auth-submit">
-              {loading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-              {mode === "login" ? "Sign In" : "Sign Up"}
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => {
-                setMode(mode === "login" ? "signup" : "login");
-                setError(null);
-              }}
-              data-testid="button-auth-toggle"
-            >
-              {mode === "login" ? "Need an account? Sign up" : "Already have an account? Sign in"}
-            </Button>
-          </div>
-        </form>
+
+        {mode === "forgot" ? (
+          forgotSent ? (
+            <div className="space-y-4">
+              <p className="text-sm text-muted-foreground" data-testid="text-forgot-success">
+                If an account exists for that email, we've sent a password reset link. Please check your inbox.
+              </p>
+              <Button
+                type="button"
+                variant="ghost"
+                className="w-full"
+                onClick={() => { setMode("login"); resetState(); }}
+                data-testid="button-back-to-login"
+              >
+                Back to Sign In
+              </Button>
+            </div>
+          ) : (
+            <form onSubmit={handleForgotPassword} className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="forgot-email">Email</Label>
+                <Input
+                  id="forgot-email"
+                  type="email"
+                  placeholder="you@example.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                  data-testid="input-forgot-email"
+                />
+              </div>
+              {error && (
+                <p className="text-sm text-destructive" data-testid="text-auth-error">{error}</p>
+              )}
+              <div className="flex flex-col gap-3">
+                <Button type="submit" disabled={loading} data-testid="button-forgot-submit">
+                  {loading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+                  Send Reset Link
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={() => { setMode("login"); resetState(); }}
+                  data-testid="button-back-to-login"
+                >
+                  Back to Sign In
+                </Button>
+              </div>
+            </form>
+          )
+        ) : (
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="email">Email</Label>
+              <Input
+                id="email"
+                type="email"
+                placeholder="you@example.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+                data-testid="input-auth-email"
+              />
+            </div>
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <Label htmlFor="password">Password</Label>
+                {mode === "login" && (
+                  <button
+                    type="button"
+                    className="text-xs text-muted-foreground hover:text-foreground"
+                    onClick={() => { setMode("forgot"); resetState(); }}
+                    data-testid="button-forgot-password"
+                  >
+                    Forgot your password?
+                  </button>
+                )}
+              </div>
+              <Input
+                id="password"
+                type="password"
+                placeholder="Enter password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+                minLength={6}
+                data-testid="input-auth-password"
+              />
+            </div>
+            {error && (
+              <p className="text-sm text-destructive" data-testid="text-auth-error">{error}</p>
+            )}
+            <div className="flex flex-col gap-3">
+              <Button type="submit" disabled={loading} data-testid="button-auth-submit">
+                {loading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+                {mode === "login" ? "Sign In" : "Sign Up"}
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => {
+                  setMode(mode === "login" ? "signup" : "login");
+                  resetState();
+                }}
+                data-testid="button-auth-toggle"
+              >
+                {mode === "login" ? "Need an account? Sign up" : "Already have an account? Sign in"}
+              </Button>
+            </div>
+          </form>
+        )}
       </DialogContent>
     </Dialog>
   );

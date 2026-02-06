@@ -13,6 +13,7 @@ import Chat from "@/pages/chat";
 import Subscribe from "@/pages/subscribe";
 import Account from "@/pages/account";
 import AuthCallback from "@/pages/auth-callback";
+import UpdatePassword from "@/pages/update-password";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -26,6 +27,7 @@ function Router() {
       <Route path="/subscribe" component={Subscribe} />
       <Route path="/account" component={Account} />
       <Route path="/auth/callback" component={AuthCallback} />
+      <Route path="/auth/update-password" component={UpdatePassword} />
       <Route component={NotFound} />
     </Switch>
   );
