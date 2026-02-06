@@ -228,8 +228,7 @@ export default function Subscribe() {
                   buttonText="Subscribe Starter"
                   features={[
                     "50,000 credits/month",
-                    "All conversion tools",
-                    "SCL Generator access",
+                    "STL to SCL Upgrade",
                     "PLCflow Assistant"
                   ]}
                   isCurrentPlan={plan === 'starter' && planStatus === 'active'}
@@ -248,8 +247,7 @@ export default function Subscribe() {
                   buttonText="Subscribe Pro"
                   features={[
                     "200,000 credits/month",
-                    "All conversion tools",
-                    "SCL Generator access",
+                    "STL to SCL Upgrade",
                     "PLCflow Assistant",
                     "Priority support"
                   ]}
