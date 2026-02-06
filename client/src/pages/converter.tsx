@@ -1006,6 +1006,7 @@ export default function Converter() {
               </>
             )}
           </Button>
+          <p className="text-xs text-muted-foreground">PLCflow can make mistakes</p>
           {(stlInput || sclOutput) && (
             <Button
               variant="outline"
