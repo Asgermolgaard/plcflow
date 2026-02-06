@@ -1020,7 +1020,15 @@ export default function Converter() {
         </div>
       </main>
 
-      <p className="text-xs text-muted-foreground text-center py-2">PLCflow can make mistakes</p>
+      <div className="flex items-center justify-center gap-4 py-2">
+        <p className="text-xs text-muted-foreground">PLCflow can make mistakes</p>
+        <Link href="/chat">
+          <span className="inline-flex items-center gap-1 text-xs text-muted-foreground hover-elevate rounded-md px-2 py-1 cursor-pointer" data-testid="link-assistant-help">
+            <MessageCircle className="w-3 h-3" />
+            Need help? Ask the Assistant
+          </span>
+        </Link>
+      </div>
       <footer className="border-t py-4">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <p className="text-xs text-muted-foreground text-center">
