@@ -744,9 +744,9 @@ export default function Converter() {
               </label>
               <div className="flex items-center gap-3">
                 <Link href="/chat">
-                  <span className="inline-flex items-center gap-1 text-xs text-muted-foreground hover-elevate rounded-md px-2 py-1 cursor-pointer" data-testid="link-assistant-help">
-                    <MessageCircle className="w-3 h-3" />
-                    Ask the Assistant about STL/SCL
+                  <span className="inline-flex items-center gap-1.5 text-xs text-primary/80 hover-elevate rounded-md px-2 py-1 cursor-pointer border border-primary/20" data-testid="link-assistant-help">
+                    <MessageCircle className="w-3.5 h-3.5" />
+                    PLCflow Assistant knows this tool — ask it anything about STL, SCL, or your conversion
                   </span>
                 </Link>
                 <span className="text-xs text-muted-foreground">
