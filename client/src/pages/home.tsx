@@ -135,10 +135,6 @@ export default function Home() {
                 <ArrowUpCircle className="w-3.5 h-3.5" />
                 STL to SCL Upgrade
               </StyledNavButton>
-              <StyledNavButton href="/chat" data-testid="button-hero-cta-assistant">
-                <MessageCircle className="w-3.5 h-3.5" />
-                AI Assistant
-              </StyledNavButton>
             </div>
           </div>
           <div className="hidden lg:flex items-center justify-center absolute right-[1%]">
