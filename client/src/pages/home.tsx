@@ -311,7 +311,7 @@ export default function Home() {
                       <p className="text-muted-foreground">Siemens S7-300/S7-400 STL to S7-1200/S7-1500 SCL conversion with structure preservation.</p>
                     </div>
                   </div>
-                  <p className="text-xs text-muted-foreground mt-4 ml-6">Supported languages/platforms: Siemens (ST). Rockwell support: partial.</p>
+
                 </div>
                 <div>
                   <div className="space-y-4 text-sm ml-6">
