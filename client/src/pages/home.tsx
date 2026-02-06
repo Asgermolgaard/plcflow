@@ -314,6 +314,10 @@ export default function Home() {
 
                 </div>
                 <div>
+                  <h4 className="font-medium mb-3 flex items-center gap-2">
+                    <ChevronRight className="w-4 h-4 text-muted-foreground" />
+                    Planned
+                  </h4>
                   <div className="space-y-4 text-sm ml-6">
                     <div>
                       <p className="font-medium">Code Converter</p>
