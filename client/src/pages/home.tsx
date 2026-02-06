@@ -307,14 +307,6 @@ export default function Home() {
                       <p className="text-muted-foreground">AI assistant that helps with analysis, troubleshooting, and modernization of PLC logic.</p>
                     </div>
                     <div>
-                      <p className="font-medium">Code Converter</p>
-                      <p className="text-muted-foreground">Convert PLC code while preserving structure and intent.</p>
-                    </div>
-                    <div>
-                      <p className="font-medium">Code Generation</p>
-                      <p className="text-muted-foreground">Generate PLC code from requirements and patterns.</p>
-                    </div>
-                    <div>
                       <p className="font-medium">Siemens STL to SCL Conversion</p>
                       <p className="text-muted-foreground">Siemens S7-300/S7-400 STL to S7-1200/S7-1500 SCL conversion with structure preservation.</p>
                     </div>
@@ -322,11 +314,15 @@ export default function Home() {
                   <p className="text-xs text-muted-foreground mt-4 ml-6">Supported languages/platforms: Siemens (ST). Rockwell support: partial.</p>
                 </div>
                 <div>
-                  <h4 className="font-medium mb-3 flex items-center gap-2">
-                    <ChevronRight className="w-4 h-4 text-muted-foreground" />
-                    Planned
-                  </h4>
                   <div className="space-y-4 text-sm ml-6">
+                    <div>
+                      <p className="font-medium">Code Converter</p>
+                      <p className="text-muted-foreground">Convert PLC code while preserving structure and intent.</p>
+                    </div>
+                    <div>
+                      <p className="font-medium">Code Generation</p>
+                      <p className="text-muted-foreground">Generate PLC code from requirements and patterns.</p>
+                    </div>
                     <div>
                       <p className="font-medium">Support Across All Vendors</p>
                       <p className="text-muted-foreground">Expand conversion and assistance across all major PLC vendors.</p>
