@@ -9,6 +9,64 @@ import { useCreditsBalance } from "@/hooks/useCreditsBalance";
 import { ProfileAvatarMenu } from "@/components/profile-avatar-menu";
 import { AuthModal } from "@/components/auth-modal";
 import { GlowingPricingCard } from "@/components/glowing-pricing-card";
+import { useQuery } from "@tanstack/react-query";
+
+interface PriceInfo {
+  unit_amount: number | null;
+  currency: string;
+  interval?: string;
+}
+
+interface OveragePriceInfo {
+  unit_amount: number | null;
+  unit_amount_decimal: string | null;
+  currency: string;
+}
+
+interface PricesResponse {
+  ok: boolean;
+  starter: PriceInfo;
+  pro: PriceInfo;
+  overage: OveragePriceInfo;
+}
+
+function formatPrice(unitAmount: number | null, currency: string, interval?: string): string {
+  if (unitAmount === null) return "Contact us";
+  const amount = unitAmount / 100;
+  const formatted = new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: currency.toUpperCase(),
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  }).format(amount);
+  return interval ? `${formatted}/${interval}` : formatted;
+}
+
+function formatOveragePrice(unitAmount: number | null, unitAmountDecimal: string | null, currency: string): string {
+  if (unitAmountDecimal) {
+    const amountInDollars = parseFloat(unitAmountDecimal) / 100;
+    if (amountInDollars > 0) {
+      const formatted = new Intl.NumberFormat("en-US", {
+        style: "currency",
+        currency: currency.toUpperCase(),
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 6,
+      }).format(amountInDollars);
+      return `${formatted} per credit`;
+    }
+  }
+  if (unitAmount !== null) {
+    const amount = unitAmount / 100;
+    const formatted = new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: currency.toUpperCase(),
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 4,
+    }).format(amount);
+    return `${formatted} per credit`;
+  }
+  return "Contact us";
+}
 
 export default function Subscribe() {
   const { session, loading: authLoading } = useAuth();
@@ -21,6 +79,11 @@ export default function Subscribe() {
   
   const isSubscribed = planStatus === 'active' && (plan === 'starter' || plan === 'pro');
   const isLoggedIn = !!session && owner === 'user';
+
+  const { data: prices, isLoading: pricesLoading } = useQuery<PricesResponse>({
+    queryKey: ['/api/prices'],
+    staleTime: 5 * 60 * 1000,
+  });
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -108,7 +171,17 @@ export default function Subscribe() {
     }
   };
 
-  const isLoading = authLoading || balanceLoading;
+  const starterPrice = prices?.starter
+    ? formatPrice(prices.starter.unit_amount, prices.starter.currency, prices.starter.interval)
+    : "Loading...";
+  const proPrice = prices?.pro
+    ? formatPrice(prices.pro.unit_amount, prices.pro.currency, prices.pro.interval)
+    : "Loading...";
+  const overageText = prices?.overage
+    ? `Overage: ${formatOveragePrice(prices.overage.unit_amount, prices.overage.unit_amount_decimal, prices.overage.currency)}. Billed at the end of the month.`
+    : "Loading overage pricing...";
+
+  const isLoading = authLoading || balanceLoading || pricesLoading;
 
   return (
     <div className="min-h-screen flex flex-col app-bg">
@@ -224,7 +297,7 @@ export default function Subscribe() {
                 <GlowingPricingCard
                   title="Starter"
                   subtitle="For individual engineers and small teams"
-                  price="149 DKK/month"
+                  price={starterPrice}
                   buttonText="Subscribe Starter"
                   features={[
                     "50,000 credits/month",
@@ -243,7 +316,7 @@ export default function Subscribe() {
                 <GlowingPricingCard
                   title="Pro"
                   subtitle="For companies and power users"
-                  price="299 DKK/month"
+                  price={proPrice}
                   buttonText="Subscribe Pro"
                   features={[
                     "200,000 credits/month",
@@ -261,8 +334,8 @@ export default function Subscribe() {
                 />
               </div>
 
-              <p className="text-center text-sm text-muted-foreground mt-8">
-                Overage: 0.01 DKK per credit. Billed at the end of the month.
+              <p className="text-center text-sm text-muted-foreground mt-8" data-testid="text-overage-pricing">
+                {overageText}
               </p>
             </>
           )}

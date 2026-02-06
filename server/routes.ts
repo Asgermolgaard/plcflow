@@ -240,7 +240,7 @@ export async function registerRoutes(
 
       const subscriptionItemId = profile.stripe_overage_subscription_item_id;
 
-      // Report usage to Stripe (1 unit = 1 credit at 0.01 DKK)
+      // Report usage to Stripe (1 unit = 1 credit)
       const batchId = `overage:${userId}:${Date.now()}`;
       
       await stripe.subscriptionItems.createUsageRecord(subscriptionItemId, {
@@ -1118,6 +1118,59 @@ export async function registerRoutes(
       hasPro: !!process.env.STRIPE_PRICE_PRO,
       hasOverage: !!process.env.STRIPE_PRICE_OVERAGE
     });
+  });
+
+  // GET /api/prices - Fetch live pricing from Stripe
+  app.get("/api/prices", async (_req, res) => {
+    try {
+      if (!stripe) {
+        return res.status(500).json({ ok: false, error: "Stripe not configured" });
+      }
+
+      const starterPriceId = process.env.STRIPE_PRICE_STARTER;
+      const proPriceId = process.env.STRIPE_PRICE_PRO;
+      const overagePriceId = process.env.STRIPE_PRICE_OVERAGE;
+
+      if (!starterPriceId || !proPriceId || !overagePriceId) {
+        return res.status(500).json({ ok: false, error: "Price IDs not configured" });
+      }
+
+      const [starterPrice, proPrice, overagePrice] = await Promise.all([
+        stripe.prices.retrieve(starterPriceId),
+        stripe.prices.retrieve(proPriceId),
+        stripe.prices.retrieve(overagePriceId, { expand: ['tiers'] }),
+      ]);
+
+      let overageUnitAmount = overagePrice.unit_amount;
+      if (overageUnitAmount === null && overagePrice.tiers && overagePrice.tiers.length > 0) {
+        overageUnitAmount = overagePrice.tiers[0].unit_amount;
+      }
+      const overageDecimal = overagePrice.unit_amount_decimal
+        ? overagePrice.unit_amount_decimal
+        : overageUnitAmount !== null ? String(overageUnitAmount) : null;
+
+      return res.json({
+        ok: true,
+        starter: {
+          unit_amount: starterPrice.unit_amount,
+          currency: starterPrice.currency,
+          interval: starterPrice.recurring?.interval || 'month',
+        },
+        pro: {
+          unit_amount: proPrice.unit_amount,
+          currency: proPrice.currency,
+          interval: proPrice.recurring?.interval || 'month',
+        },
+        overage: {
+          unit_amount: overageUnitAmount,
+          unit_amount_decimal: overageDecimal,
+          currency: overagePrice.currency,
+        },
+      });
+    } catch (error) {
+      console.error("[API /api/prices] Error fetching prices:", error);
+      return res.status(500).json({ ok: false, error: "Failed to fetch prices" });
+    }
   });
 
   // POST /api/stripe/portal - Create Stripe Billing Portal session

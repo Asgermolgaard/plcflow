@@ -85,6 +85,15 @@ After LLM translation, all SCL output goes through a deterministic verification 
 - Success: `{ ok: true, sclCode, attempts_used, deterministic_report }`
 - Failure after 3 attempts: HTTP 422 with `{ ok: false, scl_current, deterministic_report, attempt, max_attempts }`
 
+### Stripe Pricing Architecture
+- **Mode**: LIVE (USD)
+- **Price IDs**: Stored as secrets (`STRIPE_PRICE_STARTER`, `STRIPE_PRICE_PRO`, `STRIPE_PRICE_OVERAGE`)
+- **Dynamic Pricing**: `GET /api/prices` fetches live prices from Stripe by ID and returns `unit_amount`, `currency`, `interval`
+- **Subscribe Page** (`client/src/pages/subscribe.tsx`): Fetches from `/api/prices` via React Query, formats with `Intl.NumberFormat` — no hardcoded amounts
+- **To update prices**: Change the price in your Stripe Dashboard. The app reads prices dynamically from Stripe. If you change Stripe Price IDs, update the corresponding secrets.
+- **Webhook**: `POST /api/stripe/webhook` uses `express.raw()` for raw body parsing, verifies with `STRIPE_WEBHOOK_SECRET`
+- **Checkout**: Server-side redirect via `stripe.checkout.sessions.create()`, no frontend publishable key needed
+
 ## External Dependencies
 
 ### AI/ML Services
