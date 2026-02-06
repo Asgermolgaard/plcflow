@@ -1018,10 +1018,10 @@ export default function Converter() {
             </Button>
           )}
         </div>
-        <p className="text-xs text-muted-foreground text-center mt-2">PLCflow can make mistakes</p>
       </main>
 
       <footer className="border-t py-4">
+        <p className="text-xs text-muted-foreground text-center mb-2">PLCflow can make mistakes</p>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <p className="text-xs text-muted-foreground text-center">
             plcflow - {conversionLabel}
