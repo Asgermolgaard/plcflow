@@ -127,18 +127,6 @@ export default function Account() {
                 </Link>
               </Button>
               <Button variant="outline" size="sm" className="hidden sm:flex w-24 justify-center" asChild>
-                <Link href="/scl-generator">
-                  <Sparkles className="w-3.5 h-3.5 mr-1.5" />
-                  Generator
-                </Link>
-              </Button>
-              <Button variant="outline" size="sm" className="hidden sm:flex w-24 justify-center" asChild>
-                <Link href="/scl-to-rockwell">
-                  <ArrowLeftRight className="w-3.5 h-3.5 mr-1.5" />
-                  Convert
-                </Link>
-              </Button>
-              <Button variant="outline" size="sm" className="hidden sm:flex w-24 justify-center" asChild>
                 <Link href="/chat">
                   Chat
                   <MessageCircle className="w-3.5 h-3.5 ml-1.5" />

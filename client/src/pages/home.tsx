@@ -106,14 +106,6 @@ export default function Home() {
                 <ArrowUpCircle className="w-3.5 h-3.5" />
                 Upgrade
               </StyledNavButton>
-              <StyledNavButton href="/scl-generator" data-testid="button-nav-generator">
-                <Sparkles className="w-3.5 h-3.5" />
-                Generator
-              </StyledNavButton>
-              <StyledNavButton href="/scl-to-rockwell" data-testid="button-nav-scl-to-rockwell">
-                <ArrowLeftRight className="w-3.5 h-3.5" />
-                Convert
-              </StyledNavButton>
               <StyledNavButton href="/chat" data-testid="button-nav-chat">
                 Chat
                 <MessageCircle className="w-3.5 h-3.5" />
@@ -139,8 +131,13 @@ export default function Home() {
               AI is revolutionizing PLC programming by eliminating manual translation and boilerplate, enabling engineers to deliver systems faster, safer, and at dramatically lower cost.
             </p>
             <div className="flex flex-wrap items-center justify-center gap-3 w-full">
-              <StyledNavButton href="/scl-generator" data-testid="button-hero-cta">
-                Try our Generator
+              <StyledNavButton href="/converter" data-testid="button-hero-cta">
+                <ArrowUpCircle className="w-3.5 h-3.5" />
+                STL to SCL Upgrade
+              </StyledNavButton>
+              <StyledNavButton href="/chat" data-testid="button-hero-cta-assistant">
+                <MessageCircle className="w-3.5 h-3.5" />
+                AI Assistant
               </StyledNavButton>
             </div>
           </div>
@@ -168,7 +165,7 @@ export default function Home() {
               PLC development shifts from manual, vendor-bound work to fast, predictable, AI-assisted engineering — with fewer errors, preserved behavior, and dramatically lower effort.
             </p>
             <a 
-              href="/scl-to-rockwell" 
+              href="/converter" 
               className="inline-flex items-center gap-2 mt-6 text-base text-muted-foreground hover:text-foreground"
               data-testid="link-try-plc-code"
             >

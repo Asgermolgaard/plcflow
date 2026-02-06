@@ -246,14 +246,6 @@ export default function SclGenerator() {
                 <ArrowUpCircle className="w-3.5 h-3.5" />
                 Upgrade
               </StyledNavButton>
-              <StyledNavButton href="/scl-generator" data-testid="button-nav-generator">
-                <Sparkles className="w-3.5 h-3.5" />
-                Generator
-              </StyledNavButton>
-              <StyledNavButton href="/scl-to-rockwell" data-testid="button-nav-scl-to-rockwell">
-                <ArrowLeftRight className="w-3.5 h-3.5" />
-                Convert
-              </StyledNavButton>
               <StyledNavButton href="/chat" data-testid="button-nav-chat">
                 Chat
                 <MessageCircle className="w-3.5 h-3.5" />
