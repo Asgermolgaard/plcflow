@@ -10,7 +10,7 @@ No symbol table, no data structure, no data-variable metadata. Preserve semantic
 1. **Absolute Addressing:**
    - NO Symbol Table is provided.
    - You MUST use Absolute Addressing with the % prefix (e.g., %I0.0, %MW10, %DB10.DBW0).
-
+upgrade butten 
 2. **Accumulator Logic (ACCU 1/2):** S7-300 uses a 2-level stack.
    * **Priority:** Flatten math into clean SCL equations: `%MW10 := (%MW0 + %MW2) * 5;`.
    * **Fallback:** Only use `#temp_Val1` if the stack operations are too complex for a single-line expression.
