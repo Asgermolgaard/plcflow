@@ -84,14 +84,22 @@ export function buildOutputInstructionsBlock(prefs: CommentPrefs, _ctx: PromptCo
   if (prefs.warningsAssumptions) {
     lines.push(
       "",
-      `${sectionNum}.  **WARN/ASSUME PLACEMENT (REQUIRED when \`issues[]\` is non-empty):**`,
-      "    * `// WARN:` and `// ASSUME:` comments MUST come ONLY from the provided `issues[]` array.",
-      "    * Do NOT invent, reword, merge, or split items from `issues[]`.",
-      "    * Place each `// WARN:` / `// ASSUME:` immediately ABOVE the exact SCL line/block it refers to.",
-      "    * No top-of-file warning headers. No inline trailing comments.",
-      "    * Max 120 chars per `// WARN:` / `// ASSUME:` comment.",
+      `${sectionNum}.  **WARN/ASSUME PLACEMENT:**`,
+      "",
+      "    **When `issues[]` is non-empty (analyzer-driven):**",
+      "    * Place every item from `issues[]` as a `// WARN:` or `// ASSUME:` comment — do NOT skip, reword, merge, or split them.",
+      "    * Place each immediately ABOVE the exact SCL line/block it refers to.",
+      "    * In addition, you MAY add your own `// WARN:` / `// ASSUME:` comments if you spot something reasonable based on the STL→SCL translation, symbol table, and DB context.",
+      "",
+      "    **When `issues[]` is empty (model-driven fallback):**",
+      "    * You MAY add `// WARN:` / `// ASSUME:` comments based on what you observe in the STL→SCL translation, symbol table, and DB context — if it is reasonable to do so.",
+      "",
+      "    **General rules (always apply):**",
       "    * Use `// WARN:` only for unsafe/unknown/invalidating conditions (cannot be proven correct).",
-      "    * Use `// ASSUME:` for reasonable engineering defaults (translation is valid but depends on an assumption)."
+      "    * Use `// ASSUME:` for reasonable engineering defaults (translation is valid but depends on an assumption).",
+      "    * Place each `// WARN:` / `// ASSUME:` immediately ABOVE the SCL line/block it refers to.",
+      "    * No top-of-file warning headers. No inline trailing comments.",
+      "    * Max 120 chars per `// WARN:` / `// ASSUME:` comment."
     );
     sectionNum++;
   }
