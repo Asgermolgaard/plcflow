@@ -36,6 +36,8 @@ export function buildOutputInstructionsBlock(prefs: CommentPrefs, _ctx: PromptCo
 
   const prefixList = allowedPrefixes.map((p) => `    - \`${p}\``).join("\n");
 
+  const enabledCount = [prefs.sectionHeaders, prefs.logicExplanations, prefs.warningsAssumptions, prefs.originalStlLines].filter(Boolean).length;
+
   const lines = [
     "**OUTPUT INSTRUCTIONS (COMMENTING MODE):**",
     "",
@@ -48,33 +50,63 @@ export function buildOutputInstructionsBlock(prefs: CommentPrefs, _ctx: PromptCo
     "2.  **ALLOWED COMMENT PREFIXES (ONLY THESE):**",
     prefixList || "    - (none)",
     "",
-    "3.  **COMMENT GUIDELINES:**",
-    "    * `// ---` for section headers (max 1 per logical section).",
-    "    * `// WHY:` for short logic explanations (max 80 chars, max 2 per section).",
-    "    * `// STL:` for original STL context (max 100 chars, truncate with `...`).",
   ];
+
+  if (enabledCount > 1) {
+    lines.push(
+      "    **CRITICAL: The user has enabled ALL of the above comment types. You MUST use EVERY listed prefix type at least once in your output. Do NOT skip any enabled comment type. Missing any enabled type is a failure.**",
+      "",
+    );
+  }
+
+  let sectionNum = 3;
+
+  lines.push(`${sectionNum}.  **REQUIRED COMMENT USAGE (per type):**`);
+
+  if (prefs.sectionHeaders) {
+    lines.push(
+      "    * `// ---` **REQUIRED**: Add a section header comment before each logical section/network. At least 1 per major code block. Format: `// --- Section description`.",
+    );
+  }
+  if (prefs.logicExplanations) {
+    lines.push(
+      "    * `// WHY:` **REQUIRED**: Add a logic explanation comment for non-obvious operations, conversions, or conditions. At least 1 per section where logic is not self-evident. Max 80 chars per line, max 2 per section.",
+    );
+  }
+  if (prefs.originalStlLines) {
+    lines.push(
+      "    * `// STL:` **REQUIRED**: Add the original STL instruction(s) as context above the corresponding SCL line(s). At least 1 per translated block. Max 100 chars, truncate with `...`.",
+    );
+  }
+
+  sectionNum++;
 
   if (prefs.warningsAssumptions) {
     lines.push(
       "",
-      "4.  **WARN/ASSUME PLACEMENT:**",
+      `${sectionNum}.  **WARN/ASSUME PLACEMENT (REQUIRED when issues[] is non-empty):**`,
       "    * `// WARN:` and `// ASSUME:` comments must come from the provided issues[] array.",
       "    * Do NOT invent new warnings or assumptions.",
       "    * Place each WARN/ASSUME immediately ABOVE the SCL line/block it refers to.",
       "    * No top-of-file warning headers. No inline trailing comments.",
       "    * Max 120 chars per WARN/ASSUME comment."
     );
+    sectionNum++;
   }
 
   lines.push(
     "",
-    `${prefs.warningsAssumptions ? "5" : "4"}.  **LOGIC CONSTRAINTS (INTERNAL CHECK):**`,
+    `${sectionNum}.  **LOGIC CONSTRAINTS (INTERNAL CHECK):**`,
     "    * **Timers:** No IEC timer FB call inside an `IF` statement. Pass logic to `IN`.",
     "    * **Math:** Flatten all ACCU operations into clean algebraic equations.",
     "    * **Casts:** No identity casts anywhere.",
+  );
+  sectionNum++;
+
+  lines.push(
     "",
-    `${prefs.warningsAssumptions ? "6" : "5"}.  **FINAL OUTPUT:**`,
-    "    * Provide ONLY the raw SCL code with allowed comments. Nothing else."
+    `${sectionNum}.  **FINAL OUTPUT:**`,
+    "    * Provide ONLY the raw SCL code with all required comment types included. Nothing else."
   );
 
   return lines.join("\n");
