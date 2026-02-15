@@ -84,12 +84,14 @@ export function buildOutputInstructionsBlock(prefs: CommentPrefs, _ctx: PromptCo
   if (prefs.warningsAssumptions) {
     lines.push(
       "",
-      `${sectionNum}.  **WARN/ASSUME PLACEMENT (REQUIRED when issues[] is non-empty):**`,
-      "    * `// WARN:` and `// ASSUME:` comments must come from the provided issues[] array.",
-      "    * Do NOT invent new warnings or assumptions.",
-      "    * Place each WARN/ASSUME immediately ABOVE the SCL line/block it refers to.",
+      `${sectionNum}.  **WARN/ASSUME PLACEMENT (REQUIRED when \`issues[]\` is non-empty):**`,
+      "    * `// WARN:` and `// ASSUME:` comments MUST come ONLY from the provided `issues[]` array.",
+      "    * Do NOT invent, reword, merge, or split items from `issues[]`.",
+      "    * Place each `// WARN:` / `// ASSUME:` immediately ABOVE the exact SCL line/block it refers to.",
       "    * No top-of-file warning headers. No inline trailing comments.",
-      "    * Max 120 chars per WARN/ASSUME comment."
+      "    * Max 120 chars per `// WARN:` / `// ASSUME:` comment.",
+      "    * Use `// WARN:` only for unsafe/unknown/invalidating conditions (cannot be proven correct).",
+      "    * Use `// ASSUME:` for reasonable engineering defaults (translation is valid but depends on an assumption)."
     );
     sectionNum++;
   }
