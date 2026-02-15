@@ -516,7 +516,7 @@ export default function Converter() {
     if (validItems.length === 0) {
       toast({
         title: "No Tags to Export",
-        description: "Please add symbol names to your data structure first.",
+        description: "Please add symbol names to your symbol table first.",
         variant: "destructive",
       });
       return;
@@ -778,7 +778,7 @@ export default function Converter() {
                       {analyzeMutation.isPending ? "Analyzing..." : "Converting..."}
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      {analyzeMutation.isPending ? "Extracting data structure" : "Processing STL code"}
+                      {analyzeMutation.isPending ? "Extracting symbol table" : "Processing STL code"}
                     </p>
                   </div>
                 </div>
@@ -1031,7 +1031,7 @@ export default function Converter() {
       <Dialog open={dataStructureModalOpen} onOpenChange={setDataStructureModalOpen}>
         <DialogContent className="max-w-3xl max-h-[85vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Data Structure Analysis</DialogTitle>
+            <DialogTitle>Symbol Table Analysis</DialogTitle>
             <DialogDescription>
               We found the following addresses in your STL code. Fill in the symbol names for a cleaner translation, or skip for quick output with absolute addresses.
             </DialogDescription>
