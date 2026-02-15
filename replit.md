@@ -82,8 +82,22 @@ After LLM translation, all SCL output goes through a deterministic verification 
 - S5T_LITERAL_IN_SCL: Replace S5T# with T# literals
 
 **API Response Contract**:
-- Success: `{ ok: true, sclCode, attempts_used, deterministic_report }`
+- Success: `{ ok: true, sclCode, attempts_used, deterministic_report, functionalitySummary }`
 - Failure after 3 attempts: HTTP 422 with `{ ok: false, scl_current, deterministic_report, attempt, max_attempts }`
+
+### Functionality Summary Feature
+After translation, the system generates a JSON-based "Functionality Summary" from the SCL output:
+- **Prompt**: `server/prompts/functionality_summary.prompt` - Generates structured summary with 7 sections
+- **Helper**: `server/utils/functionalitySummary.ts` - `generateFunctionalitySummary()` and `generateIncrementalSummary()`
+- **Summary JSON Schema**: `overview`, `sequences`, `outputs`, `timers`, `data_blocks`, `safety_and_interlocks`, `assumptions`
+- **Frontend Component**: `client/src/components/functionality-summary-view.tsx` - Collapsible sections with anchor chips
+- **Left Panel Toggle**: After translation completes, the left panel toggles between "STL Input" and "Summary" views
+- **Incremental SCL Update**: `POST /api/scl/update` accepts a natural-language change request + current SCL, returns updated SCL + updated summary
+  - Prompt: `server/prompts/incremental_update_scl.prompt`
+  - Summary update: `server/prompts/incremental_update_summary.prompt`
+  - Uses Claude Sonnet for summaries, Claude Opus for SCL edits
+  - Charges 1 credit per update, same as translation
+- **Edit Input**: Chat-like input bar below the converter grid for describing small SCL changes
 
 ### Stripe Pricing Architecture
 - **Mode**: LIVE (USD)

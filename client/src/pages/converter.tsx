@@ -8,9 +8,10 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
-import { Cpu, ArrowRight, ArrowLeftRight, ArrowUpCircle, Copy, Check, Loader2, AlertCircle, Sparkles, MessageCircle, ChevronRight, X, Zap, Pencil, FileText, RefreshCw, Download, Maximize2 } from "lucide-react";
+import { Cpu, ArrowRight, ArrowLeftRight, ArrowUpCircle, Copy, Check, Loader2, AlertCircle, Sparkles, MessageCircle, ChevronRight, X, Zap, Pencil, FileText, RefreshCw, Download, Maximize2, Send, BookOpen, Code2 } from "lucide-react";
 import { CodeViewer } from "@/components/code-viewer";
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from "@/components/ui/accordion";
+import { FunctionalitySummaryView, type FunctionalitySummary } from "@/components/functionality-summary-view";
 
 declare const XLSX: any;
 import { queryClient } from "@/lib/queryClient";
@@ -114,6 +115,11 @@ export default function Converter() {
   const [dbPreviewOpen, setDbPreviewOpen] = useState(false);
   const [outputTab, setOutputTab] = useState<"scl" | "datablocks">("scl");
   
+  // Functionality summary state
+  const [functionalitySummary, setFunctionalitySummary] = useState<FunctionalitySummary | null>(null);
+  const [leftPanel, setLeftPanel] = useState<"stl" | "summary">("stl");
+  const [editRequest, setEditRequest] = useState("");
+  
   // Comment preferences state
   const [commentPrefs, setCommentPrefs] = useState<CommentPrefs>(loadCommentPrefs);
   const [translationContext, setTranslationContext] = useState<PromptContext>({ isPrimitive: false, hasDataStructure: false });
@@ -178,6 +184,10 @@ export default function Converter() {
     onSuccess: (data) => {
       setSclOutput(data.sclCode);
       setTranslatedDBs([]);
+      if (data.functionalitySummary) {
+        setFunctionalitySummary(data.functionalitySummary);
+        setLeftPanel("summary");
+      }
       queryClient.invalidateQueries({ queryKey: ['/api/balance'] });
       toast({
         title: "Conversion Complete",
@@ -265,6 +275,10 @@ export default function Converter() {
       const sanitized = sanitizeSclOutput(data.sclCode, commentPrefs, data.ctx);
       setSclOutput(sanitized);
       setTranslatedDBs([]);
+      if (data.functionalitySummary) {
+        setFunctionalitySummary(data.functionalitySummary);
+        setLeftPanel("summary");
+      }
       queryClient.invalidateQueries({ queryKey: ['/api/balance'] });
       toast({
         title: "Translation Complete",
@@ -316,6 +330,10 @@ export default function Converter() {
       const sanitized = sanitizeSclOutput(data.sclCode, commentPrefs, data.ctx);
       setSclOutput(sanitized);
       setTranslatedDBs([]);
+      if (data.functionalitySummary) {
+        setFunctionalitySummary(data.functionalitySummary);
+        setLeftPanel("summary");
+      }
       queryClient.invalidateQueries({ queryKey: ['/api/balance'] });
       toast({
         title: "Translation Complete",
@@ -367,6 +385,10 @@ export default function Converter() {
       const sanitized = sanitizeSclOutput(data.sclCode, commentPrefs, data.ctx);
       setSclOutput(sanitized);
       setTranslatedDBs(data.translatedDBs || []);
+      if (data.functionalitySummary) {
+        setFunctionalitySummary(data.functionalitySummary);
+        setLeftPanel("summary");
+      }
       queryClient.invalidateQueries({ queryKey: ['/api/balance'] });
       toast({
         title: "Full Translation Complete",
@@ -392,8 +414,76 @@ export default function Converter() {
     },
   });
 
+  // SCL update mutation (incremental edit)
+  const updateSclMutation = useMutation({
+    mutationFn: async (changeRequest: string) => {
+      const request_id = `scl-update-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      const symbolTable = buildSymbolTable();
+      const dbDefsText = editedDbs
+        .filter(db => db.db_source.trim().length > 0)
+        .map(db => `DB Name: ${db.symbol_name || db.suggested_name || `DB${db.db_number}`}\nSource:\n${db.db_source}`)
+        .join("\n\n---\n\n");
+
+      const response = await fetch("/api/scl/update", {
+        method: "POST",
+        headers: authHeaders,
+        credentials: "include",
+        body: JSON.stringify({
+          request_id,
+          changeRequest,
+          currentScl: sclOutput,
+          symbolTableJson: JSON.stringify(symbolTable),
+          dbDefinitionsText: dbDefsText || "",
+          originalStl: stlInput,
+          source: stlSource,
+          target: sclTarget,
+          commentPrefs,
+          previousSummaryJson: functionalitySummary ? JSON.stringify(functionalitySummary) : undefined,
+        }),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        const err = new Error(data.error || "Update failed") as ApiError;
+        err.requires_signup = data.requires_signup;
+        err.requires_subscription = data.requires_subscription;
+        throw err;
+      }
+      return data;
+    },
+    onSuccess: (data) => {
+      setSclOutput(data.sclCode);
+      if (data.functionalitySummary) {
+        setFunctionalitySummary(data.functionalitySummary);
+      }
+      setEditRequest("");
+      queryClient.invalidateQueries({ queryKey: ['/api/balance'] });
+      toast({
+        title: "SCL Updated",
+        description: data.changeLog?.[0]?.summary || "Change applied successfully.",
+      });
+    },
+    onError: (error: ApiError) => {
+      if (error.requires_signup) {
+        setCreditsReason("requires_signup");
+        setCreditsModalOpen(true);
+        return;
+      }
+      if (error.requires_subscription) {
+        setCreditsReason("requires_subscription");
+        setCreditsModalOpen(true);
+        return;
+      }
+      toast({
+        title: "Update Failed",
+        description: error.message || "Could not apply the change.",
+        variant: "destructive",
+      });
+    },
+  });
+
   const isLoading = legacyConvertMutation.isPending || analyzeMutation.isPending || 
-    translateRawMutation.isPending || translateMixedMutation.isPending || translateFullMutation.isPending;
+    translateRawMutation.isPending || translateMixedMutation.isPending || translateFullMutation.isPending ||
+    updateSclMutation.isPending;
 
   const handleConvert = useCallback(() => {
     if (!stlInput.trim()) {
@@ -586,6 +676,9 @@ export default function Converter() {
     setEditedCounters([]);
     setEditedDbs([]);
     setEditedSymbols([]);
+    setFunctionalitySummary(null);
+    setLeftPanel("stl");
+    setEditRequest("");
   }, []);
 
   const handleKeyDown = useCallback(
@@ -729,30 +822,63 @@ export default function Converter() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <div className="flex flex-col gap-3">
             <div className="flex items-center justify-between gap-4 flex-wrap min-h-[40px]">
-              <label className="text-sm font-medium">
-                Input STL Code
-              </label>
+              {functionalitySummary ? (
+                <div className="flex items-center gap-1 bg-muted rounded-md p-1">
+                  <Button
+                    variant={leftPanel === "stl" ? "secondary" : "ghost"}
+                    size="sm"
+                    onClick={() => setLeftPanel("stl")}
+                    className="h-7 px-3 text-xs gap-1.5"
+                    data-testid="tab-stl-input"
+                  >
+                    <Code2 className="w-3 h-3" />
+                    STL Input
+                  </Button>
+                  <Button
+                    variant={leftPanel === "summary" ? "secondary" : "ghost"}
+                    size="sm"
+                    onClick={() => setLeftPanel("summary")}
+                    className="h-7 px-3 text-xs gap-1.5"
+                    data-testid="tab-summary"
+                  >
+                    <BookOpen className="w-3 h-3" />
+                    Summary
+                  </Button>
+                </div>
+              ) : (
+                <label className="text-sm font-medium">
+                  Input STL Code
+                </label>
+              )}
               <div className="flex items-center gap-3">
-                <Link href="/chat">
-                  <span className="inline-flex items-center gap-1 text-xs text-primary/80 hover-elevate rounded-md px-2 py-1 cursor-pointer border border-primary/20" data-testid="link-assistant-help">
-                    <MessageCircle className="w-3 h-3" />
-                    Assistant knows this tool — ask anything
-                  </span>
-                </Link>
-                <span className="text-xs text-muted-foreground tabular-nums w-[4.5rem] text-right flex-shrink-0">
-                  {stlInput.length} chars
-                </span>
+                {leftPanel === "stl" && (
+                  <>
+                    <Link href="/chat">
+                      <span className="inline-flex items-center gap-1 text-xs text-primary/80 hover-elevate rounded-md px-2 py-1 cursor-pointer border border-primary/20" data-testid="link-assistant-help">
+                        <MessageCircle className="w-3 h-3" />
+                        Assistant knows this tool — ask anything
+                      </span>
+                    </Link>
+                    <span className="text-xs text-muted-foreground tabular-nums w-[4.5rem] text-right flex-shrink-0">
+                      {stlInput.length} chars
+                    </span>
+                  </>
+                )}
               </div>
             </div>
             <Card className="flex-1 min-h-[55vh] p-0 overflow-hidden">
-              <Textarea
-                value={stlInput}
-                onChange={(e) => setStlInput(e.target.value)}
-                onKeyDown={handleKeyDown}
-                placeholder={`Paste your ${STL_SOURCE_LABELS[stlSource]} code here...`}
-                className="h-full min-h-[55vh] resize-none border-0 rounded-lg font-mono text-sm bg-card focus-visible:ring-0 focus-visible:ring-offset-0"
-                data-testid="input-stl-code"
-              />
+              {leftPanel === "stl" ? (
+                <Textarea
+                  value={stlInput}
+                  onChange={(e) => setStlInput(e.target.value)}
+                  onKeyDown={handleKeyDown}
+                  placeholder={`Paste your ${STL_SOURCE_LABELS[stlSource]} code here...`}
+                  className="h-full min-h-[55vh] resize-none border-0 rounded-lg font-mono text-sm bg-card focus-visible:ring-0 focus-visible:ring-offset-0"
+                  data-testid="input-stl-code"
+                />
+              ) : functionalitySummary ? (
+                <FunctionalitySummaryView summary={functionalitySummary} />
+              ) : null}
             </Card>
           </div>
 
@@ -775,10 +901,10 @@ export default function Converter() {
                   </div>
                   <div className="flex flex-col items-center gap-1">
                     <p className="text-sm font-medium">
-                      {analyzeMutation.isPending ? "Analyzing..." : "Converting..."}
+                      {analyzeMutation.isPending ? "Analyzing..." : updateSclMutation.isPending ? "Updating..." : "Converting..."}
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      {analyzeMutation.isPending ? "Extracting symbol table" : "Processing STL code"}
+                      {analyzeMutation.isPending ? "Extracting symbol table" : updateSclMutation.isPending ? "Applying change" : "Processing STL code"}
                     </p>
                   </div>
                 </div>
@@ -983,6 +1109,50 @@ export default function Converter() {
             </Card>
           </div>
         </div>
+
+        {sclOutput && !isLoading && (
+          <div className="mt-4">
+            <div className="flex items-center gap-2 max-w-3xl mx-auto">
+              <div className="flex-1 relative">
+                <Input
+                  value={editRequest}
+                  onChange={(e) => setEditRequest(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.shiftKey && editRequest.trim()) {
+                      e.preventDefault();
+                      updateSclMutation.mutate(editRequest.trim());
+                    }
+                  }}
+                  placeholder="Describe a change to the SCL code..."
+                  className="pr-10 text-sm"
+                  disabled={updateSclMutation.isPending}
+                  data-testid="input-edit-request"
+                />
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  className="absolute right-0.5 top-1/2 -translate-y-1/2"
+                  disabled={!editRequest.trim() || updateSclMutation.isPending}
+                  onClick={() => {
+                    if (editRequest.trim()) {
+                      updateSclMutation.mutate(editRequest.trim());
+                    }
+                  }}
+                  data-testid="button-send-edit"
+                >
+                  {updateSclMutation.isPending ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <Send className="w-4 h-4" />
+                  )}
+                </Button>
+              </div>
+            </div>
+            <p className="text-[10px] text-muted-foreground text-center mt-1.5">
+              Ask for small changes like adjusting a timer, adding a guard condition, or changing a threshold
+            </p>
+          </div>
+        )}
 
         <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mt-6">
           <Button

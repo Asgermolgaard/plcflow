@@ -15,6 +15,7 @@ import { parseCommentPrefs, DEFAULT_COMMENT_PREFS } from "./utils/commentPrefs";
 import { buildOutputInstructionsBlock, type PromptContext } from "./utils/outputInstructions";
 import { sanitizeSclOutput } from "./utils/sclSanitizer";
 import { verifyRepairDeterministicLoop } from "./verify/sclDeterministicLoop";
+import { generateFunctionalitySummary, generateIncrementalSummary } from "./utils/functionalitySummary";
 
 // Credit system constants
 const TRANSLATION_COST_CREDITS = 1000;
@@ -1650,6 +1651,13 @@ export async function registerRoutes(
         await trackOverageIfNeeded(chargeResult.userId, chargeResult.previousBalance, chargeResult.balance || 0);
       }
 
+      const targetCpu = params.target === "s7-1200" ? "S7-1200" : "S7-1500";
+      const functionalitySummary = await generateFunctionalitySummary({
+        targetCpu,
+        sclCode: verifyResult.scl_final,
+        originalStl: stlCode,
+      }).catch(() => null);
+
       return res.json({
         ok: true,
         sclCode: verifyResult.scl_final,
@@ -1657,6 +1665,7 @@ export async function registerRoutes(
         cost: TRANSLATION_COST_CREDITS,
         attempts_used: verifyResult.attempts_used,
         deterministic_report: verifyResult.deterministic_report_final,
+        functionalitySummary,
       });
     } catch (error: unknown) {
       console.error("STL raw translation error:", error);
@@ -1789,6 +1798,15 @@ export async function registerRoutes(
         await trackOverageIfNeeded(chargeResult.userId, chargeResult.previousBalance, chargeResult.balance || 0);
       }
 
+      const targetCpu = params.target === "s7-1200" ? "S7-1200" : "S7-1500";
+      const functionalitySummary = await generateFunctionalitySummary({
+        targetCpu,
+        sclCode: verifyResult.scl_final,
+        symbolTableJson: symbolTableStr,
+        originalStl: stlCode,
+        issuesJson: issuesJson !== "[]" ? issuesJson : undefined,
+      }).catch(() => null);
+
       return res.json({
         ok: true,
         sclCode: verifyResult.scl_final,
@@ -1796,6 +1814,7 @@ export async function registerRoutes(
         cost: TRANSLATION_COST_CREDITS,
         attempts_used: verifyResult.attempts_used,
         deterministic_report: verifyResult.deterministic_report_final,
+        functionalitySummary,
       });
     } catch (error: unknown) {
       console.error("STL mixed translation error:", error);
@@ -1995,6 +2014,16 @@ export async function registerRoutes(
         await trackOverageIfNeeded(chargeResult.userId, chargeResult.previousBalance, chargeResult.balance || 0);
       }
 
+      const targetCpu = params.target === "s7-1200" ? "S7-1200" : "S7-1500";
+      const functionalitySummary = await generateFunctionalitySummary({
+        targetCpu,
+        sclCode: verifyResult.scl_final,
+        symbolTableJson: symbolTableStr,
+        dbDefinitionsText: dbStructuresStr,
+        originalStl: stlCode,
+        issuesJson: issuesJson !== "[]" ? issuesJson : undefined,
+      }).catch(() => null);
+
       return res.json({
         ok: true,
         sclCode: verifyResult.scl_final,
@@ -2003,6 +2032,7 @@ export async function registerRoutes(
         cost: TRANSLATION_COST_CREDITS,
         attempts_used: verifyResult.attempts_used,
         deterministic_report: verifyResult.deterministic_report_final,
+        functionalitySummary,
       });
     } catch (error: unknown) {
       console.error("STL full translation error:", error);
@@ -2010,6 +2040,172 @@ export async function registerRoutes(
         await refundCredits(chargeResult.ownerType, chargeResult.ownerId, requestId);
       }
       const message = error instanceof Error ? error.message : "Translation failed";
+      return res.status(500).json({ error: message });
+    }
+  });
+
+  // POST /api/scl/update - Incremental SCL edit endpoint
+  app.post("/api/scl/update", async (req, res) => {
+    const requestId = req.body.request_id || `scl-update-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    let chargeResult: Awaited<ReturnType<typeof chargeCredits>> | null = null;
+
+    try {
+      const {
+        changeRequest,
+        currentScl,
+        symbolTableJson,
+        dbDefinitionsText,
+        originalStl,
+        source,
+        target,
+        commentPrefs: rawCommentPrefs,
+        previousSummaryJson,
+      } = req.body;
+
+      if (!changeRequest || typeof changeRequest !== "string" || changeRequest.trim().length === 0) {
+        return res.status(400).json({ error: "Change request is required" });
+      }
+      if (!currentScl || typeof currentScl !== "string" || currentScl.trim().length === 0) {
+        return res.status(400).json({ error: "Current SCL code is required" });
+      }
+
+      const params = validateWizardParams(source, target);
+      if (!params.valid) {
+        return res.status(400).json({ error: params.error });
+      }
+
+      const commentPrefs = parseCommentPrefs(rawCommentPrefs);
+      const ctx: PromptContext = {
+        isPrimitive: !symbolTableJson || symbolTableJson === "{}",
+        hasDataStructure: !!symbolTableJson && symbolTableJson !== "{}",
+      };
+
+      chargeResult = await chargeCredits(req, requestId);
+      if (!chargeResult.ok) {
+        return res.status(chargeResult.status || 500).json({
+          error: chargeResult.error,
+          requires_signup: chargeResult.requires_signup,
+          requires_subscription: chargeResult.requires_subscription,
+        });
+      }
+
+      const apiKey = process.env.ANTHROPIC_API_KEY;
+      if (!apiKey) throw new Error("API key not configured");
+
+      const promptTemplate = readFileSync(resolvePromptPath("incremental_update_scl.prompt"), "utf-8");
+      const targetCpu = params.target === "s7-1200" ? "S7-1200" : "S7-1500";
+      const outputInstructions = buildOutputInstructionsBlock(commentPrefs, ctx);
+
+      const filledPrompt = promptTemplate
+        .replace(/{INSERT_TARGET_CPU}/g, targetCpu)
+        .replace("{INSERT_USER_CHANGE_REQUEST}", changeRequest)
+        .replace("{INSERT_CURRENT_SCL_CODE}", currentScl)
+        .replace("{INSERT_USER_SYMBOL_JSON}", symbolTableJson || "{}")
+        .replace("{INSERT_USER_DB_STRUCTURES}", dbDefinitionsText || "")
+        .replace("{INSERT_RAW_STL_CODE_OR_EMPTY}", originalStl || "")
+        .replace(/{OUTPUT_INSTRUCTIONS_BLOCK}/g, outputInstructions);
+
+      const anthropic = new Anthropic({ apiKey });
+      const message = await anthropic.messages.create({
+        model: "claude-opus-4-20250514",
+        max_tokens: 8192,
+        temperature: 0,
+        system: filledPrompt,
+        messages: [{ role: "user", content: changeRequest }],
+      });
+
+      const textContent = message.content.find((b) => b.type === "text");
+      if (!textContent || textContent.type !== "text") {
+        throw new Error("Failed to generate update");
+      }
+
+      let raw = textContent.text.trim();
+      if (raw.startsWith("```json")) raw = raw.slice(7);
+      else if (raw.startsWith("```")) raw = raw.slice(3);
+      if (raw.endsWith("```")) raw = raw.slice(0, -3);
+      raw = raw.trim();
+
+      const parsed = JSON.parse(raw);
+
+      if (!parsed.ok) {
+        if (chargeResult?.ok && chargeResult.ownerType && chargeResult.ownerId) {
+          await refundCredits(chargeResult.ownerType, chargeResult.ownerId, requestId);
+        }
+        return res.status(422).json({
+          ok: false,
+          error: parsed.rejected_request_reason || "Change could not be applied safely",
+          sclCode: currentScl,
+        });
+      }
+
+      const updatedScl = sanitizeSclOutput(parsed.updated_scl, commentPrefs, ctx);
+
+      const allowComments = areCommentsAllowed(commentPrefs);
+      const commentPolicy = { mode: allowComments ? "comments_allowed" : "no_comments" };
+      const { inputAddresses, inputNames } = symbolTableJson
+        ? extractInputInfo(typeof symbolTableJson === "string" ? JSON.parse(symbolTableJson) : symbolTableJson)
+        : { inputAddresses: [] as string[], inputNames: [] as string[] };
+
+      const verifyResult = await verifyRepairDeterministicLoop({
+        originalStl: originalStl || "",
+        dataStructureJson: symbolTableJson || "{}",
+        dbSourcesJson: dbDefinitionsText || "[]",
+        initialScl: updatedScl,
+        commentPolicyJson: JSON.stringify(commentPolicy),
+        allowComments,
+        inputNames,
+        inputAddresses,
+        maxAttempts: 3,
+      });
+
+      if (!verifyResult.ok) {
+        if (chargeResult?.ok && chargeResult.ownerType && chargeResult.ownerId) {
+          await refundCredits(chargeResult.ownerType, chargeResult.ownerId, requestId);
+        }
+        return res.status(422).json({
+          ok: false,
+          error: "SCL verification failed after update",
+          sclCode: verifyResult.scl_current,
+          deterministic_report: verifyResult.deterministic_report,
+        });
+      }
+
+      if (chargeResult.userId && chargeResult.isActiveSubscriber && chargeResult.previousBalance !== undefined) {
+        await trackOverageIfNeeded(chargeResult.userId, chargeResult.previousBalance, chargeResult.balance || 0);
+      }
+
+      let updatedSummary: Record<string, unknown> | null = null;
+      if (previousSummaryJson) {
+        const prevSummaryStr = typeof previousSummaryJson === "string"
+          ? previousSummaryJson
+          : JSON.stringify(previousSummaryJson);
+        updatedSummary = await generateIncrementalSummary({
+          targetCpu,
+          previousSummaryJson: prevSummaryStr,
+          symbolTableJson: symbolTableJson || "{}",
+          dbDefinitionsText: dbDefinitionsText || "",
+          newSclCode: verifyResult.scl_final,
+          oldSclCode: currentScl,
+          userEditNote: changeRequest,
+        }).catch(() => null);
+      }
+
+      return res.json({
+        ok: true,
+        sclCode: verifyResult.scl_final,
+        changeLog: parsed.change_log || [],
+        balance: chargeResult.balance,
+        cost: TRANSLATION_COST_CREDITS,
+        attempts_used: verifyResult.attempts_used,
+        deterministic_report: verifyResult.deterministic_report_final,
+        functionalitySummary: updatedSummary,
+      });
+    } catch (error: unknown) {
+      console.error("SCL update error:", error);
+      if (chargeResult?.ok && chargeResult.ownerType && chargeResult.ownerId) {
+        await refundCredits(chargeResult.ownerType, chargeResult.ownerId, requestId);
+      }
+      const message = error instanceof Error ? error.message : "Update failed";
       return res.status(500).json({ error: message });
     }
   });

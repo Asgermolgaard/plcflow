@@ -1,0 +1,39 @@
+I’m implementing a “Functionality Summary” JSON renderer in my Replit web app and need you to tell me exactly what framework/runtime I’m using and where the summary JSON currently lives so I can wire rendering correctly.
+
+Please answer these questions by inspecting the project (don’t guess):
+
+1) Framework + runtime
+- Is this Next.js, Vite + React, plain React, Remix, or something else?
+- If Next.js: is it App Router or Pages Router?
+- What Node version / package manager (npm/yarn/pnpm/bun)?
+
+2) Where does the “Functionality Summary” JSON exist right now?
+- Is it returned from an API route, generated client-side, stored in DB, or stored in local state?
+- If returned from API: which endpoint (path), and what response shape?
+- If stored in DB: what table/collection and column/field?
+- If stored in state: which component owns it and what’s the state variable name?
+
+3) Source-of-truth flow
+- After translation completes, what code path produces the summary JSON?
+  - File(s) + function(s) involved
+  - Where it is persisted (if at all)
+  - How the UI currently receives it
+
+4) Provide exact pointers
+- Give me the exact filenames + line numbers for:
+  a) the API call that fetches/returns the summary JSON (or the generation function)
+  b) where the JSON is stored (state/db/cache)
+  c) the UI component/page that should render it
+
+5) Rendering constraints
+- Are we using TypeScript? If yes, what strictness?
+- Are there existing UI components (shadcn/ui, MUI, Chakra, Tailwind)?
+- Do we have a schema validator already (zod, yup, ajv), or should we add one?
+
+Goal:
+After you answer, I’ll implement a deterministic renderer that does:
+- JSON.parse + schema validation
+- Renders stable sections (Overview, Sequences, Outputs, Timers, DB usage, Interlocks, Assumptions)
+- Supports incremental updates by replacing only changed parts of the JSON in state
+
+Please respond with a short “Project Facts” section and then a “Where to Implement” section with file paths and line numbers.

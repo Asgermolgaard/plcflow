@@ -1,0 +1,194 @@
+Build the “Functionality Summary” + “Edit/Update SCL” features into my existing Vite + React 18 + TypeScript frontend and Express.js backend (Wouter routing). The translation endpoints already exist (quick / with-data-structure / with-db-sources). Nothing is persisted to DB.
+
+I will provide you 4 text files that define the prompts and the renderer component:
+
+Functionality Summary Prompt
+
+INCREMENTAL UPDATE MODE
+
+INCREMENTAL UPDATE MODE to the SCL
+
+FunctionalitySummary render the JSON (React component)
+
+Goal A — Functionality Summary (toggle panel)
+
+What to implement
+
+After any successful translation (path 1/2/3), generate a Functionality Summary JSON on the backend, return it to the client alongside sclCode.
+
+On the UI, add a toggle above/near the left “Input” panel:
+
+Toggle A: “Import STL” (shows the existing STL input area)
+
+Toggle B: “Functionality Summary” (shows a rendered summary panel)
+
+The right side already shows SCL output. Keep that as-is.
+
+Backend changes
+
+Add a new field in translation responses:
+
+functionalitySummary (JSON object)
+
+Implementation detail:
+
+After the verify/repair loop finishes and you have the final SCL, call the LLM with the Functionality Summary Prompt.
+
+Inputs to the summary prompt must include:
+
+target_cpu_family (either "S7-1200" or "S7-1500" depending on the conversion path)
+
+final sclCode
+
+symbol table / data structure (if present)
+
+translated DB blocks (if present)
+
+optionally the STL (if available), but not required if the prompt doesn’t need it
+
+Validate the returned JSON with Zod (light validation is fine). If invalid, return functionalitySummary: null and still return sclCode.
+
+Frontend changes
+
+Extend the conversion response type to include functionalitySummary?: object | null.
+
+Store it in state alongside sclCode.
+
+Render it using the provided renderer component from the “FunctionalitySummary render the JSON” file.
+
+The renderer must accept either a JSON object or JSON string. Prefer storing the parsed object.
+
+Add a left-panel toggle UI:
+
+Default view can stay “Import STL”
+
+When user clicks “Functionality Summary”, show the summary renderer component instead of the STL input editor.
+
+Goal B — “Edit / Update SCL” (incremental update right above Upgrade button)
+
+What to implement
+
+Add an “Edit translated SCL” UI section right above the existing Upgrade button in the right panel.
+
+This edit section contains:
+
+A multiline text field: “Describe what you want changed”
+
+A button: “Send” (or “Apply changes”)
+
+When user clicks Send:
+
+Call a new backend endpoint that runs the incremental update workflow and returns an updated:
+
+sclCode
+
+functionalitySummary (updated too)
+
+Then replace the displayed SCL output with the updated SCL.
+
+Also refresh the Functionality Summary panel with the updated summary JSON.
+
+Backend changes
+Create a new endpoint, e.g.:
+
+POST /api/scl/update
+
+Request body:
+
+target_cpu_family: "S7-1200" | "S7-1500"
+
+currentSclCode: string (the code currently shown)
+
+userEditRequest: string (what the user typed)
+
+globalSymbolContext: the symbol table JSON (if available, otherwise null)
+
+dbDefinitions: translated DB blocks / DB definitions (if available, otherwise null)
+
+originalStl: (optional) only if easily available from client state
+
+plus the same comment toggles / output instruction blocks you already use (so the updated SCL preserves the same comment system rules)
+
+Implementation detail:
+
+Use the “INCREMENTAL UPDATE MODE” + “INCREMENTAL UPDATE MODE to the SCL” prompts as the update pipeline.
+
+Critical requirements:
+
+Keep existing comments exactly where they are unless the code block they attach to is changed.
+
+Do NOT reformat unrelated parts of the file.
+
+Return only updated SCL (not analysis text).
+
+After update returns updated SCL, run the Functionality Summary generation again and return the updated JSON.
+
+Response body:
+
+ok: true
+
+sclCode: string
+
+functionalitySummary: object | null
+
+Frontend changes
+
+Maintain a state object that always represents the “latest truth”:
+
+sclCode
+
+functionalitySummary
+
+symbolTable / dataStructure
+
+translatedDbBlocks
+
+target_cpu_family
+
+On Send:
+
+disable button + show loading state
+
+call /api/scl/update
+
+update state with returned sclCode and functionalitySummary
+
+Target CPU Family input (IMPORTANT)
+
+Add target_cpu_family as an explicit parameter everywhere it matters:
+
+For Functionality Summary generation
+
+For Incremental Update
+
+Derive it from the user’s conversion choice:
+
+If user selected SCL1500 → target_cpu_family = "S7-1500"
+
+If user selected SCL1200 → target_cpu_family = "S7-1200"
+
+Acceptance criteria
+
+After translation, API returns { sclCode, functionalitySummary }.
+
+UI can toggle left panel between STL input and Functionality Summary view.
+
+Summary view renders nicely (not raw JSON text).
+
+“Edit/Update SCL” text box + Send button works:
+
+user describes a change
+
+SCL updates with minimal diff
+
+summary regenerates and updates
+
+No breaking changes to existing translation flows.
+
+Start by:
+
+Implementing the backend summary generation and returning the new field in all 3 conversion routes.
+
+Wiring the frontend state + rendering.
+
+Adding the new update endpoint + UI.

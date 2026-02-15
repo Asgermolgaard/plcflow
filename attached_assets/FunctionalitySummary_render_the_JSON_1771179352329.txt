@@ -1,0 +1,436 @@
+// FunctionalitySummaryView.tsx
+// Renders the Functionality Summary JSON produced by your "Functionality Summary Prompt".
+// Drop this into your React app and pass the parsed JSON (object) or a JSON string.
+
+import React, { useMemo, useState } from "react";
+
+type Overview = {
+  one_liner: string;
+  key_signals: {
+    inputs: string[];
+    outputs: string[];
+    memory: string[];
+    dbs: string[];
+    timers: string[];
+  };
+};
+
+type SequenceItem = {
+  id: string;
+  title: string;
+  when: string;
+  then: string[];
+  scl_anchor: string;
+};
+
+type OutputItem = {
+  id: string;
+  output: string;
+  when_on: string;
+  when_off: string;
+  notes: string;
+  scl_anchor: string;
+};
+
+type TimerItem = {
+  id: string;
+  timer: string;
+  timer_type: "TON" | "TOF" | "TP" | "UNKNOWN" | string;
+  pt: string;
+  in_condition: string;
+  q_usage: string[];
+  scl_anchor: string;
+};
+
+type DataBlockItem = {
+  id: string;
+  db: string;
+  access: "READ" | "WRITE" | "READ_WRITE" | string;
+  member_or_offset: string;
+  when: string;
+  effect: string;
+  scl_anchor: string;
+};
+
+type SafetyItem = {
+  id: string;
+  topic: string;
+  rule: string;
+  scl_anchor: string;
+};
+
+type AssumptionItem = {
+  id: string;
+  assumption: string;
+  reason: string;
+  scl_anchor: string;
+};
+
+export type FunctionalitySummary = {
+  overview: Overview;
+  sequences: SequenceItem[];
+  outputs: OutputItem[];
+  timers: TimerItem[];
+  data_blocks: DataBlockItem[];
+  safety_and_interlocks: SafetyItem[];
+  assumptions: AssumptionItem[];
+};
+
+function isObject(v: unknown): v is Record<string, unknown> {
+  return typeof v === "object" && v !== null && !Array.isArray(v);
+}
+
+function safeParseSummary(input: unknown): { ok: true; data: FunctionalitySummary } | { ok: false; error: string } {
+  try {
+    const obj: unknown = typeof input === "string" ? JSON.parse(input) : input;
+
+    if (!isObject(obj)) return { ok: false, error: "Summary is not an object." };
+
+    const requiredKeys = [
+      "overview",
+      "sequences",
+      "outputs",
+      "timers",
+      "data_blocks",
+      "safety_and_interlocks",
+      "assumptions",
+    ] as const;
+
+    for (const k of requiredKeys) {
+      if (!(k in obj)) return { ok: false, error: `Missing key: ${k}` };
+    }
+
+    // Minimal shape checks (don’t over-validate; LLM output is deterministic but still text-based).
+    const o = obj as FunctionalitySummary;
+    if (!isObject(o.overview) || !isObject((o.overview as any).key_signals)) {
+      return { ok: false, error: "Invalid overview structure." };
+    }
+    return { ok: true, data: o };
+  } catch (e: any) {
+    return { ok: false, error: e?.message ?? "Failed to parse summary JSON." };
+  }
+}
+
+function Pill({ children }: { children: React.ReactNode }) {
+  return (
+    <span
+      style={{
+        display: "inline-flex",
+        alignItems: "center",
+        padding: "2px 10px",
+        borderRadius: 999,
+        border: "1px solid rgba(0,0,0,0.12)",
+        fontSize: 12,
+        lineHeight: "18px",
+        marginRight: 6,
+        marginBottom: 6,
+        background: "rgba(0,0,0,0.03)",
+      }}
+    >
+      {children}
+    </span>
+  );
+}
+
+function Section({
+  title,
+  children,
+  defaultOpen = true,
+}: {
+  title: string;
+  children: React.ReactNode;
+  defaultOpen?: boolean;
+}) {
+  const [open, setOpen] = useState(defaultOpen);
+  return (
+    <div style={{ border: "1px solid rgba(0,0,0,0.12)", borderRadius: 12, marginBottom: 12 }}>
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        style={{
+          width: "100%",
+          textAlign: "left",
+          padding: "12px 14px",
+          border: "none",
+          background: "transparent",
+          cursor: "pointer",
+          fontWeight: 700,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+        }}
+      >
+        <span>{title}</span>
+        <span style={{ opacity: 0.6 }}>{open ? "▾" : "▸"}</span>
+      </button>
+      {open && <div style={{ padding: "0 14px 14px 14px" }}>{children}</div>}
+    </div>
+  );
+}
+
+function Anchor({ text }: { text: string }) {
+  if (!text) return null;
+  return (
+    <div style={{ marginTop: 6, fontFamily: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" }}>
+      <div style={{ fontSize: 11, opacity: 0.7, marginBottom: 2 }}>SCL anchor</div>
+      <div
+        style={{
+          fontSize: 12,
+          padding: "8px 10px",
+          borderRadius: 10,
+          background: "rgba(0,0,0,0.04)",
+          border: "1px solid rgba(0,0,0,0.08)",
+          overflowX: "auto",
+          whiteSpace: "nowrap",
+        }}
+        title={text}
+      >
+        {text}
+      </div>
+    </div>
+  );
+}
+
+function RowKV({ k, v }: { k: string; v: React.ReactNode }) {
+  return (
+    <div style={{ display: "grid", gridTemplateColumns: "160px 1fr", gap: 10, padding: "6px 0" }}>
+      <div style={{ fontSize: 12, fontWeight: 600, opacity: 0.75 }}>{k}</div>
+      <div style={{ fontSize: 13 }}>{v}</div>
+    </div>
+  );
+}
+
+function matchesQuery(q: string, ...fields: (string | string[] | undefined)[]) {
+  if (!q) return true;
+  const needle = q.toLowerCase();
+  return fields.some((f) => {
+    if (!f) return false;
+    const s = Array.isArray(f) ? f.join(" ") : f;
+    return s.toLowerCase().includes(needle);
+  });
+}
+
+export function FunctionalitySummaryView({
+  summary,
+  style,
+}: {
+  summary: FunctionalitySummary | string | unknown;
+  style?: React.CSSProperties;
+}) {
+  const parsed = useMemo(() => safeParseSummary(summary), [summary]);
+  const [query, setQuery] = useState("");
+
+  if (!parsed.ok) {
+    return (
+      <div style={{ padding: 14, border: "1px solid rgba(255,0,0,0.25)", borderRadius: 12, ...style }}>
+        <div style={{ fontWeight: 800, marginBottom: 6 }}>Invalid Functionality Summary JSON</div>
+        <div style={{ fontFamily: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace", fontSize: 12 }}>
+          {parsed.error}
+        </div>
+      </div>
+    );
+  }
+
+  const s = parsed.data;
+
+  const sequences = s.sequences.filter((x) =>
+    matchesQuery(query, x.id, x.title, x.when, x.then, x.scl_anchor)
+  );
+  const outputs = s.outputs.filter((x) =>
+    matchesQuery(query, x.id, x.output, x.when_on, x.when_off, x.notes, x.scl_anchor)
+  );
+  const timers = s.timers.filter((x) =>
+    matchesQuery(query, x.id, x.timer, x.timer_type, x.pt, x.in_condition, x.q_usage, x.scl_anchor)
+  );
+  const dbs = s.data_blocks.filter((x) =>
+    matchesQuery(query, x.id, x.db, x.access, x.member_or_offset, x.when, x.effect, x.scl_anchor)
+  );
+  const safety = s.safety_and_interlocks.filter((x) => matchesQuery(query, x.id, x.topic, x.rule, x.scl_anchor));
+  const assumptions = s.assumptions.filter((x) => matchesQuery(query, x.id, x.assumption, x.reason, x.scl_anchor));
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 12, ...style }}>
+      <div
+        style={{
+          border: "1px solid rgba(0,0,0,0.12)",
+          borderRadius: 12,
+          padding: 14,
+        }}
+      >
+        <div style={{ display: "flex", gap: 10, alignItems: "center", justifyContent: "space-between" }}>
+          <div style={{ fontWeight: 900, fontSize: 16 }}>Functionality Summary</div>
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search (tags, conditions, anchors)…"
+            style={{
+              width: 280,
+              maxWidth: "52vw",
+              padding: "8px 10px",
+              borderRadius: 10,
+              border: "1px solid rgba(0,0,0,0.18)",
+              fontSize: 13,
+            }}
+          />
+        </div>
+
+        <div style={{ marginTop: 10, fontSize: 14, lineHeight: "20px" }}>{s.overview.one_liner}</div>
+
+        <div style={{ marginTop: 12 }}>
+          <div style={{ fontSize: 12, fontWeight: 800, opacity: 0.8, marginBottom: 6 }}>Key signals</div>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 10 }}>
+            <div>
+              <div style={{ fontSize: 12, fontWeight: 700, opacity: 0.75, marginBottom: 6 }}>Inputs</div>
+              <div>{(s.overview.key_signals.inputs || []).map((x) => <Pill key={`in:${x}`}>{x}</Pill>)}</div>
+            </div>
+            <div>
+              <div style={{ fontSize: 12, fontWeight: 700, opacity: 0.75, marginBottom: 6 }}>Outputs</div>
+              <div>{(s.overview.key_signals.outputs || []).map((x) => <Pill key={`out:${x}`}>{x}</Pill>)}</div>
+            </div>
+            <div>
+              <div style={{ fontSize: 12, fontWeight: 700, opacity: 0.75, marginBottom: 6 }}>Memory</div>
+              <div>{(s.overview.key_signals.memory || []).map((x) => <Pill key={`mem:${x}`}>{x}</Pill>)}</div>
+            </div>
+            <div>
+              <div style={{ fontSize: 12, fontWeight: 700, opacity: 0.75, marginBottom: 6 }}>DBs / Timers</div>
+              <div>
+                {(s.overview.key_signals.dbs || []).map((x) => <Pill key={`db:${x}`}>{x}</Pill>)}
+                {(s.overview.key_signals.timers || []).map((x) => <Pill key={`t:${x}`}>{x}</Pill>)}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <Section title={`Sequences (${sequences.length})`} defaultOpen={true}>
+        {sequences.length === 0 ? (
+          <div style={{ opacity: 0.7, fontSize: 13 }}>No items.</div>
+        ) : (
+          sequences.map((x) => (
+            <div key={x.id} style={{ padding: "10px 0", borderTop: "1px solid rgba(0,0,0,0.08)" }}>
+              <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}>
+                <div style={{ fontWeight: 800 }}>{x.title}</div>
+                <Pill>{x.id}</Pill>
+              </div>
+              <RowKV k="When" v={x.when} />
+              <RowKV
+                k="Then"
+                v={
+                  <ul style={{ margin: 0, paddingLeft: 18 }}>
+                    {(x.then || []).map((t, i) => (
+                      <li key={`${x.id}:then:${i}`}>{t}</li>
+                    ))}
+                  </ul>
+                }
+              />
+              <Anchor text={x.scl_anchor} />
+            </div>
+          ))
+        )}
+      </Section>
+
+      <Section title={`Outputs (${outputs.length})`} defaultOpen={true}>
+        {outputs.length === 0 ? (
+          <div style={{ opacity: 0.7, fontSize: 13 }}>No items.</div>
+        ) : (
+          outputs.map((x) => (
+            <div key={x.id} style={{ padding: "10px 0", borderTop: "1px solid rgba(0,0,0,0.08)" }}>
+              <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}>
+                <div style={{ fontWeight: 900 }}>{x.output}</div>
+                <Pill>{x.id}</Pill>
+              </div>
+              <RowKV k="When ON" v={x.when_on || ""} />
+              <RowKV k="When OFF" v={x.when_off || ""} />
+              {x.notes ? <RowKV k="Notes" v={x.notes} /> : null}
+              <Anchor text={x.scl_anchor} />
+            </div>
+          ))
+        )}
+      </Section>
+
+      <Section title={`Timers (${timers.length})`} defaultOpen={false}>
+        {timers.length === 0 ? (
+          <div style={{ opacity: 0.7, fontSize: 13 }}>No items.</div>
+        ) : (
+          timers.map((x) => (
+            <div key={x.id} style={{ padding: "10px 0", borderTop: "1px solid rgba(0,0,0,0.08)" }}>
+              <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}>
+                <div style={{ fontWeight: 900 }}>{x.timer}</div>
+                <Pill>{x.timer_type}</Pill>
+                {x.pt ? <Pill>{x.pt}</Pill> : null}
+                <Pill>{x.id}</Pill>
+              </div>
+              <RowKV k="IN driven by" v={x.in_condition || ""} />
+              <RowKV
+                k="Q used at"
+                v={
+                  <ul style={{ margin: 0, paddingLeft: 18 }}>
+                    {(x.q_usage || []).map((u, i) => (
+                      <li key={`${x.id}:q:${i}`}>{u}</li>
+                    ))}
+                  </ul>
+                }
+              />
+              <Anchor text={x.scl_anchor} />
+            </div>
+          ))
+        )}
+      </Section>
+
+      <Section title={`Data blocks (${dbs.length})`} defaultOpen={false}>
+        {dbs.length === 0 ? (
+          <div style={{ opacity: 0.7, fontSize: 13 }}>No items.</div>
+        ) : (
+          dbs.map((x) => (
+            <div key={x.id} style={{ padding: "10px 0", borderTop: "1px solid rgba(0,0,0,0.08)" }}>
+              <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}>
+                <div style={{ fontWeight: 900 }}>{x.db}</div>
+                <Pill>{x.access}</Pill>
+                <Pill>{x.member_or_offset}</Pill>
+                <Pill>{x.id}</Pill>
+              </div>
+              <RowKV k="When" v={x.when || ""} />
+              <RowKV k="Effect" v={x.effect || ""} />
+              <Anchor text={x.scl_anchor} />
+            </div>
+          ))
+        )}
+      </Section>
+
+      <Section title={`Safety & interlocks (${safety.length})`} defaultOpen={false}>
+        {safety.length === 0 ? (
+          <div style={{ opacity: 0.7, fontSize: 13 }}>No items.</div>
+        ) : (
+          safety.map((x) => (
+            <div key={x.id} style={{ padding: "10px 0", borderTop: "1px solid rgba(0,0,0,0.08)" }}>
+              <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}>
+                <div style={{ fontWeight: 900 }}>{x.topic}</div>
+                <Pill>{x.id}</Pill>
+              </div>
+              <RowKV k="Rule" v={x.rule} />
+              <Anchor text={x.scl_anchor} />
+            </div>
+          ))
+        )}
+      </Section>
+
+      <Section title={`Assumptions (${assumptions.length})`} defaultOpen={false}>
+        {assumptions.length === 0 ? (
+          <div style={{ opacity: 0.7, fontSize: 13 }}>No items.</div>
+        ) : (
+          assumptions.map((x) => (
+            <div key={x.id} style={{ padding: "10px 0", borderTop: "1px solid rgba(0,0,0,0.08)" }}>
+              <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}>
+                <div style={{ fontWeight: 900 }}>ASSUME</div>
+                <Pill>{x.id}</Pill>
+              </div>
+              <RowKV k="Assumption" v={x.assumption} />
+              <RowKV k="Reason" v={x.reason} />
+              <Anchor text={x.scl_anchor} />
+            </div>
+          ))
+        )}
+      </Section>
+    </div>
+  );
+}
