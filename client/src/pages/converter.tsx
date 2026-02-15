@@ -820,7 +820,7 @@ export default function Converter() {
                           data-testid="button-edit-data-structure"
                         >
                           <Pencil className="w-3.5 h-3.5" />
-                          Edit Structure
+                          Edit Symbol Table
                         </Button>
                         {editedDbs.length > 0 && (
                           <Button
