@@ -39,10 +39,20 @@ RULES (CRITICAL)
 5) Anchors:
    - Each item must include an scl_anchor that is a short, copy-pastable excerpt (1-2 lines) from translated_scl_code that supports the item.
    - If you cannot anchor an item, do not include it.
-6) Keep it concise:
+6) Assumptions and Warnings anchors:
+   - Each assumption and warning MUST include an "anchors" array of AnchorSpec objects.
+   - AnchorSpec allows precise injection of comments into SCL code.
+   - Supported anchor kinds:
+     a) "scl_line_contains" - an exact substring that appears in one SCL line (preferred, most reliable)
+     b) "tag_ref" - a tag, DB member, timer instance, or variable name referenced in SCL
+     c) "regex" - a regex pattern string for matching SCL lines (use sparingly)
+   - Provide at least one anchor per assumption/warning. Prefer "scl_line_contains" as first choice.
+   - The anchor value MUST match content that actually exists in translated_scl_code.
+   - If you truly cannot anchor an assumption/warning, set anchors to an empty array [].
+7) Keep it concise:
    - Prefer short bullet-like phrasing in "description".
    - Avoid duplicate items; merge only when they refer to the exact same logic block.
-7) Deterministic formatting:
+8) Deterministic formatting:
    - Keep ordering stable: top-to-bottom in code order.
    - Use consistent wording patterns across sections.
 
@@ -112,10 +122,29 @@ JSON OUTPUT SCHEMA (MUST MATCH)
       "id": "A-1",
       "assumption": "",
       "reason": "",
-      "scl_anchor": ""
+      "scl_anchor": "",
+      "anchors": [
+        { "kind": "scl_line_contains", "value": "" }
+      ]
+    }
+  ],
+  "warnings": [
+    {
+      "id": "W-1",
+      "warning": "",
+      "reason": "",
+      "scl_anchor": "",
+      "anchors": [
+        { "kind": "scl_line_contains", "value": "" }
+      ]
     }
   ]
 }
+
+NOTES ON "warnings" SECTION:
+- Use warnings for potential issues, behavioral differences between source and target CPU, or risky patterns.
+- Only include if genuinely warranted. An empty array [] is acceptable if there are no warnings.
+- Each warning follows the same anchor rules as assumptions.
 
 OUTPUT
 Return the Functionality Summary JSON only.

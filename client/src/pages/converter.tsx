@@ -119,6 +119,7 @@ export default function Converter() {
   const [functionalitySummary, setFunctionalitySummary] = useState<FunctionalitySummary | null>(null);
   const [leftPanel, setLeftPanel] = useState<"stl" | "summary">("stl");
   const [editRequest, setEditRequest] = useState("");
+  const [sclCodeWithWarnAssume, setSclCodeWithWarnAssume] = useState("");
   
   // Comment preferences state
   const [commentPrefs, setCommentPrefs] = useState<CommentPrefs>(loadCommentPrefs);
@@ -157,6 +158,13 @@ export default function Converter() {
 
   const conversionLabel = `${STL_SOURCE_LABELS[stlSource].replace("Siemens ", "")} → ${SCL_TARGET_LABELS[sclTarget].replace("Siemens ", "")}`;
 
+  const displayScl = useMemo(() => {
+    if (commentPrefs.warningsAssumptions && sclCodeWithWarnAssume) {
+      return sclCodeWithWarnAssume;
+    }
+    return sclOutput;
+  }, [commentPrefs.warningsAssumptions, sclCodeWithWarnAssume, sclOutput]);
+
   // Legacy conversion mutation (original flow)
   const legacyConvertMutation = useMutation({
     mutationFn: async (stlCode: string) => {
@@ -183,6 +191,7 @@ export default function Converter() {
     },
     onSuccess: (data) => {
       setSclOutput(data.sclCode);
+      setSclCodeWithWarnAssume(data.sclCodeWithWarnAssume || "");
       setTranslatedDBs([]);
       if (data.functionalitySummary) {
         setFunctionalitySummary(data.functionalitySummary);
@@ -274,6 +283,7 @@ export default function Converter() {
     onSuccess: (data) => {
       const sanitized = sanitizeSclOutput(data.sclCode, commentPrefs, data.ctx);
       setSclOutput(sanitized);
+      setSclCodeWithWarnAssume(data.sclCodeWithWarnAssume || "");
       setTranslatedDBs([]);
       if (data.functionalitySummary) {
         setFunctionalitySummary(data.functionalitySummary);
@@ -329,6 +339,7 @@ export default function Converter() {
     onSuccess: (data) => {
       const sanitized = sanitizeSclOutput(data.sclCode, commentPrefs, data.ctx);
       setSclOutput(sanitized);
+      setSclCodeWithWarnAssume(data.sclCodeWithWarnAssume || "");
       setTranslatedDBs([]);
       if (data.functionalitySummary) {
         setFunctionalitySummary(data.functionalitySummary);
@@ -384,6 +395,7 @@ export default function Converter() {
     onSuccess: (data) => {
       const sanitized = sanitizeSclOutput(data.sclCode, commentPrefs, data.ctx);
       setSclOutput(sanitized);
+      setSclCodeWithWarnAssume(data.sclCodeWithWarnAssume || "");
       setTranslatedDBs(data.translatedDBs || []);
       if (data.functionalitySummary) {
         setFunctionalitySummary(data.functionalitySummary);
@@ -452,6 +464,7 @@ export default function Converter() {
     },
     onSuccess: (data) => {
       setSclOutput(data.sclCode);
+      setSclCodeWithWarnAssume(data.sclCodeWithWarnAssume || "");
       if (data.functionalitySummary) {
         setFunctionalitySummary(data.functionalitySummary);
       }
@@ -667,6 +680,7 @@ export default function Converter() {
   const handleClear = useCallback(() => {
     setStlInput("");
     setSclOutput("");
+    setSclCodeWithWarnAssume("");
     setTranslatedDBs([]);
     setDataStructure(null);
     setEditedInputs([]);
@@ -966,7 +980,7 @@ export default function Converter() {
                       variant="outline"
                       size="sm"
                       onClick={() => {
-                        const textWithCRLF = sclOutput.replace(/\n/g, "\r\n");
+                        const textWithCRLF = displayScl.replace(/\n/g, "\r\n");
                         navigator.clipboard.writeText(textWithCRLF);
                         toast({ title: "Copied", description: "SCL code copied to clipboard." });
                       }}
@@ -982,7 +996,7 @@ export default function Converter() {
                   {(outputTab === "scl" || translatedDBs.length === 0) && (
                     <div className="flex-1 overflow-hidden">
                       <CodeViewer
-                        code={sclOutput}
+                        code={displayScl}
                         className="h-full"
                         testIdSuffix="-scl"
                       />

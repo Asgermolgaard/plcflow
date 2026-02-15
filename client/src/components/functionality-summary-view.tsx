@@ -60,11 +60,27 @@ interface SafetyItem {
   scl_anchor: string;
 }
 
+export interface AnchorSpec {
+  kind: "scl_line_contains" | "regex" | "tag_ref" | "span";
+  value: string;
+  startLine?: number;
+  endLine?: number;
+}
+
 interface AssumptionItem {
   id: string;
   assumption: string;
   reason: string;
   scl_anchor: string;
+  anchors?: AnchorSpec[];
+}
+
+interface WarningItem {
+  id: string;
+  warning: string;
+  reason: string;
+  scl_anchor: string;
+  anchors?: AnchorSpec[];
 }
 
 export interface FunctionalitySummary {
@@ -75,6 +91,7 @@ export interface FunctionalitySummary {
   data_blocks: DataBlockItem[];
   safety_and_interlocks: SafetyItem[];
   assumptions: AssumptionItem[];
+  warnings?: WarningItem[];
 }
 
 function CollapsibleSection({ title, icon, count, children, defaultOpen = false }: {
@@ -284,6 +301,25 @@ export function FunctionalitySummaryView({ summary }: { summary: FunctionalitySu
             </div>
           ))}
         </CollapsibleSection>
+
+        {(summary.warnings?.length || 0) > 0 && (
+          <CollapsibleSection
+            title="Warnings"
+            icon={<AlertTriangle className="w-3.5 h-3.5 text-red-500" />}
+            count={summary.warnings?.length || 0}
+          >
+            {summary.warnings?.map((w) => (
+              <div key={w.id} className="rounded-md border bg-card p-2 space-y-1">
+                <div className="flex items-center gap-1.5">
+                  <Badge variant="outline" className="text-[10px] font-mono py-0">{w.id}</Badge>
+                  <span className="text-xs font-medium">{w.warning}</span>
+                </div>
+                <p className="text-[11px] text-muted-foreground">{w.reason}</p>
+                <AnchorChip anchor={w.scl_anchor} />
+              </div>
+            ))}
+          </CollapsibleSection>
+        )}
 
         <CollapsibleSection
           title="Assumptions"

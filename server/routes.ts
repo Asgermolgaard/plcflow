@@ -16,6 +16,7 @@ import { buildOutputInstructionsBlock, type PromptContext } from "./utils/output
 import { sanitizeSclOutput } from "./utils/sclSanitizer";
 import { verifyRepairDeterministicLoop } from "./verify/sclDeterministicLoop";
 import { generateFunctionalitySummary, generateIncrementalSummary } from "./utils/functionalitySummary";
+import { injectWarnAssumeComments } from "./utils/injectWarnAssume";
 
 // Credit system constants
 const TRANSLATION_COST_CREDITS = 1000;
@@ -1658,9 +1659,16 @@ export async function registerRoutes(
         originalStl: stlCode,
       }).catch(() => null);
 
+      const sclCodeWithWarnAssume = injectWarnAssumeComments(
+        verifyResult.scl_final,
+        [],
+        functionalitySummary as any,
+      );
+
       return res.json({
         ok: true,
         sclCode: verifyResult.scl_final,
+        sclCodeWithWarnAssume,
         balance: chargeResult.balance,
         cost: TRANSLATION_COST_CREDITS,
         attempts_used: verifyResult.attempts_used,
@@ -1807,9 +1815,16 @@ export async function registerRoutes(
         issuesJson: issuesJson !== "[]" ? issuesJson : undefined,
       }).catch(() => null);
 
+      const sclCodeWithWarnAssume = injectWarnAssumeComments(
+        verifyResult.scl_final,
+        issues,
+        functionalitySummary as any,
+      );
+
       return res.json({
         ok: true,
         sclCode: verifyResult.scl_final,
+        sclCodeWithWarnAssume,
         balance: chargeResult.balance,
         cost: TRANSLATION_COST_CREDITS,
         attempts_used: verifyResult.attempts_used,
@@ -2024,9 +2039,16 @@ export async function registerRoutes(
         issuesJson: issuesJson !== "[]" ? issuesJson : undefined,
       }).catch(() => null);
 
+      const sclCodeWithWarnAssume = injectWarnAssumeComments(
+        verifyResult.scl_final,
+        issues,
+        functionalitySummary as any,
+      );
+
       return res.json({
         ok: true,
         sclCode: verifyResult.scl_final,
+        sclCodeWithWarnAssume,
         translatedDBs,
         balance: chargeResult.balance,
         cost: TRANSLATION_COST_CREDITS,
@@ -2190,9 +2212,16 @@ export async function registerRoutes(
         }).catch(() => null);
       }
 
+      const sclCodeWithWarnAssume = injectWarnAssumeComments(
+        verifyResult.scl_final,
+        [],
+        updatedSummary as any,
+      );
+
       return res.json({
         ok: true,
         sclCode: verifyResult.scl_final,
+        sclCodeWithWarnAssume,
         changeLog: parsed.change_log || [],
         balance: chargeResult.balance,
         cost: TRANSLATION_COST_CREDITS,

@@ -1,0 +1,141 @@
+Build a “Two-Source WARN/ASSUME injection” feature for PLCFlow.
+
+Goal
+
+When the user enables the Warn toggle, the generated SCL should include:
+
+Analyzer-driven comments from issues[] (existing behavior):
+
+Must place every item from issues[] as // WARN: or // ASSUME: (exact text, no rewrite).
+
+Must place each immediately above the most relevant SCL line/block.
+
+Summary-driven extra context comments from the Functionality Summary JSON (new behavior):
+
+These comments are not part of issues[].
+
+They should only be injected if they can be anchored to a specific SCL line/block.
+
+They must be labeled as coming from summary, e.g.
+
+// ASSUME: (summary) Timer mapped to TON
+
+// ASSUME: (summary) DB SET_POINT exists but not used; threshold 500 is hard-coded
+
+If Warn toggle is OFF: do not inject any WARN/ASSUME comments into the SCL.
+
+Inputs available
+
+finalSclCode: string (the translated SCL the user sees)
+
+issues: Issue[] from analyzer step (may be empty)
+
+functionalitySummary: FunctionalitySummary JSON (already being generated/rendered)
+
+We do NOT want to “fake” analyzer output. Do NOT merge summary assumptions into issues[]. Keep provenance.
+
+Required data model updates
+
+Extend the Functionality Summary schema to include:
+
+assumptions: Array<{ id: string; text: string; anchors?: AnchorSpec[] }>
+
+optional: warnings: Array<{ id: string; text: string; anchors?: AnchorSpec[] }>
+
+Where AnchorSpec can be:
+
+{ kind: "scl_line_contains"; value: string } // exact substring match in SCL
+
+{ kind: "regex"; value: string } // regex string for matching SCL lines
+
+{ kind: "tag_ref"; value: string } // e.g. DB member or timer instance name
+
+{ kind: "span"; startLine: number; endLine: number } // if already known
+
+If anchors are missing or cannot be matched → DO NOT inject into SCL (keep in Summary UI only).
+
+Injection algorithm (server-side, after verify+repair loop)
+
+Create a function injectWarnAssumeComments(...) that returns updated SCL text.
+
+Pseudo requirements:
+
+Parse SCL into lines.
+
+For each analyzer issue:
+
+Determine target line index using best-effort heuristics:
+
+If issue includes a known address/tag/timer/db ref → match first line containing it
+
+Else attach near the closest relevant statement (fallback: top of file is FORBIDDEN)
+
+Insert comment line directly above that target line.
+
+For each summary assumption/warning:
+
+Find anchor line index using anchors in priority order:
+
+span → direct line range
+
+scl_line_contains → first line containing substring
+
+regex → first matching line
+
+tag_ref → first line containing that ref
+
+If no match → skip injection
+
+Insert // ASSUME: (summary) <text> or // WARN: (summary) <text> above target line
+
+Constraints:
+
+No inline trailing comments.
+
+No top-of-file warning headers.
+
+Max 120 chars per comment line (truncate with “…” if needed).
+
+Maintain indentation: comment should match indentation of the target line.
+
+Avoid duplicates: if the same comment text already exists above that line, do not insert again.
+
+UI behavior
+
+Warn toggle ON:
+
+Show SCL with injected comments (analyzer + summary-anchored).
+
+Warn toggle OFF:
+
+Show raw finalSclCode (no WARN/ASSUME injected).
+
+Summary panel still shows assumptions regardless of Warn toggle.
+
+API / response changes
+
+Ensure translation responses include:
+
+sclCode (raw)
+
+sclCodeWithWarnAssume (only if warn toggle enabled OR always compute both)
+
+functionalitySummary JSON
+
+issues[]
+
+If you compute both, client can instantly switch without re-calling LLM.
+
+Acceptance tests
+
+If issues[] empty but summary has assumptions with anchors → only summary-injected comments appear (with “(summary)”).
+
+If both exist → both appear; analyzer ones preserve exact text; summary ones get “(summary)” prefix.
+
+If anchors don’t match → summary assumptions are NOT injected into SCL (still visible in Summary UI).
+
+No comments appear at file top; only above relevant lines.
+
+Comments never exceed 120 chars.
+
+Implement this cleanly in our stack: Vite+React TS frontend, Express backend, Zod validation.

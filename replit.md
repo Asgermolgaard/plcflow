@@ -87,9 +87,9 @@ After LLM translation, all SCL output goes through a deterministic verification 
 
 ### Functionality Summary Feature
 After translation, the system generates a JSON-based "Functionality Summary" from the SCL output:
-- **Prompt**: `server/prompts/functionality_summary.prompt` - Generates structured summary with 7 sections
+- **Prompt**: `server/prompts/functionality_summary.prompt` - Generates structured summary with 7+1 sections
 - **Helper**: `server/utils/functionalitySummary.ts` - `generateFunctionalitySummary()` and `generateIncrementalSummary()`
-- **Summary JSON Schema**: `overview`, `sequences`, `outputs`, `timers`, `data_blocks`, `safety_and_interlocks`, `assumptions`
+- **Summary JSON Schema**: `overview`, `sequences`, `outputs`, `timers`, `data_blocks`, `safety_and_interlocks`, `assumptions`, `warnings` (optional)
 - **Frontend Component**: `client/src/components/functionality-summary-view.tsx` - Collapsible sections with anchor chips
 - **Left Panel Toggle**: After translation completes, the left panel toggles between "STL Input" and "Summary" views
 - **Incremental SCL Update**: `POST /api/scl/update` accepts a natural-language change request + current SCL, returns updated SCL + updated summary
@@ -98,6 +98,17 @@ After translation, the system generates a JSON-based "Functionality Summary" fro
   - Uses Claude Sonnet for summaries, Claude Opus for SCL edits
   - Charges 1 credit per update, same as translation
 - **Edit Input**: Chat-like input bar below the converter grid for describing small SCL changes
+
+### Two-Source WARN/ASSUME Injection
+Post-translation injection of WARN/ASSUME comments from two sources:
+- **Analyzer Issues**: `issues[]` from data structure analysis with `IssueAnchor` (timer, counter, db_address, etc.)
+- **Summary Assumptions/Warnings**: From `functionalitySummary.assumptions` and `functionalitySummary.warnings` with `AnchorSpec[]`
+- **AnchorSpec Types**: `scl_line_contains` (exact substring), `regex`, `tag_ref`, `span` (line range)
+- **Injection Utility**: `server/utils/injectWarnAssume.ts` - `injectWarnAssumeComments()` runs after verify+repair loop
+- **Labeling**: Analyzer comments use `// WARN:` / `// ASSUME:` (exact text). Summary comments use `// WARN: (summary)` / `// ASSUME: (summary)`.
+- **API Response**: All translation routes return both `sclCode` (raw) and `sclCodeWithWarnAssume` (injected version)
+- **Frontend Toggle**: When `!` (Warn) toggle is ON, displays `sclCodeWithWarnAssume`; when OFF, displays raw `sclCode`. No re-fetch needed.
+- **Constraints**: No inline trailing comments, no top-of-file headers, max 120 chars per comment, indent matches target line, deduplication
 
 ### Stripe Pricing Architecture
 - **Mode**: LIVE (USD)
