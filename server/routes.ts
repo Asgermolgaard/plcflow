@@ -514,8 +514,8 @@ export async function registerRoutes(
   }
 
   // Helper: Check if any comments are enabled
-  function areCommentsAllowed(prefs: { sectionHeaders?: boolean; logicExplanations?: boolean; warningsAssumptions?: boolean; originalStl?: boolean }): boolean {
-    return !!(prefs.sectionHeaders || prefs.logicExplanations || prefs.warningsAssumptions || prefs.originalStl);
+  function areCommentsAllowed(prefs: { sectionHeaders?: boolean; logicExplanations?: boolean; warningsAssumptions?: boolean; originalStlLines?: boolean }): boolean {
+    return !!(prefs.sectionHeaders || prefs.logicExplanations || prefs.warningsAssumptions || prefs.originalStlLines);
   }
 
   // POST /api/translate - Translation with credit charging
