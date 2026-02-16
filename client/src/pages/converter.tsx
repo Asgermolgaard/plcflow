@@ -867,19 +867,17 @@ export default function Converter() {
                 </label>
               )}
               <div className="flex items-center gap-3">
-                {leftPanel === "stl" && (
-                  <>
-                    <Link href="/chat">
-                      <span className="inline-flex items-center gap-1 text-xs text-primary/80 hover-elevate rounded-md px-2 py-1 cursor-pointer border border-primary/20" data-testid="link-assistant-help">
-                        <MessageCircle className="w-3 h-3" />
-                        Assistant knows this tool — ask anything
-                      </span>
-                    </Link>
-                    <span className="text-xs text-muted-foreground tabular-nums w-[4.5rem] text-right flex-shrink-0">
-                      {stlInput.length} chars
-                    </span>
-                  </>
-                )}
+                <Link href="/chat">
+                  <span className="inline-flex items-center gap-1 text-xs text-primary/80 hover-elevate rounded-md px-2 py-1 cursor-pointer border border-primary/20" data-testid="link-assistant-help">
+                    <MessageCircle className="w-3 h-3" />
+                    Assistant knows this tool — ask anything
+                  </span>
+                </Link>
+                <span className="text-xs text-muted-foreground tabular-nums w-[4.5rem] text-right flex-shrink-0">
+                  {leftPanel === "stl"
+                    ? `${stlInput.length} chars`
+                    : `${functionalitySummary ? JSON.stringify(functionalitySummary).length : 0} chars`}
+                </span>
               </div>
             </div>
             <Card className="flex-1 min-h-[55vh] p-0 overflow-hidden">
