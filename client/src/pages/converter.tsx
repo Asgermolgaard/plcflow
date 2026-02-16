@@ -1127,54 +1127,49 @@ export default function Converter() {
         </div>
 
         {sclOutput && !isLoading ? (
-          <div className="mt-6 space-y-2 max-w-2xl">
-            <div className="flex items-center gap-2">
-              <div className="flex-1 relative">
-                <Input
-                  ref={editInputRef}
-                  value={editRequest}
-                  onChange={(e) => setEditRequest(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" && !e.shiftKey && editRequest.trim()) {
-                      e.preventDefault();
-                      updateSclMutation.mutate(editRequest.trim());
-                    }
-                  }}
-                  placeholder="Describe what to change..."
-                  className="pr-10 text-sm"
-                  disabled={updateSclMutation.isPending}
-                  data-testid="input-edit-request"
-                />
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  className="absolute right-1 top-1/2 -translate-y-1/2"
-                  disabled={!editRequest.trim() || updateSclMutation.isPending}
-                  onClick={() => {
-                    if (editRequest.trim()) {
-                      updateSclMutation.mutate(editRequest.trim());
-                    }
-                  }}
-                  data-testid="button-send-edit"
-                >
-                  {updateSclMutation.isPending ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                  ) : (
-                    <Send className="w-4 h-4" />
-                  )}
-                </Button>
-              </div>
+          <div className="mt-6 flex items-center justify-center gap-2 max-w-2xl mx-auto">
+            <div className="flex-1 relative">
+              <Input
+                ref={editInputRef}
+                value={editRequest}
+                onChange={(e) => setEditRequest(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey && editRequest.trim()) {
+                    e.preventDefault();
+                    updateSclMutation.mutate(editRequest.trim());
+                  }
+                }}
+                placeholder="Describe what to change..."
+                className="pr-10 text-sm"
+                disabled={updateSclMutation.isPending}
+                data-testid="input-edit-request"
+              />
               <Button
-                variant="outline"
-                onClick={handleClear}
-                data-testid="button-clear"
+                size="icon"
+                variant="ghost"
+                className="absolute right-1 top-1/2 -translate-y-1/2"
+                disabled={!editRequest.trim() || updateSclMutation.isPending}
+                onClick={() => {
+                  if (editRequest.trim()) {
+                    updateSclMutation.mutate(editRequest.trim());
+                  }
+                }}
+                data-testid="button-send-edit"
               >
-                Clear All
+                {updateSclMutation.isPending ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Send className="w-4 h-4" />
+                )}
               </Button>
             </div>
-            <p className="text-xs text-muted-foreground">
-              Be specific (e.g. "Change timer to 5s" or "Add guard condition for INP_1").
-            </p>
+            <Button
+              variant="outline"
+              onClick={handleClear}
+              data-testid="button-clear"
+            >
+              Clear All
+            </Button>
           </div>
         ) : (
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mt-6">
