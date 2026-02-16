@@ -1127,7 +1127,7 @@ export default function Converter() {
         </div>
 
         {sclOutput && !isLoading ? (
-          <div className="mt-6 space-y-2">
+          <div className="mt-6 space-y-2 max-w-2xl">
             <div className="flex items-center gap-2">
               <div className="flex-1 relative">
                 <Input
