@@ -1,0 +1,48 @@
+Implement UI change: Upgrade CTA becomes Update SCL (send edits) after first upgrade. Remove any “re-run translation” option.
+
+Context:
+- There is currently an Upgrade button and, after upgrading once, an edit text field appears with a send icon/button.
+- After upgrade, the “Upgrade” button becomes obsolete/confusing because it redoes translation that’s already done.
+
+Goals:
+1) Two-state CTA behavior
+   State A (not upgraded / before first upgrade):
+   - Show primary button: “Upgrade”
+   - No “Update SCL” primary action (the edit bar can be hidden or disabled if it exists)
+
+   State B (upgraded / after first upgrade):
+   - Replace the “Upgrade” button with a primary “Update SCL” button that submits the edit request
+   - Keep “Clear All” as secondary
+   - Remove/hide any “re-run translation” action entirely
+
+2) Update request input UX (after upgrade)
+   - The edit text field stays visible
+   - The send icon/button becomes a full labeled primary button: “Update SCL”
+   - Enter key submits the request
+   - Disable “Update SCL” when the field is empty or request is in-flight
+   - While submitting: show loading state (spinner + disabled)
+   - On success: clear the input field (optional: keep last text in history later, but not required now)
+
+3) Microcopy update
+   - Replace helper text under the input with:
+     “Describe what to change. Keep it specific.”
+   - Placeholder can remain similar:
+     “Describe a change to the SCL code…”
+
+4) Wiring / behavior
+   - “Update SCL” triggers the existing incremental update flow (the same route/mutation you currently use when pressing send).
+   - The old Upgrade action must not be callable from this section once upgraded. After upgrade, there should be no way to click “Upgrade” again in this area.
+
+Implementation details (do not over-engineer):
+- Add a boolean state like `isUpgraded` (or use existing subscription/balance gating you already have).
+- Derive the bottom CTA UI from `isUpgraded`:
+  - if !isUpgraded: render Upgrade button
+  - if isUpgraded: render Update SCL primary button (wired to submitEdit), plus Clear All
+- Ensure Copy/Download/etc still use the correct SCL state as before.
+- No new backend changes required unless the frontend currently calls translation again for edits (it shouldn’t). Use the existing /api/scl/update incremental update endpoint.
+
+Acceptance checks:
+- Before upgrade: only “Upgrade” is shown as the primary CTA in this area.
+- After upgrade: “Upgrade” is gone and cannot be triggered from this area.
+- After upgrade: “Update SCL” submits the edit request and updates SCL + summary as usual.
+- No “re-run translation” button/link/menu exists anywhere in this edit section.

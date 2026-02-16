@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
-import { Cpu, ArrowRight, ArrowLeftRight, ArrowUpCircle, Copy, Check, Loader2, AlertCircle, Sparkles, MessageCircle, ChevronRight, X, Zap, Pencil, FileText, RefreshCw, Download, Maximize2, Send, BookOpen, Code2 } from "lucide-react";
+import { Cpu, ArrowRight, ArrowLeftRight, ArrowUpCircle, Copy, Check, Loader2, AlertCircle, Sparkles, MessageCircle, ChevronRight, X, Zap, Pencil, FileText, RefreshCw, Download, Maximize2, BookOpen, Code2 } from "lucide-react";
 import { CodeViewer } from "@/components/code-viewer";
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from "@/components/ui/accordion";
 import { FunctionalitySummaryView, type FunctionalitySummary } from "@/components/functionality-summary-view";
@@ -1124,82 +1124,96 @@ export default function Converter() {
           </div>
         </div>
 
-        {sclOutput && !isLoading && (
-          <div className="mt-4">
-            <div className="flex items-center gap-2 max-w-3xl mx-auto">
-              <div className="flex-1 relative">
-                <Input
-                  value={editRequest}
-                  onChange={(e) => setEditRequest(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" && !e.shiftKey && editRequest.trim()) {
-                      e.preventDefault();
-                      updateSclMutation.mutate(editRequest.trim());
-                    }
-                  }}
-                  placeholder="Describe a change to the SCL code..."
-                  className="pr-10 text-sm"
-                  disabled={updateSclMutation.isPending}
-                  data-testid="input-edit-request"
-                />
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  className="absolute right-0.5 top-1/2 -translate-y-1/2"
-                  disabled={!editRequest.trim() || updateSclMutation.isPending}
-                  onClick={() => {
-                    if (editRequest.trim()) {
-                      updateSclMutation.mutate(editRequest.trim());
-                    }
-                  }}
-                  data-testid="button-send-edit"
-                >
-                  {updateSclMutation.isPending ? (
+        {sclOutput && !isLoading ? (
+          <div className="mt-6">
+            <div className="flex items-center gap-3 max-w-xl mx-auto">
+              <Input
+                value={editRequest}
+                onChange={(e) => setEditRequest(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey && editRequest.trim()) {
+                    e.preventDefault();
+                    updateSclMutation.mutate(editRequest.trim());
+                  }
+                }}
+                placeholder="Describe a change to the SCL code\u2026"
+                className="flex-1 text-sm"
+                disabled={updateSclMutation.isPending}
+                data-testid="input-edit-request"
+              />
+              <Button
+                size="lg"
+                onClick={() => {
+                  if (editRequest.trim()) {
+                    updateSclMutation.mutate(editRequest.trim());
+                  }
+                }}
+                disabled={!editRequest.trim() || updateSclMutation.isPending}
+                className="gap-2 shrink-0"
+                data-testid="button-update-scl"
+              >
+                {updateSclMutation.isPending ? (
+                  <>
                     <Loader2 className="w-4 h-4 animate-spin" />
-                  ) : (
-                    <Send className="w-4 h-4" />
-                  )}
-                </Button>
-              </div>
+                    Updating...
+                  </>
+                ) : (
+                  <>
+                    <Pencil className="w-4 h-4" />
+                    Update SCL
+                  </>
+                )}
+              </Button>
             </div>
             <p className="text-[10px] text-muted-foreground text-center mt-1.5">
-              Ask for small changes like adjusting a timer, adding a guard condition, or changing a threshold
+              Describe what to change. Keep it specific.
             </p>
+            <div className="flex justify-center mt-4">
+              <Button
+                variant="outline"
+                size="lg"
+                onClick={handleClear}
+                className="w-full sm:w-auto"
+                data-testid="button-clear"
+              >
+                Clear All
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mt-6">
+            <Button
+              size="lg"
+              onClick={handleConvert}
+              disabled={isLoading || !stlInput.trim()}
+              className="w-full sm:w-auto px-8 gap-2"
+              data-testid="button-convert"
+            >
+              {isLoading ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  {analyzeMutation.isPending ? "Analyzing..." : "Converting..."}
+                </>
+              ) : (
+                <>
+                  Upgrade
+                  <ChevronRight className="w-4 h-4" />
+                </>
+              )}
+            </Button>
+            {stlInput && (
+              <Button
+                variant="outline"
+                size="lg"
+                onClick={handleClear}
+                className="w-full sm:w-auto"
+                data-testid="button-clear"
+              >
+                Clear All
+              </Button>
+            )}
           </div>
         )}
-
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mt-6">
-          <Button
-            size="lg"
-            onClick={handleConvert}
-            disabled={isLoading || !stlInput.trim()}
-            className="w-full sm:w-auto px-8 gap-2"
-            data-testid="button-convert"
-          >
-            {isLoading ? (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin" />
-                {analyzeMutation.isPending ? "Analyzing..." : "Converting..."}
-              </>
-            ) : (
-              <>
-                Upgrade
-                <ChevronRight className="w-4 h-4" />
-              </>
-            )}
-          </Button>
-          {(stlInput || sclOutput) && (
-            <Button
-              variant="outline"
-              size="lg"
-              onClick={handleClear}
-              className="w-full sm:w-auto"
-              data-testid="button-clear"
-            >
-              Clear All
-            </Button>
-          )}
-        </div>
       </main>
 
       <p className="text-xs text-muted-foreground text-center py-2">PLCflow can make mistakes</p>
