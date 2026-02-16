@@ -1,0 +1,92 @@
+Implement a UI polish update for the “Edit / Update SCL” bar in the converter page.
+
+Goal
+
+After the user upgrades once (i.e., they have access to incremental SCL updates), the UI should behave like a chat input:
+
+Keep the text field.
+
+Replace the current “Upgrade / Update SCL” button with a generic send icon button (paper-plane style like ChatGPT/Gemini).
+
+The placeholder text should be more natural and not include \u2026.
+
+The helper text under the field should be short and clear.
+
+Do NOT re-run the full translation from this UI element. This input is ONLY for incremental update requests.
+
+Requirements
+
+Send Button
+
+Use a simple icon button with a paper-plane icon.
+
+Use lucide-react icon: Send (preferred) or ArrowUp if Send doesn’t exist.
+
+It should look like a chat send button:
+
+Square or rounded button
+
+Icon only (no text label)
+
+Disabled state when input is empty or request is in-flight
+
+Placeholder Text
+Replace:
+
+"Describe a change to the SCL code\u2026" (or any variant with unicode ellipsis)
+With something like:
+
+"Describe what to change in the SCL…" (use a normal ellipsis character …, not \u2026)
+OR
+
+"Describe the change you want…"
+
+Helper Text
+Replace the existing helper line with:
+
+Describe what to change. Keep it specific.
+
+Keyboard Behavior
+
+Enter submits (sends update)
+
+Shift+Enter inserts newline
+
+If using a single-line input, you can just submit on Enter and ignore Shift+Enter.
+
+Where to change
+
+Update the component that renders the “post-upgrade edit/update bar” (likely client/src/pages/converter.tsx or a child component).
+
+The send button should call the existing incremental update mutation/handler (whatever is currently called when clicking “Update SCL”).
+
+Ensure the handler uses the existing “incremental update route” (NOT the full translation routes).
+
+UX details
+
+When the update completes successfully, clear the text field.
+
+Keep focus in the text field after sending (so they can make another edit quickly).
+
+Make sure copy/download uses the currently displayed SCL version as before.
+
+Implementation Notes
+
+Use shadcn/ui Button with size="icon" and variant="secondary" (or whatever fits current styling).
+
+Example icon usage:
+
+import { Send } from "lucide-react";
+
+
+If there’s an existing boolean like hasUpgraded / isPro / canEdit, use that to switch to this “send input” UI.
+
+Acceptance Criteria
+
+The UI shows a chat-like input with a send icon button (no “Upgrade SCL” text).
+
+Placeholder is clean and natural (no \u2026 string).
+
+Sending triggers incremental update only (no re-translation).
+
+Button disabled correctly, Enter submits, field clears on success.

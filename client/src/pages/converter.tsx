@@ -1,4 +1,4 @@
-import { useState, useCallback, useMemo, useEffect } from "react";
+import { useState, useCallback, useMemo, useEffect, useRef } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
-import { Cpu, ArrowRight, ArrowLeftRight, ArrowUpCircle, Copy, Check, Loader2, AlertCircle, Sparkles, MessageCircle, ChevronRight, X, Zap, Pencil, FileText, RefreshCw, Download, Maximize2, BookOpen, Code2 } from "lucide-react";
+import { Cpu, ArrowRight, ArrowLeftRight, ArrowUpCircle, Copy, Check, Loader2, AlertCircle, Sparkles, MessageCircle, ChevronRight, X, Zap, Pencil, FileText, RefreshCw, Download, Maximize2, Send, BookOpen, Code2 } from "lucide-react";
 import { CodeViewer } from "@/components/code-viewer";
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from "@/components/ui/accordion";
 import { FunctionalitySummaryView, type FunctionalitySummary } from "@/components/functionality-summary-view";
@@ -120,6 +120,7 @@ export default function Converter() {
   const [leftPanel, setLeftPanel] = useState<"stl" | "summary">("stl");
   const [editRequest, setEditRequest] = useState("");
   const [sclCodeWithWarnAssume, setSclCodeWithWarnAssume] = useState("");
+  const editInputRef = useRef<HTMLInputElement>(null);
   
   // Comment preferences state
   const [commentPrefs, setCommentPrefs] = useState<CommentPrefs>(loadCommentPrefs);
@@ -474,6 +475,7 @@ export default function Converter() {
         title: "SCL Updated",
         description: data.changeLog?.[0]?.summary || "Change applied successfully.",
       });
+      setTimeout(() => editInputRef.current?.focus(), 0);
     },
     onError: (error: ApiError) => {
       if (error.requires_signup) {
@@ -1126,44 +1128,42 @@ export default function Converter() {
 
         {sclOutput && !isLoading ? (
           <div className="mt-6">
-            <div className="flex items-center gap-3 max-w-xl mx-auto">
-              <Input
-                value={editRequest}
-                onChange={(e) => setEditRequest(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.shiftKey && editRequest.trim()) {
-                    e.preventDefault();
-                    updateSclMutation.mutate(editRequest.trim());
-                  }
-                }}
-                placeholder="Describe a change to the SCL code\u2026"
-                className="flex-1 text-sm"
-                disabled={updateSclMutation.isPending}
-                data-testid="input-edit-request"
-              />
-              <Button
-                size="lg"
-                onClick={() => {
-                  if (editRequest.trim()) {
-                    updateSclMutation.mutate(editRequest.trim());
-                  }
-                }}
-                disabled={!editRequest.trim() || updateSclMutation.isPending}
-                className="gap-2 shrink-0"
-                data-testid="button-update-scl"
-              >
-                {updateSclMutation.isPending ? (
-                  <>
+            <div className="flex items-center gap-2 max-w-xl mx-auto">
+              <div className="flex-1 relative">
+                <Input
+                  ref={editInputRef}
+                  value={editRequest}
+                  onChange={(e) => setEditRequest(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.shiftKey && editRequest.trim()) {
+                      e.preventDefault();
+                      updateSclMutation.mutate(editRequest.trim());
+                    }
+                  }}
+                  placeholder="Describe what to change in the SCL..."
+                  className="pr-10 text-sm"
+                  disabled={updateSclMutation.isPending}
+                  data-testid="input-edit-request"
+                />
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  className="absolute right-0.5 top-1/2 -translate-y-1/2"
+                  disabled={!editRequest.trim() || updateSclMutation.isPending}
+                  onClick={() => {
+                    if (editRequest.trim()) {
+                      updateSclMutation.mutate(editRequest.trim());
+                    }
+                  }}
+                  data-testid="button-send-edit"
+                >
+                  {updateSclMutation.isPending ? (
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    Updating...
-                  </>
-                ) : (
-                  <>
-                    <Pencil className="w-4 h-4" />
-                    Update SCL
-                  </>
-                )}
-              </Button>
+                  ) : (
+                    <Send className="w-4 h-4" />
+                  )}
+                </Button>
+              </div>
             </div>
             <p className="text-[10px] text-muted-foreground text-center mt-1.5">
               Describe what to change. Keep it specific.
