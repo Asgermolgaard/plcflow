@@ -1,0 +1,91 @@
+Implement a better “Update SCL” composer UI in the converter page. Current UI looks empty/awkward (single textbox centered, no send button, weird placeholder). I want it to look like a modern chat input: left-aligned, full width, send icon button on the right inside the input row, plus optional helper text below. Keep styling consistent with existing Tailwind + shadcn/ui.
+
+Requirements
+
+When translation has NOT been run yet (user not upgraded / no SCL output):
+
+Keep the existing Upgrade CTA behavior (don’t remove it).
+
+Do NOT show the update composer yet.
+
+When translation HAS been run (SCL output exists):
+
+Hide/disable the Upgrade CTA (do not re-run translation from that button).
+
+Show an “Update SCL” composer bar.
+
+“Update SCL” composer layout (post-translation only)
+
+Container sits directly above the footer area (above “Clear All”, above the “PLCflow can make mistakes” text).
+
+Width: match the output panels width (same max width as the converter layout).
+
+Align: left, not centered floating.
+
+Looks like ChatGPT-style composer:
+
+Single-line input (or autosize textarea up to ~4 lines if you already have an autosize component).
+
+A send icon button at the far right (paper-plane style), disabled when empty.
+
+Pressing Enter submits (Shift+Enter inserts newline if multiline).
+
+While submitting, show loading state (spinner) in the send button and disable input.
+
+Text / microcopy
+
+Placeholder: Describe what to change…
+
+Subtext (small, muted, directly under the input row): Be specific (e.g. “Change timer to 5s” or “Add guard condition for INP_1”).
+
+Remove any “Describe a change to the SCL code\u2026” / unicode weirdness.
+
+Buttons
+
+Keep Clear All as a secondary button but move it to the right side of the composer row OR directly below aligned right (whichever looks best).
+
+The send button should be an icon button (no big “Update SCL” text). Use lucide-react icon Send (or ArrowUp if Send isn’t available).
+
+The send button should be visually similar to chat apps: rounded, compact, clear hover/focus states.
+
+State + logic
+
+The composer submits to the existing incremental update endpoint (whatever is currently wired for updates).
+
+After success:
+
+Update the displayed SCL output and the functionality summary (if your flow already regenerates it).
+
+Clear the input.
+
+If failure: show a toast (use existing toast system if present).
+
+Implementation details (project context)
+
+Vite + React 18 + TS, Tailwind, shadcn/ui, lucide-react.
+
+Find the converter UI file (likely client/src/pages/converter.tsx) where the old upgrade + edit bar is rendered.
+
+Create a reusable component if it keeps converter.tsx cleaner, e.g. client/src/components/UpdateSclComposer.tsx.
+
+Use shadcn/ui Button, Input or Textarea, and Tooltip if useful (e.g., tooltip “Send”).
+
+Ensure it’s keyboard accessible:
+
+Tab focus works
+
+Enter submits
+
+Disabled states are clear
+
+Acceptance criteria
+
+Before first translation: only Upgrade flow is shown (no composer).
+
+After translation: composer appears, Upgrade CTA is gone/disabled.
+
+Composer looks clean, not floating, and visually consistent with the app.
+
+Send icon submits; Enter submits; Clear All remains available.
+
+No awkward empty space in the bottom section anymore.

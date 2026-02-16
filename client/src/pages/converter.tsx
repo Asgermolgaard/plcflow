@@ -1127,8 +1127,8 @@ export default function Converter() {
         </div>
 
         {sclOutput && !isLoading ? (
-          <div className="mt-6">
-            <div className="flex items-center gap-2 max-w-xl mx-auto">
+          <div className="mt-6 space-y-2">
+            <div className="flex items-center gap-2">
               <div className="flex-1 relative">
                 <Input
                   ref={editInputRef}
@@ -1140,7 +1140,7 @@ export default function Converter() {
                       updateSclMutation.mutate(editRequest.trim());
                     }
                   }}
-                  placeholder="Describe what to change in the SCL..."
+                  placeholder="Describe what to change..."
                   className="pr-10 text-sm"
                   disabled={updateSclMutation.isPending}
                   data-testid="input-edit-request"
@@ -1148,7 +1148,7 @@ export default function Converter() {
                 <Button
                   size="icon"
                   variant="ghost"
-                  className="absolute right-0.5 top-1/2 -translate-y-1/2"
+                  className="absolute right-1 top-1/2 -translate-y-1/2"
                   disabled={!editRequest.trim() || updateSclMutation.isPending}
                   onClick={() => {
                     if (editRequest.trim()) {
@@ -1164,21 +1164,17 @@ export default function Converter() {
                   )}
                 </Button>
               </div>
-            </div>
-            <p className="text-[10px] text-muted-foreground text-center mt-1.5">
-              Describe what to change. Keep it specific.
-            </p>
-            <div className="flex justify-center mt-4">
               <Button
                 variant="outline"
-                size="lg"
                 onClick={handleClear}
-                className="w-full sm:w-auto"
                 data-testid="button-clear"
               >
                 Clear All
               </Button>
             </div>
+            <p className="text-xs text-muted-foreground">
+              Be specific (e.g. "Change timer to 5s" or "Add guard condition for INP_1").
+            </p>
           </div>
         ) : (
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mt-6">
