@@ -1144,10 +1144,9 @@ export default function Converter() {
                 disabled={updateSclMutation.isPending}
                 data-testid="input-edit-request"
               />
-              <Button
-                size="icon"
-                variant="ghost"
-                className="absolute right-1 top-1/2 -translate-y-1/2"
+              <button
+                type="button"
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground disabled:opacity-40 disabled:pointer-events-none transition-colors"
                 disabled={!editRequest.trim() || updateSclMutation.isPending}
                 onClick={() => {
                   if (editRequest.trim()) {
@@ -1161,7 +1160,7 @@ export default function Converter() {
                 ) : (
                   <Send className="w-4 h-4" />
                 )}
-              </Button>
+              </button>
             </div>
             <Button
               variant="outline"
