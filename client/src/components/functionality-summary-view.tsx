@@ -201,7 +201,6 @@ export function FunctionalitySummaryView({ summary }: { summary: FunctionalitySu
           title="Sequences"
           icon={<Zap className="w-3.5 h-3.5 text-yellow-500" />}
           count={summary.sequences?.length || 0}
-          defaultOpen
         >
           {summary.sequences?.map((seq) => (
             <div key={seq.id} className="rounded-md border bg-card p-2 space-y-1">
