@@ -307,8 +307,8 @@ export default function Home() {
                       <p className="text-muted-foreground">AI assistant that helps with analysis, troubleshooting, and modernization of PLC logic.</p>
                     </div>
                     <div>
-                      <p className="font-medium">Siemens STL to SCL Conversion</p>
-                      <p className="text-muted-foreground">Siemens S7-300/S7-400 STL to S7-1200/S7-1500 SCL conversion with structure preservation.</p>
+                      <p className="font-medium">Siemens STL → SCL Conversion</p>
+                      <p className="text-muted-foreground">Fast, structured migration from S7-300/S7-400 STL to S7-1200/S7-1500 SCL with preserved logic, symbols, and program structure — reducing manual rewrite time from days to hours.</p>
                     </div>
                   </div>
 
