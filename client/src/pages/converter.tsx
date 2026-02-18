@@ -119,14 +119,18 @@ function loadSavedState(): SavedConverterState | null {
   }
 }
 
-const _cached = loadSavedState();
-
 export default function Converter() {
-  const [stlInput, setStlInput] = useState(_cached?.stlInput ?? "");
-  const [sclOutput, setSclOutput] = useState(_cached?.sclOutput ?? "");
-  const [translatedDBs, setTranslatedDBs] = useState<Array<{ dbName: string; translatedCode: string }>>(_cached?.translatedDBs ?? []);
-  const [stlSource, setStlSource] = useState<StlSourceType>(_cached?.stlSource ?? "s7-300");
-  const [sclTarget, setSclTarget] = useState<SclTargetType>(_cached?.sclTarget ?? "s7-1500");
+  const savedRef = useRef<SavedConverterState | null | undefined>(undefined);
+  if (savedRef.current === undefined) {
+    savedRef.current = loadSavedState();
+  }
+  const s = savedRef.current;
+
+  const [stlInput, setStlInput] = useState(s?.stlInput ?? "");
+  const [sclOutput, setSclOutput] = useState(s?.sclOutput ?? "");
+  const [translatedDBs, setTranslatedDBs] = useState<Array<{ dbName: string; translatedCode: string }>>(s?.translatedDBs ?? []);
+  const [stlSource, setStlSource] = useState<StlSourceType>(s?.stlSource ?? "s7-300");
+  const [sclTarget, setSclTarget] = useState<SclTargetType>(s?.sclTarget ?? "s7-1500");
   const conversionMode: ConversionMode = "wizard";
   const [creditsModalOpen, setCreditsModalOpen] = useState(false);
   const [creditsReason, setCreditsReason] = useState<OutOfCreditsReason>(null);
@@ -134,29 +138,29 @@ export default function Converter() {
   const { toast } = useToast();
   const { session } = useAuth();
 
-  const [dataStructure, setDataStructure] = useState<DataStructure | null>(_cached?.dataStructure ?? null);
+  const [dataStructure, setDataStructure] = useState<DataStructure | null>(s?.dataStructure ?? null);
   const [dataStructureModalOpen, setDataStructureModalOpen] = useState(false);
   const [dataVariablesModalOpen, setDataVariablesModalOpen] = useState(false);
-  const [editedInputs, setEditedInputs] = useState<DataStructureItem[]>(_cached?.editedInputs ?? []);
-  const [editedOutputs, setEditedOutputs] = useState<DataStructureItem[]>(_cached?.editedOutputs ?? []);
-  const [editedMemory, setEditedMemory] = useState<DataStructureItem[]>(_cached?.editedMemory ?? []);
-  const [editedTimers, setEditedTimers] = useState<DataStructureItem[]>(_cached?.editedTimers ?? []);
-  const [editedCounters, setEditedCounters] = useState<DataStructureItem[]>(_cached?.editedCounters ?? []);
-  const [editedDbs, setEditedDbs] = useState<DbItem[]>(_cached?.editedDbs ?? []);
-  const [editedSymbols, setEditedSymbols] = useState<SymbolItem[]>(_cached?.editedSymbols ?? []);
+  const [editedInputs, setEditedInputs] = useState<DataStructureItem[]>(s?.editedInputs ?? []);
+  const [editedOutputs, setEditedOutputs] = useState<DataStructureItem[]>(s?.editedOutputs ?? []);
+  const [editedMemory, setEditedMemory] = useState<DataStructureItem[]>(s?.editedMemory ?? []);
+  const [editedTimers, setEditedTimers] = useState<DataStructureItem[]>(s?.editedTimers ?? []);
+  const [editedCounters, setEditedCounters] = useState<DataStructureItem[]>(s?.editedCounters ?? []);
+  const [editedDbs, setEditedDbs] = useState<DbItem[]>(s?.editedDbs ?? []);
+  const [editedSymbols, setEditedSymbols] = useState<SymbolItem[]>(s?.editedSymbols ?? []);
   const [isEditMode, setIsEditMode] = useState(false);
   const [selectedDbIndex, setSelectedDbIndex] = useState(0);
   const [dbPreviewOpen, setDbPreviewOpen] = useState(false);
-  const [outputTab, setOutputTab] = useState<"scl" | "datablocks">(_cached?.outputTab ?? "scl");
+  const [outputTab, setOutputTab] = useState<"scl" | "datablocks">(s?.outputTab ?? "scl");
   
-  const [functionalitySummary, setFunctionalitySummary] = useState<FunctionalitySummary | null>(_cached?.functionalitySummary ?? null);
-  const [leftPanel, setLeftPanel] = useState<"stl" | "summary">(_cached?.leftPanel ?? "stl");
+  const [functionalitySummary, setFunctionalitySummary] = useState<FunctionalitySummary | null>(s?.functionalitySummary ?? null);
+  const [leftPanel, setLeftPanel] = useState<"stl" | "summary">(s?.leftPanel ?? "stl");
   const [editRequest, setEditRequest] = useState("");
-  const [sclCodeWithWarnAssume, setSclCodeWithWarnAssume] = useState(_cached?.sclCodeWithWarnAssume ?? "");
+  const [sclCodeWithWarnAssume, setSclCodeWithWarnAssume] = useState(s?.sclCodeWithWarnAssume ?? "");
   const editInputRef = useRef<HTMLInputElement>(null);
   
   const [commentPrefs, setCommentPrefs] = useState<CommentPrefs>(loadCommentPrefs);
-  const [translationContext, setTranslationContext] = useState<PromptContext>(_cached?.translationContext ?? { isPrimitive: false, hasDataStructure: false });
+  const [translationContext, setTranslationContext] = useState<PromptContext>(s?.translationContext ?? { isPrimitive: false, hasDataStructure: false });
 
   useEffect(() => {
     const state: SavedConverterState = {
