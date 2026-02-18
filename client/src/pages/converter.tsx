@@ -1204,7 +1204,7 @@ export default function Converter() {
         )}
       </main>
 
-      <p className="text-sm text-muted-foreground text-center py-2">AI-generated SCL may contain inaccuracies. Intended to accelerate conversion, not replace engineering.</p>
+      <p className="text-sm text-muted-foreground text-center py-2">AI-generated SCL may contain inaccuracies. Intended to accelerate conversion, not replace engineers.</p>
       <footer className="border-t py-4">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <p className="text-xs text-muted-foreground text-center">
