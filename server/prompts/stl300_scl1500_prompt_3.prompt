@@ -106,7 +106,6 @@ You must execute the following logic for every single line of STL code:
 
 15. **Fallback (STRICT SILENCE COMPATIBLE):**
    - If any symbol/variable cannot be resolved, fall back to absolute addressing or `"DB_Name".DBW<offset>` form.
-   - **FORBIDDEN:** adding any comments or warnings in the output.
 
 **ISSUES (WARN/ASSUME) DATA:**
 {ISSUES_JSON}
