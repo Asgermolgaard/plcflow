@@ -85,13 +85,48 @@ const SCL_TARGET_LABELS: Record<SclTargetType, string> = {
   "s7-1500": "Siemens S7-1500 SCL",
 };
 
+const CONVERTER_STORAGE_KEY = "plcflow_converter_state_v1";
+
+interface SavedConverterState {
+  stlInput: string;
+  sclOutput: string;
+  sclCodeWithWarnAssume: string;
+  stlSource: StlSourceType;
+  sclTarget: SclTargetType;
+  translatedDBs: Array<{ dbName: string; translatedCode: string }>;
+  dataStructure: DataStructure | null;
+  editedInputs: DataStructureItem[];
+  editedOutputs: DataStructureItem[];
+  editedMemory: DataStructureItem[];
+  editedTimers: DataStructureItem[];
+  editedCounters: DataStructureItem[];
+  editedDbs: DbItem[];
+  editedSymbols: SymbolItem[];
+  functionalitySummary: FunctionalitySummary | null;
+  leftPanel: "stl" | "summary";
+  outputTab: "scl" | "datablocks";
+  translationContext: PromptContext;
+}
+
+function loadSavedState(): SavedConverterState | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(CONVERTER_STORAGE_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw) as SavedConverterState;
+  } catch {
+    return null;
+  }
+}
+
+const _cached = loadSavedState();
+
 export default function Converter() {
-  const [stlInput, setStlInput] = useState("");
-  const [sclOutput, setSclOutput] = useState("");
-  const [translatedDBs, setTranslatedDBs] = useState<Array<{ dbName: string; translatedCode: string }>>([]);
-  const [stlSource, setStlSource] = useState<StlSourceType>("s7-300");
-  const [sclTarget, setSclTarget] = useState<SclTargetType>("s7-1500");
-  // Always use wizard mode (symbol names)
+  const [stlInput, setStlInput] = useState(_cached?.stlInput ?? "");
+  const [sclOutput, setSclOutput] = useState(_cached?.sclOutput ?? "");
+  const [translatedDBs, setTranslatedDBs] = useState<Array<{ dbName: string; translatedCode: string }>>(_cached?.translatedDBs ?? []);
+  const [stlSource, setStlSource] = useState<StlSourceType>(_cached?.stlSource ?? "s7-300");
+  const [sclTarget, setSclTarget] = useState<SclTargetType>(_cached?.sclTarget ?? "s7-1500");
   const conversionMode: ConversionMode = "wizard";
   const [creditsModalOpen, setCreditsModalOpen] = useState(false);
   const [creditsReason, setCreditsReason] = useState<OutOfCreditsReason>(null);
@@ -99,32 +134,44 @@ export default function Converter() {
   const { toast } = useToast();
   const { session } = useAuth();
 
-  // Wizard state
-  const [dataStructure, setDataStructure] = useState<DataStructure | null>(null);
+  const [dataStructure, setDataStructure] = useState<DataStructure | null>(_cached?.dataStructure ?? null);
   const [dataStructureModalOpen, setDataStructureModalOpen] = useState(false);
   const [dataVariablesModalOpen, setDataVariablesModalOpen] = useState(false);
-  const [editedInputs, setEditedInputs] = useState<DataStructureItem[]>([]);
-  const [editedOutputs, setEditedOutputs] = useState<DataStructureItem[]>([]);
-  const [editedMemory, setEditedMemory] = useState<DataStructureItem[]>([]);
-  const [editedTimers, setEditedTimers] = useState<DataStructureItem[]>([]);
-  const [editedCounters, setEditedCounters] = useState<DataStructureItem[]>([]);
-  const [editedDbs, setEditedDbs] = useState<DbItem[]>([]);
-  const [editedSymbols, setEditedSymbols] = useState<SymbolItem[]>([]);
+  const [editedInputs, setEditedInputs] = useState<DataStructureItem[]>(_cached?.editedInputs ?? []);
+  const [editedOutputs, setEditedOutputs] = useState<DataStructureItem[]>(_cached?.editedOutputs ?? []);
+  const [editedMemory, setEditedMemory] = useState<DataStructureItem[]>(_cached?.editedMemory ?? []);
+  const [editedTimers, setEditedTimers] = useState<DataStructureItem[]>(_cached?.editedTimers ?? []);
+  const [editedCounters, setEditedCounters] = useState<DataStructureItem[]>(_cached?.editedCounters ?? []);
+  const [editedDbs, setEditedDbs] = useState<DbItem[]>(_cached?.editedDbs ?? []);
+  const [editedSymbols, setEditedSymbols] = useState<SymbolItem[]>(_cached?.editedSymbols ?? []);
   const [isEditMode, setIsEditMode] = useState(false);
   const [selectedDbIndex, setSelectedDbIndex] = useState(0);
   const [dbPreviewOpen, setDbPreviewOpen] = useState(false);
-  const [outputTab, setOutputTab] = useState<"scl" | "datablocks">("scl");
+  const [outputTab, setOutputTab] = useState<"scl" | "datablocks">(_cached?.outputTab ?? "scl");
   
-  // Functionality summary state
-  const [functionalitySummary, setFunctionalitySummary] = useState<FunctionalitySummary | null>(null);
-  const [leftPanel, setLeftPanel] = useState<"stl" | "summary">("stl");
+  const [functionalitySummary, setFunctionalitySummary] = useState<FunctionalitySummary | null>(_cached?.functionalitySummary ?? null);
+  const [leftPanel, setLeftPanel] = useState<"stl" | "summary">(_cached?.leftPanel ?? "stl");
   const [editRequest, setEditRequest] = useState("");
-  const [sclCodeWithWarnAssume, setSclCodeWithWarnAssume] = useState("");
+  const [sclCodeWithWarnAssume, setSclCodeWithWarnAssume] = useState(_cached?.sclCodeWithWarnAssume ?? "");
   const editInputRef = useRef<HTMLInputElement>(null);
   
-  // Comment preferences state
   const [commentPrefs, setCommentPrefs] = useState<CommentPrefs>(loadCommentPrefs);
-  const [translationContext, setTranslationContext] = useState<PromptContext>({ isPrimitive: false, hasDataStructure: false });
+  const [translationContext, setTranslationContext] = useState<PromptContext>(_cached?.translationContext ?? { isPrimitive: false, hasDataStructure: false });
+
+  useEffect(() => {
+    const state: SavedConverterState = {
+      stlInput, sclOutput, sclCodeWithWarnAssume, stlSource, sclTarget,
+      translatedDBs, dataStructure, editedInputs, editedOutputs, editedMemory,
+      editedTimers, editedCounters, editedDbs, editedSymbols,
+      functionalitySummary, leftPanel, outputTab, translationContext,
+    };
+    try {
+      window.localStorage.setItem(CONVERTER_STORAGE_KEY, JSON.stringify(state));
+    } catch {}
+  }, [stlInput, sclOutput, sclCodeWithWarnAssume, stlSource, sclTarget,
+      translatedDBs, dataStructure, editedInputs, editedOutputs, editedMemory,
+      editedTimers, editedCounters, editedDbs, editedSymbols,
+      functionalitySummary, leftPanel, outputTab, translationContext]);
   
   // Optimized Access preference for DB translation (localStorage persisted)
   const [optimizedAccess, setOptimizedAccess] = useState<boolean>(() => {
@@ -695,6 +742,7 @@ export default function Converter() {
     setFunctionalitySummary(null);
     setLeftPanel("stl");
     setEditRequest("");
+    try { window.localStorage.removeItem(CONVERTER_STORAGE_KEY); } catch {}
   }, []);
 
   const handleKeyDown = useCallback(

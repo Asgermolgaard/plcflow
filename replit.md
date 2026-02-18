@@ -53,6 +53,7 @@ Preferred communication style: Simple, everyday language.
 3. **API Request Pattern**: Centralized `apiRequest` function with error handling in `queryClient.ts`
 4. **Dynamic Prompt Architecture**: STL-to-SCL conversion uses source/target-specific prompts loaded dynamically based on conversion path (e.g., `stl300_scl1500_prompt_2.prompt`)
 5. **Comment Selection System**: Four configurable comment toggles (H=Section headers, ?=Logic explanations, !=Warnings & assumptions, S=Original STL) control SCL output. Preferences stored in localStorage with key "plcflow_comment_prefs_v3".
+6. **Converter Auto-Save**: Full converter state (STL input, SCL output, source/target selection, symbol table edits, functionality summary, etc.) is automatically persisted to localStorage under key "plcflow_converter_state_v1". State restores on page revisit. Cleared on "Clear All".
 
 ### Comment System Architecture
 - **UI Component**: `CommentSquares.tsx` - Four toggle buttons (H, ?, !, S) for selecting comment types
