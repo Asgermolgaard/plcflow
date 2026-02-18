@@ -308,7 +308,7 @@ export default function Home() {
                     </div>
                     <div>
                       <p className="font-medium">Siemens STL → SCL Conversion</p>
-                      <p className="text-muted-foreground">Fast, structured migration from S7-300/S7-400 STL to S7-1200/S7-1500 SCL with preserved logic, symbols, and program structure — reducing manual rewrite time from days to hours.</p>
+                      <p className="text-muted-foreground">Save up to 90% of manual migration time converting S7-300/400 STL to S7-1200/1500 SCL.</p>
                     </div>
                   </div>
 
