@@ -1,0 +1,226 @@
+You are working inside the PLCFlow TypeScript backend.
+
+I want you to implement a NEW semantic quality gate consisting of:
+1) Universal LLM Verifier (JSON-only output)
+2) Universal Repair Agent (minimal-diff patcher, outputs SCL only)
+
+You already located the existing pipeline. Use these exact integration points and file paths:
+
+CURRENT PIPELINE (existing):
+- Translation endpoints live in: server/routes.ts
+  - POST /api/stl/translate-raw
+  - POST /api/stl/translate-mixed
+  - POST /api/stl/translate-full
+  - POST /api/scl/update (incremental edit)
+- Comment prefs: server/utils/commentPrefs.ts (parseCommentPrefs)
+- Output instruction block: server/utils/outputInstructions.ts (buildOutputInstructionsBlock)
+- Sanitizer: server/utils/sclSanitizer.ts (sanitizeSclOutput)
+- Deterministic verifier: server/verify/sclDeterministicVerifier.ts (verifySclDeterministic)
+- Deterministic verify+repair loop: server/verify/sclDeterministicLoop.ts (verifyRepairDeterministicLoop)
+- WARN/ASSUME injection: server/utils/injectWarnAssume.ts (injectWarnAssumeComments)
+- Functionality summary: server/utils/functionalitySummary.ts (generateFunctionalitySummary)
+- LLM calls are currently inline via Anthropic().messages.create(...) in routes.ts and inside sclDeterministicLoop.ts
+
+PROMPTS (I will add them as string constants or prompt files):
+- "YOU ARE PLCFlow Universal LLM Verif"  (Universal verifier prompt template)
+- "YOU ARE PLCFlow Universal Repair Ag"  (Universal repair prompt template)
+
+Your job: implement the verifier+repair loop using Anthropic, then wire it into ALL translation paths.
+
+============================================================
+A) Create prompt constants + loader
+============================================================
+Add two exported prompt strings (do NOT edit the bodies; only fill placeholders at runtime):
+
+- server/prompts/universalLlmVerifier.prompt.ts
+  export const UNIVERSAL_LLM_VERIFIER_PROMPT = `...`;
+
+- server/prompts/universalRepairAgent.prompt.ts
+  export const UNIVERSAL_REPAIR_PROMPT = `...`;
+
+(If you prefer reading from .prompt files, that’s fine, but keep it simple and importable.)
+
+============================================================
+B) Implement placeholder rendering
+============================================================
+Create: server/utils/renderPrompt.ts
+
+export function renderPrompt(template: string, vars: Record<string,string>): string
+
+Must replace ALL occurrences of these placeholders exactly:
+- {INSERT_CONTEXT_META_JSON}
+- {OUTPUT_INSTRUCTIONS_BLOCK}
+- {INSERT_USER_SYMBOL_JSON}
+- {INSERT_USER_DB_STRUCTURES}
+- {INSERT_RAW_STL_CODE}
+- {INSERT_CURRENT_SCL_CODE}
+- {INSERT_LLM_VERIFIER_JSON}   (repair only)
+
+Use replaceAll; do not regex-escape and do not partially match.
+
+============================================================
+C) Implement Universal LLM Verifier (JSON strict)
+============================================================
+Create: server/verify/llmUniversalVerifier.ts
+
+Types:
+export type Severity = "ERROR" | "WARN";
+export type VerificationIssue = {
+  code: string;
+  severity: Severity;
+  message: string;
+  line_start: number;
+  line_end: number;
+  suggested_fix?: string;
+};
+export type LlmVerifyResult = {
+  ok: boolean;
+  errors: VerificationIssue[];
+  warnings: VerificationIssue[];
+};
+
+Function:
+export async function llmVerifyUniversal(args: {
+  contextMetaJson: string;          // JSON string
+  outputInstructionsBlock: string;  // EXACT block from buildOutputInstructionsBlock
+  userSymbolJson: string;           // JSON string or "[]"
+  userDbStructures: string;         // text or ""
+  rawStl: string;
+  currentScl: string;
+  model: string;                    // default: "claude-opus-4-20250514" (configurable)
+  maxTokens: number;                // default: 2048-4096
+}): Promise<LlmVerifyResult>
+
+Behavior:
+- Render the verifier prompt with renderPrompt()
+- Call Anthropic messages.create with temperature 0
+- Parse response text as JSON ONLY
+- Validate it strictly (shape + required fields + severities)
+  - If invalid JSON or invalid shape: return ok=false and a single ERROR issue:
+    { code:"COMPILATION_RISK", severity:"ERROR", message:"LLM verifier returned invalid JSON", line_start:1, line_end:1 }
+- Do NOT throw; always return a result object.
+
+============================================================
+D) Implement Universal Repair Agent (SCL-only strict)
+============================================================
+Create: server/verify/llmUniversalRepair.ts
+
+export async function llmRepairUniversal(args: {
+  contextMetaJson: string;
+  outputInstructionsBlock: string;
+  userSymbolJson: string;
+  userDbStructures: string;
+  rawStl: string;
+  currentScl: string;
+  llmVerifierJson: string;          // JSON string from llmVerifyUniversal
+  model: string;                    // default: "claude-opus-4-20250514"
+  maxTokens: number;                // default: 8192
+}): Promise<string>
+
+Behavior:
+- Render the repair prompt with renderPrompt() including {INSERT_LLM_VERIFIER_JSON}
+- Call Anthropic temperature 0
+- Return raw text as candidate SCL
+- HARD SAFETY FILTERS:
+  - If output contains ``` => reject and return currentScl unchanged
+  - If outputInstructionsBlock indicates “STRICT SILENCE” and output contains // or (* or *) => reject and return currentScl unchanged
+(We will still run sanitizeSclOutput afterward in the pipeline, but don’t accept obviously broken outputs.)
+
+============================================================
+E) Build CONTEXT_META_JSON in routes.ts (no guessing)
+============================================================
+In server/routes.ts, build this JSON string for every request:
+
+{
+  "contextMode": "PRIMITIVE" | "SYMBOLS" | "STRUCTURED",
+  "sourceDialect": "STL300" | "STL400",
+  "targetCpu": "S7-1200" | "S7-1500",
+  "commentPolicy": {
+    "allowComments": boolean,
+    "allowedPrefixes": string[],
+    "requireEachEnabledPrefixAtLeastOnce": boolean
+  },
+  "strictSymbolFidelity": true
+}
+
+Rules:
+- contextMode:
+  - /translate-raw => PRIMITIVE
+  - /translate-mixed => SYMBOLS
+  - /translate-full => STRUCTURED
+  - /api/scl/update => use whatever mode you currently infer (or pass STRUCTURED if it has DBs)
+- sourceDialect: from validateWizardParams(source, target)  (S7-300 => STL300, S7-400 => STL400)
+- targetCpu: from validateWizardParams target (S7-1200 / S7-1500)
+- commentPolicy.allowComments: same as areCommentsAllowed(prefs) or commentsEnabled(prefs)
+- allowedPrefixes based on toggles:
+  - sectionHeaders => "// ---"
+  - logicExplanations => "// WHY:"
+  - warningsAssumptions => "// WARN:" and "// ASSUME:"
+  - originalStlLines => "// STL:"
+- requireEachEnabledPrefixAtLeastOnce: true when enabledCount > 1 (match your outputInstructions builder behavior)
+
+Pass BOTH:
+- contextMetaJson (stringified pretty or compact)
+- outputInstructionsBlock (exact string from buildOutputInstructionsBlock)
+
+============================================================
+F) Integrate into the pipeline (ALL translation endpoints)
+============================================================
+In server/routes.ts, after:
+- translation LLM call
+- sanitizeSclOutput(...)
+- verifyRepairDeterministicLoop(...)
+
+and ONLY after deterministic loop returns ok=true (or returns a final SCL),
+insert the semantic stage:
+
+1) const verify1 = await llmVerifyUniversal(...)
+2) If verify1.ok === true:
+     proceed as today (summary -> injectWarnAssume -> res.json)
+3) Else:
+     loop up to MAX_LLM_REPAIR_ATTEMPTS = 2:
+       a) patched = await llmRepairUniversal(..., llmVerifierJson: JSON.stringify(verifyN))
+       b) patched = sanitizeSclOutput(patched, prefs, ctx)
+       c) run deterministic verify+repair again:
+          det = await verifyRepairDeterministicLoop({ ...same args..., initialScl: patched })
+          current = det.sclCode (or whatever field holds final)
+       d) verifyNext = await llmVerifyUniversal(..., currentScl: current)
+       e) if verifyNext.ok break
+4) If still not ok after attempts:
+     return current SCL anyway BUT include the last verifier JSON in the response payload
+     (e.g., res.json({ ..., llmVerifier: verifyLast }))
+
+Important:
+- Do NOT create infinite loops.
+- Keep deterministic loop maxAttempts as-is (3).
+- Keep existing functionality summary + WARN/ASSUME injection.
+
+Also consider adding this semantic gate to /api/scl/update (incremental edit) the same way.
+
+============================================================
+G) Logging (safe)
+============================================================
+Add minimal server logs (guarded by env DEBUG_LLM=true):
+- verifier invalid JSON: log first 500 chars of raw response
+- repair rejected: log why (fence/comments) and first 200 chars
+Never log full STL/SCL unless debug flag.
+
+============================================================
+H) Minimal tests (mock Anthropic)
+============================================================
+Add at least 2 tests (vitest/jest—use whatever is already in repo):
+1) llmVerifyUniversal parses valid JSON and rejects invalid JSON into COMPILATION_RISK error.
+2) semantic loop integration with mocks:
+   - verify returns ok=false first
+   - repair returns patched SCL
+   - second verify returns ok=true
+Assert the loop stops and final SCL is returned.
+
+============================================================
+DELIVERABLE
+============================================================
+After you implement, output:
+- list of new/modified files
+- where in routes.ts you hooked the semantic stage (line refs or code snippet)
+- function signatures of llmVerifyUniversal and llmRepairUniversal
+- example response payload showing llmVerifier attached when not ok

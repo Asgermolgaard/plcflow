@@ -11,10 +11,10 @@ import { getResendClient } from "./resend";
 import { supabaseAdmin, supabasePublic, getSupabaseConfig } from "./supabaseClient";
 import { randomUUID } from "crypto";
 import Stripe from "stripe";
-import { parseCommentPrefs, DEFAULT_COMMENT_PREFS } from "./utils/commentPrefs";
+import { parseCommentPrefs, DEFAULT_COMMENT_PREFS, commentsEnabled, type CommentPrefs } from "./utils/commentPrefs";
 import { buildOutputInstructionsBlock, type PromptContext } from "./utils/outputInstructions";
 import { sanitizeSclOutput } from "./utils/sclSanitizer";
-import { verifyRepairDeterministicLoop } from "./verify/sclDeterministicLoop";
+import { verifyRepairSemanticLoop } from "./verify/verifyRepairSemanticLoop";
 import { generateFunctionalitySummary, generateIncrementalSummary } from "./utils/functionalitySummary";
 import { injectWarnAssumeComments } from "./utils/injectWarnAssume";
 
@@ -518,6 +518,43 @@ export async function registerRoutes(
   // Helper: Check if any comments are enabled
   function areCommentsAllowed(prefs: { sectionHeaders?: boolean; logicExplanations?: boolean; warningsAssumptions?: boolean; originalStlLines?: boolean }): boolean {
     return !!(prefs.sectionHeaders || prefs.logicExplanations || prefs.warningsAssumptions || prefs.originalStlLines);
+  }
+
+  function buildContextMetaJson(opts: {
+    contextMode: "PRIMITIVE" | "SYMBOLS" | "STRUCTURED";
+    source: string;
+    target: string;
+    commentPrefs: CommentPrefs;
+  }): string {
+    const allowComments = areCommentsAllowed(opts.commentPrefs);
+    const allowedPrefixes: string[] = [];
+    if (allowComments) {
+      if (opts.commentPrefs.sectionHeaders) allowedPrefixes.push("// ---");
+      if (opts.commentPrefs.logicExplanations) allowedPrefixes.push("// WHY:");
+      if (opts.commentPrefs.warningsAssumptions) {
+        allowedPrefixes.push("// WARN:");
+        allowedPrefixes.push("// ASSUME:");
+      }
+      if (opts.commentPrefs.originalStlLines) allowedPrefixes.push("// STL:");
+    }
+    const enabledCount = [
+      opts.commentPrefs.sectionHeaders,
+      opts.commentPrefs.logicExplanations,
+      opts.commentPrefs.warningsAssumptions,
+      opts.commentPrefs.originalStlLines,
+    ].filter(Boolean).length;
+
+    return JSON.stringify({
+      contextMode: opts.contextMode,
+      sourceDialect: opts.source === "s7-300" ? "STL300" : "STL400",
+      targetCpu: opts.target === "s7-1200" ? "S7-1200" : "S7-1500",
+      commentPolicy: {
+        allowComments,
+        allowedPrefixes,
+        requireEachEnabledPrefixAtLeastOnce: enabledCount > 1,
+      },
+      strictSymbolFidelity: true,
+    });
   }
 
   // POST /api/translate - Translation with credit charging
@@ -1617,11 +1654,12 @@ export async function registerRoutes(
       // Sanitize output based on comment preferences
       const sanitizedScl = sanitizeSclOutput(textContent.text, commentPrefs, ctx);
 
-      // Run deterministic verify+repair loop
+      // Run semantic verify+repair loop (deterministic + LLM stages)
       const allowComments = areCommentsAllowed(commentPrefs);
       const commentPolicy = { mode: allowComments ? "comments_allowed" : "no_comments" };
+      const contextMetaJson = buildContextMetaJson({ contextMode: "PRIMITIVE", source: params.source!, target: params.target!, commentPrefs });
       
-      const verifyResult = await verifyRepairDeterministicLoop({
+      const verifyResult = await verifyRepairSemanticLoop({
         originalStl: stlCode,
         dataStructureJson: "{}",
         dbSourcesJson: "[]",
@@ -1631,6 +1669,12 @@ export async function registerRoutes(
         inputNames: [],
         inputAddresses: [],
         maxAttempts: 3,
+        contextMetaJson,
+        outputInstructionsBlock: outputInstructions,
+        userSymbolJson: "[]",
+        userDbStructures: "",
+        commentPrefsForSanitizer: commentPrefs,
+        promptContextForSanitizer: ctx,
       });
 
       if (!verifyResult.ok) {
@@ -1645,6 +1689,7 @@ export async function registerRoutes(
           deterministic_report: verifyResult.deterministic_report,
           attempt: verifyResult.attempt,
           max_attempts: verifyResult.max_attempts,
+          llmVerifier: verifyResult.llmVerifier,
         });
       }
 
@@ -1674,6 +1719,7 @@ export async function registerRoutes(
         attempts_used: verifyResult.attempts_used,
         deterministic_report: verifyResult.deterministic_report_final,
         functionalitySummary,
+        llmVerifier: verifyResult.llmVerifier,
       });
     } catch (error: unknown) {
       console.error("STL raw translation error:", error);
@@ -1770,12 +1816,13 @@ export async function registerRoutes(
       // Sanitize output based on comment preferences
       const sanitizedScl = sanitizeSclOutput(textContent.text, commentPrefs, ctx);
 
-      // Run deterministic verify+repair loop
+      // Run semantic verify+repair loop (deterministic + LLM stages)
       const allowComments = areCommentsAllowed(commentPrefs);
       const commentPolicy = { mode: allowComments ? "comments_allowed" : "no_comments" };
       const { inputAddresses, inputNames } = extractInputInfo(symbolTable);
+      const contextMetaJson = buildContextMetaJson({ contextMode: "SYMBOLS", source: params.source!, target: params.target!, commentPrefs });
       
-      const verifyResult = await verifyRepairDeterministicLoop({
+      const verifyResult = await verifyRepairSemanticLoop({
         originalStl: stlCode,
         dataStructureJson: symbolTableStr,
         dbSourcesJson: "[]",
@@ -1785,6 +1832,12 @@ export async function registerRoutes(
         inputNames,
         inputAddresses,
         maxAttempts: 3,
+        contextMetaJson,
+        outputInstructionsBlock: outputInstructions,
+        userSymbolJson: symbolTableStr,
+        userDbStructures: "",
+        commentPrefsForSanitizer: commentPrefs,
+        promptContextForSanitizer: ctx,
       });
 
       if (!verifyResult.ok) {
@@ -1799,6 +1852,7 @@ export async function registerRoutes(
           deterministic_report: verifyResult.deterministic_report,
           attempt: verifyResult.attempt,
           max_attempts: verifyResult.max_attempts,
+          llmVerifier: verifyResult.llmVerifier,
         });
       }
 
@@ -1830,6 +1884,7 @@ export async function registerRoutes(
         attempts_used: verifyResult.attempts_used,
         deterministic_report: verifyResult.deterministic_report_final,
         functionalitySummary,
+        llmVerifier: verifyResult.llmVerifier,
       });
     } catch (error: unknown) {
       console.error("STL mixed translation error:", error);
@@ -1993,12 +2048,13 @@ export async function registerRoutes(
       // Sanitize output based on comment preferences
       const sanitizedScl = sanitizeSclOutput(mainText.text, commentPrefs, ctx);
 
-      // Run deterministic verify+repair loop for main SCL
+      // Run semantic verify+repair loop (deterministic + LLM stages)
       const allowComments = areCommentsAllowed(commentPrefs);
       const commentPolicy = { mode: allowComments ? "comments_allowed" : "no_comments" };
       const { inputAddresses, inputNames } = extractInputInfo(symbolTable);
+      const contextMetaJson = buildContextMetaJson({ contextMode: "STRUCTURED", source: params.source!, target: params.target!, commentPrefs });
       
-      const verifyResult = await verifyRepairDeterministicLoop({
+      const verifyResult = await verifyRepairSemanticLoop({
         originalStl: stlCode,
         dataStructureJson: symbolTableStr,
         dbSourcesJson: dbStructuresStr,
@@ -2008,6 +2064,12 @@ export async function registerRoutes(
         inputNames,
         inputAddresses,
         maxAttempts: 3,
+        contextMetaJson,
+        outputInstructionsBlock: outputInstructions,
+        userSymbolJson: symbolTableStr,
+        userDbStructures: dbStructuresStr,
+        commentPrefsForSanitizer: commentPrefs,
+        promptContextForSanitizer: ctx,
       });
 
       if (!verifyResult.ok) {
@@ -2022,6 +2084,7 @@ export async function registerRoutes(
           deterministic_report: verifyResult.deterministic_report,
           attempt: verifyResult.attempt,
           max_attempts: verifyResult.max_attempts,
+          llmVerifier: verifyResult.llmVerifier,
         });
       }
 
@@ -2055,6 +2118,7 @@ export async function registerRoutes(
         attempts_used: verifyResult.attempts_used,
         deterministic_report: verifyResult.deterministic_report_final,
         functionalitySummary,
+        llmVerifier: verifyResult.llmVerifier,
       });
     } catch (error: unknown) {
       console.error("STL full translation error:", error);
@@ -2168,7 +2232,11 @@ export async function registerRoutes(
         ? extractInputInfo(typeof symbolTableJson === "string" ? JSON.parse(symbolTableJson) : symbolTableJson)
         : { inputAddresses: [] as string[], inputNames: [] as string[] };
 
-      const verifyResult = await verifyRepairDeterministicLoop({
+      const hasDbStructures = !!dbDefinitionsText && dbDefinitionsText !== "" && dbDefinitionsText !== "[]";
+      const updateContextMode = hasDbStructures ? "STRUCTURED" : (symbolTableJson && symbolTableJson !== "{}" ? "SYMBOLS" : "PRIMITIVE");
+      const contextMetaJson = buildContextMetaJson({ contextMode: updateContextMode as "PRIMITIVE" | "SYMBOLS" | "STRUCTURED", source: params.source!, target: params.target!, commentPrefs });
+
+      const verifyResult = await verifyRepairSemanticLoop({
         originalStl: originalStl || "",
         dataStructureJson: symbolTableJson || "{}",
         dbSourcesJson: dbDefinitionsText || "[]",
@@ -2178,6 +2246,12 @@ export async function registerRoutes(
         inputNames,
         inputAddresses,
         maxAttempts: 3,
+        contextMetaJson,
+        outputInstructionsBlock: outputInstructions,
+        userSymbolJson: symbolTableJson || "[]",
+        userDbStructures: dbDefinitionsText || "",
+        commentPrefsForSanitizer: commentPrefs,
+        promptContextForSanitizer: ctx,
       });
 
       if (!verifyResult.ok) {
@@ -2189,6 +2263,7 @@ export async function registerRoutes(
           error: "SCL verification failed after update",
           sclCode: verifyResult.scl_current,
           deterministic_report: verifyResult.deterministic_report,
+          llmVerifier: verifyResult.llmVerifier,
         });
       }
 
@@ -2228,6 +2303,7 @@ export async function registerRoutes(
         attempts_used: verifyResult.attempts_used,
         deterministic_report: verifyResult.deterministic_report_final,
         functionalitySummary: updatedSummary,
+        llmVerifier: verifyResult.llmVerifier,
       });
     } catch (error: unknown) {
       console.error("SCL update error:", error);

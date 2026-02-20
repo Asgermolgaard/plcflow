@@ -66,25 +66,33 @@ Preferred communication style: Simple, everyday language.
   4. Translation places `// WARN:` and `// ASSUME:` comments near affected code based on anchors
 - **Post-processing**: `sanitizeSclOutput()` strips comments not matching enabled prefixes
 
-### Deterministic Verify+Repair Loop
-After LLM translation, all SCL output goes through a deterministic verification loop:
+### Two-Stage Verify+Repair Pipeline
+After LLM translation, all SCL output goes through a two-stage verification pipeline orchestrated by `server/verify/verifyRepairSemanticLoop.ts`:
+
+**Stage 1 — Deterministic Verify+Repair Loop** (fast, rule-based):
 - **Verifier**: `server/verify/sclDeterministicVerifier.ts` - Checks for common SCL errors
 - **Repair Prompt**: `server/prompts/sclDeterministicRepair.ts` - LLM prompt to fix issues
 - **Loop Orchestrator**: `server/verify/sclDeterministicLoop.ts` - Runs verify→repair up to 3 times
+- **Checks**: MARKDOWN_FENCE, COMMENTS_FORBIDDEN, STL_LEAK, SELF_ASSIGNMENT, ASSIGN_TO_INPUT, TIMER_CALL_IN_IF, TIMER_PROPERTY_ASSIGN, S5T_LITERAL_IN_SCL
 
-**Verification Checks**:
-- MARKDOWN_FENCE: No markdown fences in output
-- COMMENTS_FORBIDDEN: No comments when all comment toggles are off
-- STL_LEAK: No STL mnemonics in SCL output
-- SELF_ASSIGNMENT: No X := X statements
-- ASSIGN_TO_INPUT: Inputs are read-only
-- TIMER_CALL_IN_IF: Timer calls must be outside IF blocks
-- TIMER_PROPERTY_ASSIGN: No Timer.IN/PT := assignments
-- S5T_LITERAL_IN_SCL: Replace S5T# with T# literals
+**Stage 2 — Universal LLM Semantic Verify+Repair** (deep, LLM-powered):
+- **LLM Verifier**: `server/verify/llmUniversalVerifier.ts` - Semantic verification using `server/prompts/universalLlmVerifier.prompt.ts`
+- **LLM Repair**: `server/verify/llmUniversalRepair.ts` - Minimal-patch repair using `server/prompts/universalRepairAgent.prompt.ts`
+- **Prompt Renderer**: `server/utils/renderPrompt.ts` - Replaces placeholders in prompt templates
+- **Semantic Checks**: RLO_GROUPING_MISMATCH, JUMP_SEMANTICS_MISMATCH, TAK_SEMANTICS_MISMATCH, TIMER_NOT_CALLED_EACH_SCAN, COUNTER_PROPERTY_ASSIGN, COUNTER_SEMANTICS_MISMATCH, ARRAY_MAPPING_NOT_PROVABLE, ARRAY_STRIDE_MISMATCH, POINTER_SEMANTICS_LOST, INVENTED_SYMBOL, DB_MEMBER_NOT_FOUND, etc.
+- **Max semantic repair attempts**: 2 (each attempt re-runs deterministic loop + LLM verifier)
+- **Context modes**: PRIMITIVE (translate-raw), SYMBOLS (translate-mixed), STRUCTURED (translate-full)
+- **Debug logging**: Enabled via `DEBUG_LLM=true` env var
+
+**Wrapper Function**: `verifyRepairSemanticLoop()` in `server/verify/verifyRepairSemanticLoop.ts`
+- All 4 translation/update endpoints call this single wrapper
+- Accepts same args as deterministic loop + extra fields: `contextMetaJson`, `outputInstructionsBlock`, `userSymbolJson`, `userDbStructures`, `commentPrefsForSanitizer`, `promptContextForSanitizer`
+- Returns `VerifyRepairSemanticResult` which extends `VerifyRepairResult` with optional `llmVerifier` and `llmVerifierRaw` fields
 
 **API Response Contract**:
-- Success: `{ ok: true, sclCode, attempts_used, deterministic_report, functionalitySummary }`
-- Failure after 3 attempts: HTTP 422 with `{ ok: false, scl_current, deterministic_report, attempt, max_attempts }`
+- Success: `{ ok: true, sclCode, attempts_used, deterministic_report, functionalitySummary, llmVerifier? }`
+- Failure: HTTP 422 with `{ ok: false, scl_current, deterministic_report, attempt, max_attempts, llmVerifier? }`
+- `llmVerifier` is included when the semantic gate still has issues after all repair attempts
 
 ### Functionality Summary Feature
 After translation, the system generates a JSON-based "Functionality Summary" from the SCL output:
