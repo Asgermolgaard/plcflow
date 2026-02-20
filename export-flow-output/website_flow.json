@@ -16,7 +16,15 @@
       "id": "flow_2",
       "name": "Symbol Table Translation (Path 2)",
       "endpoint": "POST /api/stl/translate-mixed",
-      "inputs": ["stlCode", "symbolTable", "symbolTypes", "source", "target", "commentPrefs", "issues"],
+      "inputs": [
+        "stlCode",
+        "symbolTable",
+        "symbolTypes",
+        "source",
+        "target",
+        "commentPrefs",
+        "issues"
+      ],
       "prompt_template": "prompt_2",
       "has_symbol_table": true,
       "has_db_sources": false,
@@ -26,7 +34,17 @@
       "id": "flow_3",
       "name": "Full Translation with DB Variables (Path 3)",
       "endpoint": "POST /api/stl/translate-full",
-      "inputs": ["stlCode", "symbolTable", "symbolTypes", "dbSources", "source", "target", "commentPrefs", "issues", "optimizedAccess"],
+      "inputs": [
+        "stlCode",
+        "symbolTable",
+        "symbolTypes",
+        "dbSources",
+        "source",
+        "target",
+        "commentPrefs",
+        "issues",
+        "optimizedAccess"
+      ],
       "prompt_template": "prompt_3",
       "has_symbol_table": true,
       "has_db_sources": true,
@@ -36,7 +54,18 @@
       "id": "edit_update",
       "name": "Edit / Update SCL",
       "endpoint": "POST /api/scl/update",
-      "inputs": ["changeRequest", "currentScl", "symbolTableJson", "symbolTypes", "dbDefinitionsText", "originalStl", "source", "target", "commentPrefs", "previousSummaryJson"],
+      "inputs": [
+        "changeRequest",
+        "currentScl",
+        "symbolTableJson",
+        "symbolTypes",
+        "dbDefinitionsText",
+        "originalStl",
+        "source",
+        "target",
+        "commentPrefs",
+        "previousSummaryJson"
+      ],
       "prompt_template": "incremental_update_scl",
       "has_edit_intent_injection": true,
       "has_edit_fingerprint_check": true,
@@ -93,14 +122,20 @@
     }
   ],
   "comment_toggles": [
-    {"key": "H", "prefix": "// H:", "description": "Section headers"},
-    {"key": "?", "prefix": "// ?:", "description": "Logic explanations"},
-    {"key": "!", "prefix": "// !:", "description": "Warnings & assumptions"},
-    {"key": "S", "prefix": "// S:", "description": "Original STL as comments"}
+    { "key": "H", "prefix": "// H:", "description": "Section headers" },
+    { "key": "?", "prefix": "// ?:", "description": "Logic explanations" },
+    { "key": "!", "prefix": "// !:", "description": "Warnings & assumptions" },
+    { "key": "S", "prefix": "// S:", "description": "Original STL as comments" }
   ],
   "edit_intent_injection": {
     "applies_to": "edit_update flow only",
-    "fields_injected": ["user_request", "do_not_revert", "preserve_user_patch", "allowed_changes", "priority_order"],
+    "fields_injected": [
+      "user_request",
+      "do_not_revert",
+      "preserve_user_patch",
+      "allowed_changes",
+      "priority_order"
+    ],
     "prompts_updated": [
       "server/prompts/sclDeterministicRepair.ts",
       "server/prompts/universalRepairAgent.prompt.ts",
@@ -113,16 +148,25 @@
     "wrapper_file": "server/utils/anthropicClient.ts",
     "function": "callAnthropicWithBackoff",
     "env_vars": {
-      "LLM_MAX_ATTEMPTS": {"default": 6},
-      "LLM_BASE_DELAY_MS": {"default": 250},
-      "LLM_MAX_DELAY_MS": {"default": 8000},
-      "LLM_CONCURRENCY": {"default": 4}
+      "LLM_MAX_ATTEMPTS": { "default": 6 },
+      "LLM_BASE_DELAY_MS": { "default": 250 },
+      "LLM_MAX_DELAY_MS": { "default": 8000 },
+      "LLM_CONCURRENCY": { "default": 4 }
     },
     "retry_on": ["HTTP 429", "HTTP 503", "HTTP 529", "5xx", "overloaded_error"],
     "independent_of_repair_counters": true
   },
   "functionality_summary": {
-    "sections": ["overview", "sequences", "outputs", "timers", "data_blocks", "safety_and_interlocks", "assumptions", "warnings"],
+    "sections": [
+      "overview",
+      "sequences",
+      "outputs",
+      "timers",
+      "data_blocks",
+      "safety_and_interlocks",
+      "assumptions",
+      "warnings"
+    ],
     "prompt_file": "server/prompts/functionality_summary.prompt",
     "incremental_update_prompt": "server/prompts/incremental_update_summary.prompt",
     "helper_file": "server/utils/functionalitySummary.ts"
@@ -157,8 +201,6 @@
       "server/prompts/functionality_summary.prompt",
       "server/prompts/incremental_update_summary.prompt"
     ],
-    "edit": [
-      "server/prompts/incremental_update_scl.prompt"
-    ]
+    "edit": ["server/prompts/incremental_update_scl.prompt"]
   }
 }
