@@ -1,0 +1,431 @@
+============================================================
+Summary of Website Flow — STL300 → SCL1500 (Example)
+============================================================
+
+Users can choose to translate:
+  - STL300 → SCL1200
+  - STL300 → SCL1500
+  - STL400 → SCL1200
+  - STL400 → SCL1500
+
+This example describes STL300 → SCL1500.
+
+At any step, users can ask the PLCFlow AI assistant about:
+  - How the conversion works
+  - How to use the comment toggles (headers / explanations / STL context / WARN+ASSUME)
+  - Why a translation looks a certain way (timers, jumps, pointer logic, DB mapping)
+  - How to import/use outputs in TIA (high-level guidance)
+
+
+------------------------------------------------------------
+AUTO DB OPTIMIZATION TOGGLE (for DB Source Conversion)
+------------------------------------------------------------
+
+Users choose how converted Data Blocks are generated:
+
+If ON (Optimized Access TRUE):
+  - DB sources are generated with { S7_Optimized_Access := 'TRUE' }
+  - Cleaner, modern symbolic access is encouraged
+  - Best when the project uses symbolic DB members and does NOT rely on fixed byte offsets
+  - Typically preferred for new/greenfield SCL-style designs
+
+If OFF (Optimized Access FALSE):
+  - DB sources are generated with { S7_Optimized_Access := 'FALSE' }
+  - Preserves classic offset-based memory layout expectations
+  - Recommended/safer for legacy migrations using:
+      - pointer logic (AR1/AR2)
+      - indirect addressing
+      - PEEK/POKE
+      - absolute DB offsets that must remain stable
+
+
+------------------------------------------------------------
+COMMENT TOGGLES (progressive disclosure)
+------------------------------------------------------------
+
+PLCFlow supports optional comment types controlled by UI toggles
+(users can combine them):
+
+  - Section headers   (small grouping labels)
+  - Short "WHY" explanations   (brief notes)
+  - Original STL context lines   (as comments near translated SCL)
+  - WARN/ASSUME comments   (risk + assumption annotations)
+
+Important rule:
+  - If comments are OFF, the output must contain ZERO comments.
+
+WARN/ASSUME behavior (two-source):
+  - Source 1: issues[] from the Analyzer step (data-structure analysis).
+      These are anchored to timers, counters, DB addresses, etc.
+      They produce comments like:
+          // WARN: S5 timer T1 requires IEC conversion
+          // ASSUME: MD20 treated as TIME based on context
+  - Source 2: assumptions[] and warnings[] from the Functionality Summary.
+      These are anchored via scl_line_contains, regex, tag_ref, or span.
+      They produce comments like:
+          // WARN: (summary) Motor interlock relies on single sensor
+          // ASSUME: (summary) Timer preset loaded from DB at startup
+  - Both sources are injected AFTER the verify+repair pipeline completes.
+  - When the WARN/ASSUME toggle is OFF, raw SCL is shown (no injection).
+  - When ON, sclCodeWithWarnAssume version is shown (no re-fetch needed).
+  - Constraints: no inline trailing comments, no top-of-file headers,
+    max 120 chars per comment, indent matches target line, deduplication.
+
+
+------------------------------------------------------------
+STEP-BY-STEP FLOW (STL300 → SCL1500)
+------------------------------------------------------------
+
+
+STEP 1: PASTE STL CODE
+-----------------------
+  - User pastes or uploads Siemens S7-300 STL code into the left panel
+  - User selects source CPU: S7-300
+  - User selects target CPU: S7-1500
+
+
+STEP 2: ANALYZE (Data Structure Analysis)
+------------------------------------------
+  - Endpoint: POST /api/stl/analyze
+  - Prompt: stl300_scl1500_data_structure.prompt
+  - The system analyzes the STL code and produces:
+      1. A proposed Symbol Table (address → name + type mappings)
+      2. An issues[] array (WARN/ASSUME entries for timers, counters, etc.)
+  - The Symbol Table is shown to the user for review and editing
+  - User can rename symbols, change types, add/remove entries
+  - User-edited types are respected downstream (e.g., if user sets MD20 to TIME,
+    the verifier will not override it)
+
+
+STEP 3: SYMBOL TABLE REVIEW & EDIT
+------------------------------------
+  - User reviews the proposed Symbol Table
+  - User can:
+      - Edit symbol names (e.g., rename "Motor1" to "ConveyorDrive")
+      - Change types (e.g., change DINT to TIME for a timer-related address)
+      - Add new symbols the analyzer missed
+      - Remove incorrect entries
+  - These user choices are binding — the translation and all downstream
+    verifiers will respect them
+
+
+STEP 4: DB SOURCE INPUT (Optional — Flow 3 only)
+--------------------------------------------------
+  - If the user has Data Block source code, they can paste it
+  - Each DB source is converted separately using:
+      Prompt: stl300_scl1500_db_translator.prompt
+  - The Auto DB Optimization toggle controls S7_Optimized_Access
+  - DB conversion output is passed to the main translator as context
+
+
+STEP 5: TRANSLATE
+------------------
+  Depending on what the user provided, one of three flows runs:
+
+  Flow 1 — Raw/Blind Translation (no symbol table):
+    - Endpoint: POST /api/stl/translate-raw
+    - Prompt: stl300_scl1500_prompt_1.prompt
+    - Input: STL code only
+    - Comment toggles injected via {OUTPUT_INSTRUCTIONS_BLOCK}
+
+  Flow 2 — Symbol Table Translation:
+    - Endpoint: POST /api/stl/translate-mixed
+    - Prompt: stl300_scl1500_prompt_2.prompt
+    - Input: STL code + Symbol Table JSON + issues[]
+    - Comment toggles injected via {OUTPUT_INSTRUCTIONS_BLOCK}
+    - Issues injected via {ISSUES_JSON} (for WARN/ASSUME placement)
+
+  Flow 3 — Full Translation (symbol table + DB sources):
+    - Endpoint: POST /api/stl/translate-full
+    - Prompt: stl300_scl1500_prompt_3.prompt
+    - Input: STL code + Symbol Table JSON + DB structures + issues[]
+    - DB sources converted separately using db_translator prompt
+    - Comment toggles injected via {OUTPUT_INSTRUCTIONS_BLOCK}
+
+  Output: Raw SCL code (first pass, before verification)
+
+
+STEP 6: GATE 1 — DETERMINISTIC VERIFY + REPAIR
+-------------------------------------------------
+  - Verifier: sclDeterministicVerifier.ts
+  - Repair prompt: sclDeterministicRepair.ts
+  - Loop: up to 3 attempts (verify → repair → verify → ...)
+
+  Checks performed:
+    MARKDOWN_FENCE         — No triple backticks in output
+    COMMENTS_FORBIDDEN     — Zero comments when policy says no_comments
+    STL_LEAK               — No STL mnemonics (A, AN, O, L, T, JCN, etc.)
+    SELF_ASSIGNMENT        — No x := x patterns
+    ASSIGN_TO_INPUT        — No assignments to VAR_INPUT members
+    TIMER_CALL_IN_IF       — Timer instances called at top level, not inside IF
+    TIMER_PROPERTY_ASSIGN  — No direct assignment to timer .ET/.Q/.IN properties
+    S5T_LITERAL_IN_SCL     — No S5T# literals in output
+    FORBIDDEN_LEGACY_TIMER — No S_ODT, S_OFFDT, S_PEXT, S_PULSE, S_ODTS
+    FAKE_TIMER_COUNTDOWN   — No manual countdown patterns (simulating timers)
+    TIMER_ET_TYPE_MISMATCH — ET output matches declared TIME type
+                             (respects user-defined symbol types)
+
+  If errors found:
+    → LLM repair prompt receives the broken SCL + error report
+    → Repair outputs corrected SCL
+    → Re-verify (up to 3 total attempts)
+    → Repair respects comment policy (COMMENT_POLICY_JSON)
+
+  If all 3 attempts fail: pipeline continues with best available SCL
+
+
+STEP 7: GATE 2 — SEMANTIC (LLM) VERIFY + REPAIR
+--------------------------------------------------
+  - Verifier: llmUniversalVerifier.ts (uses universalLlmVerifier.prompt.ts)
+  - Repair: llmUniversalRepair.ts (uses universalRepairAgent.prompt.ts)
+  - Orchestrator: verifyRepairSemanticLoop.ts
+  - Max semantic repair attempts: 2
+
+  Semantic checks performed:
+    RLO_GROUPING_MISMATCH       — AND/OR logic grouping matches STL RLO chain
+    JUMP_SEMANTICS_MISMATCH     — JC/JCN/JU jump logic correctly translated
+    TAK_SEMANTICS_MISMATCH      — TAK (accumulator swap) correctly handled
+    TIMER_NOT_CALLED_EACH_SCAN  — IEC timer instances called unconditionally each scan
+    COUNTER_PROPERTY_ASSIGN     — No direct assignment to counter properties
+    COUNTER_SEMANTICS_MISMATCH  — Counter CU/CD/S/R logic correctly translated
+    ARRAY_MAPPING_NOT_PROVABLE  — Array index mappings verified
+    ARRAY_STRIDE_MISMATCH       — Array element sizes match
+    POINTER_SEMANTICS_LOST      — AR1/AR2 pointer arithmetic preserved
+    INVENTED_SYMBOL             — No symbols invented that aren't in STL or symbol table
+    DB_MEMBER_NOT_FOUND         — DB member references verified against DB structure
+
+  If errors found:
+    → Universal repair prompt receives current SCL + verifier report
+    → Repair applies minimal patches
+    → Re-runs Gate 1 (deterministic verify) on repaired output
+    → Re-runs Gate 2 (semantic verify)
+    → Up to 2 total semantic repair attempts
+
+  Output: Verified SCL code
+
+
+STEP 8: FUNCTIONALITY SUMMARY
+-------------------------------
+  - Prompt: functionality_summary.prompt
+  - Generated from the final verified SCL code
+  - Produces a JSON summary with these sections:
+      overview              — What the block does
+      sequences             — Step-by-step operation sequences
+      outputs               — What outputs are driven and when
+      timers                — Timer usage and timing logic
+      data_blocks           — DB access patterns
+      safety_and_interlocks — Safety-related logic
+      assumptions           — Assumptions made during translation
+      warnings (optional)   — Potential issues or risks
+  - Displayed in the left panel (user can toggle between STL input and Summary)
+  - Summary assumptions/warnings feed into WARN/ASSUME comment injection
+
+
+STEP 9: WARN/ASSUME INJECTION (Post-Pipeline)
+-----------------------------------------------
+  - After the verify+repair pipeline completes, two sources of
+    WARN/ASSUME comments are injected into the SCL:
+
+  Source 1 — Analyzer issues[]:
+    - From Step 2 (data structure analysis)
+    - Anchored to timers, counters, DB addresses
+    - Example: // WARN: S5 timer T1 requires IEC conversion
+
+  Source 2 — Summary assumptions/warnings:
+    - From Step 8 (functionality summary)
+    - Anchored via scl_line_contains, regex, tag_ref, or span
+    - Example: // ASSUME: (summary) Timer preset loaded from DB
+
+  - Injection utility: injectWarnAssumeComments() in server/utils/injectWarnAssume.ts
+  - API returns both:
+      sclCode              — raw SCL (no WARN/ASSUME)
+      sclCodeWithWarnAssume — SCL with injected comments
+  - Frontend shows sclCodeWithWarnAssume when the ! toggle is ON
+  - Frontend shows raw sclCode when the ! toggle is OFF
+  - No re-fetch needed — both versions are returned in the same response
+
+
+STEP 10: FINAL OUTPUT
+-----------------------
+  - User sees the translated SCL in the right panel
+  - Comment toggles can be adjusted to show/hide different comment types
+  - Functionality Summary is available in the left panel
+  - User can copy the SCL output
+  - User can proceed to edit/update the SCL (see below)
+
+
+------------------------------------------------------------
+EDIT / UPDATE SCL FLOW
+------------------------------------------------------------
+
+After any translation completes, users can make changes to the SCL
+using natural-language instructions:
+
+  1. User types a change request in the edit input bar
+     Example: "Change Timer1 from TON to TOF"
+     Example: "Rename MotorStart to ConveyorEnable"
+     Example: "Add a 2-second delay before the interlock check"
+
+  2. Endpoint: POST /api/scl/update
+     Prompt: incremental_update_scl.prompt
+     Model: Claude Opus (for SCL edits)
+
+  3. The system applies a minimal patch to the existing SCL
+
+  4. EDIT INTENT INJECTION
+     The user's edit request is threaded through the entire pipeline:
+       routes → verifyRepairSemanticLoop → verifyRepairDeterministicLoop → repair prompts
+
+     Both repair prompts receive an EDIT_INTENT block:
+       - user_request: exact text of the user's edit
+       - do_not_revert: true
+       - preserve_user_patch: prefer keeping the user's change
+       - allowed_changes: only the smallest changes to satisfy rules
+       - priority_order:
+           1) Hard deterministic rules (must pass)
+           2) User's edit intent (preserve this)
+           3) Everything else
+
+     The semantic verifier receives USER_EDIT_REQUEST as context
+     so it does not flag intended changes as errors.
+
+  5. GATE 1 runs on the edited SCL (with edit intent)
+  6. GATE 2 runs on the edited SCL (with edit intent)
+
+  7. EDIT FINGERPRINT CHECK
+     - System computes a "fingerprint" from the diff between
+       pre-edit and post-edit SCL
+     - After each repair step, it verifies key patterns are preserved
+     - If >50% of key patterns are missing:
+         → EDIT_REVERTED_BY_REPAIR error is raised
+         → Forces a re-repair with instruction to restore the user's edit
+     - editRevertedByRepair boolean is returned in the API response
+       for observability
+
+  8. Functionality Summary is updated incrementally
+     Prompt: incremental_update_summary.prompt
+     Model: Claude Sonnet (for summaries)
+
+  9. WARN/ASSUME comments are re-injected on the updated SCL
+
+  10. Costs 1 credit per edit (same as a translation)
+
+
+------------------------------------------------------------
+RETRY & CONCURRENCY INFRASTRUCTURE
+------------------------------------------------------------
+
+All Anthropic API calls route through a central wrapper:
+  - File: server/utils/anthropicClient.ts
+  - Function: callAnthropicWithBackoff()
+
+Retry policy:
+  - Exponential backoff with jitter
+  - Retries on: HTTP 429, 503, 529, 5xx, and overloaded_error
+  - Config (environment variables):
+      LLM_MAX_ATTEMPTS   — default 6
+      LLM_BASE_DELAY_MS  — default 250
+      LLM_MAX_DELAY_MS   — default 8000
+      LLM_CONCURRENCY    — default 4
+
+Concurrency:
+  - Global semaphore caps parallel model calls to LLM_CONCURRENCY
+  - Prevents overload cascading
+
+Important:
+  - Overload retries do NOT consume repair loop attempt counters
+  - They are separate from the deterministic (3x) and semantic (2x) loops
+  - Exhausted retries throw with request_id attached
+  - Routes return 503 with request_id to frontend
+
+
+------------------------------------------------------------
+STRIPE PRICING & CREDITS
+------------------------------------------------------------
+
+  - Mode: LIVE (USD)
+  - Dynamic pricing: fetched from Stripe by Price ID
+  - 1 credit per translation
+  - 1 credit per edit/update
+  - Webhook: POST /api/stripe/webhook (verifies with STRIPE_WEBHOOK_SECRET)
+  - Subscribe page fetches prices from /api/prices (no hardcoded amounts)
+
+
+------------------------------------------------------------
+PLCFLOW AI ASSISTANT (CHAT)
+------------------------------------------------------------
+
+Available at any step. Users can ask about:
+  - How the conversion works
+  - What specific STL instructions translate to
+  - How to use comment toggles
+  - Why certain patterns appear in the output
+  - How to import/use the output in TIA Portal
+  - General PLC programming questions
+
+  - Endpoint: POST /api/chat
+  - Prompt: plcflow_assistant.prompt
+  - Maintains conversation history per session
+
+
+------------------------------------------------------------
+DATA FLOW DIAGRAM
+------------------------------------------------------------
+
+  User STL Input
+      |
+      +-- Select source CPU (S7-300 or S7-400)
+      +-- Select target CPU (S7-1200 or S7-1500)
+      |
+      v
+  [STEP 2] Analyze (data_structure prompt)
+      |
+      v
+  [STEP 3] Symbol Table Review & Edit
+      |
+      +-- (Optional) [STEP 4] Paste DB Sources
+      |
+      v
+  [STEP 5] Translate (prompt_1 / prompt_2 / prompt_3)
+      |
+      v
+  [STEP 6] Gate 1: Deterministic Verify + Repair (up to 3x)
+      |
+      v
+  [STEP 7] Gate 2: Semantic (LLM) Verify + Repair (up to 2x)
+      |
+      v
+  [STEP 8] Functionality Summary
+      |
+      v
+  [STEP 9] WARN/ASSUME Injection
+      |
+      v
+  [STEP 10] Final SCL Output
+      |
+      +-- User can toggle comments on/off (no re-fetch)
+      +-- User can view Summary in left panel
+      +-- User can copy output
+      |
+      v
+  [EDIT FLOW] User types change request
+      |
+      v
+  Edit Patch (incremental_update_scl prompt)
+      |
+      v
+  Gate 1 + Gate 2 (with Edit Intent Injection)
+      |
+      v
+  Edit Fingerprint Check (>50% pattern preservation)
+      |
+      v
+  Updated Summary + WARN/ASSUME Re-injection
+      |
+      v
+  Updated SCL Output
+
+
+============================================================
+END OF FLOW
+============================================================
