@@ -1,0 +1,164 @@
+{
+  "version": "1.0",
+  "title": "PLCFlow Website Flow",
+  "flows": [
+    {
+      "id": "flow_1",
+      "name": "Raw/Blind Translation (Path 1)",
+      "endpoint": "POST /api/stl/translate-raw",
+      "inputs": ["stlCode", "source", "target", "commentPrefs"],
+      "prompt_template": "prompt_1",
+      "has_symbol_table": false,
+      "has_db_sources": false,
+      "context_mode": "PRIMITIVE"
+    },
+    {
+      "id": "flow_2",
+      "name": "Symbol Table Translation (Path 2)",
+      "endpoint": "POST /api/stl/translate-mixed",
+      "inputs": ["stlCode", "symbolTable", "symbolTypes", "source", "target", "commentPrefs", "issues"],
+      "prompt_template": "prompt_2",
+      "has_symbol_table": true,
+      "has_db_sources": false,
+      "context_mode": "SYMBOLS"
+    },
+    {
+      "id": "flow_3",
+      "name": "Full Translation with DB Variables (Path 3)",
+      "endpoint": "POST /api/stl/translate-full",
+      "inputs": ["stlCode", "symbolTable", "symbolTypes", "dbSources", "source", "target", "commentPrefs", "issues", "optimizedAccess"],
+      "prompt_template": "prompt_3",
+      "has_symbol_table": true,
+      "has_db_sources": true,
+      "context_mode": "STRUCTURED"
+    },
+    {
+      "id": "edit_update",
+      "name": "Edit / Update SCL",
+      "endpoint": "POST /api/scl/update",
+      "inputs": ["changeRequest", "currentScl", "symbolTableJson", "symbolTypes", "dbDefinitionsText", "originalStl", "source", "target", "commentPrefs", "previousSummaryJson"],
+      "prompt_template": "incremental_update_scl",
+      "has_edit_intent_injection": true,
+      "has_edit_fingerprint_check": true,
+      "context_mode": "varies"
+    }
+  ],
+  "gates": [
+    {
+      "id": "gate_1",
+      "name": "Deterministic Verifier + Repair",
+      "type": "deterministic",
+      "max_attempts": 3,
+      "verifier_file": "server/verify/sclDeterministicVerifier.ts",
+      "repair_prompt_file": "server/prompts/sclDeterministicRepair.ts",
+      "loop_file": "server/verify/sclDeterministicLoop.ts",
+      "checks": [
+        "MARKDOWN_FENCE",
+        "COMMENTS_FORBIDDEN",
+        "STL_LEAK",
+        "SELF_ASSIGNMENT",
+        "ASSIGN_TO_INPUT",
+        "TIMER_CALL_IN_IF",
+        "TIMER_PROPERTY_ASSIGN",
+        "S5T_LITERAL_IN_SCL",
+        "FORBIDDEN_LEGACY_TIMER",
+        "FAKE_TIMER_COUNTDOWN",
+        "TIMER_ET_TYPE_MISMATCH"
+      ]
+    },
+    {
+      "id": "gate_2",
+      "name": "Semantic (LLM) Verifier + Universal Repair",
+      "type": "llm_semantic",
+      "max_attempts": 2,
+      "verifier_file": "server/verify/llmUniversalVerifier.ts",
+      "verifier_prompt_file": "server/prompts/universalLlmVerifier.prompt.ts",
+      "repair_file": "server/verify/llmUniversalRepair.ts",
+      "repair_prompt_file": "server/prompts/universalRepairAgent.prompt.ts",
+      "orchestrator_file": "server/verify/verifyRepairSemanticLoop.ts",
+      "checks": [
+        "RLO_GROUPING_MISMATCH",
+        "JUMP_SEMANTICS_MISMATCH",
+        "TAK_SEMANTICS_MISMATCH",
+        "TIMER_NOT_CALLED_EACH_SCAN",
+        "COUNTER_PROPERTY_ASSIGN",
+        "COUNTER_SEMANTICS_MISMATCH",
+        "ARRAY_MAPPING_NOT_PROVABLE",
+        "ARRAY_STRIDE_MISMATCH",
+        "POINTER_SEMANTICS_LOST",
+        "INVENTED_SYMBOL",
+        "DB_MEMBER_NOT_FOUND",
+        "EDIT_REVERTED_BY_REPAIR"
+      ]
+    }
+  ],
+  "comment_toggles": [
+    {"key": "H", "prefix": "// H:", "description": "Section headers"},
+    {"key": "?", "prefix": "// ?:", "description": "Logic explanations"},
+    {"key": "!", "prefix": "// !:", "description": "Warnings & assumptions"},
+    {"key": "S", "prefix": "// S:", "description": "Original STL as comments"}
+  ],
+  "edit_intent_injection": {
+    "applies_to": "edit_update flow only",
+    "fields_injected": ["user_request", "do_not_revert", "preserve_user_patch", "allowed_changes", "priority_order"],
+    "prompts_updated": [
+      "server/prompts/sclDeterministicRepair.ts",
+      "server/prompts/universalRepairAgent.prompt.ts",
+      "server/prompts/universalLlmVerifier.prompt.ts"
+    ],
+    "fingerprint_file": "server/utils/editFingerprint.ts",
+    "fingerprint_error_code": "EDIT_REVERTED_BY_REPAIR"
+  },
+  "retry_infrastructure": {
+    "wrapper_file": "server/utils/anthropicClient.ts",
+    "function": "callAnthropicWithBackoff",
+    "env_vars": {
+      "LLM_MAX_ATTEMPTS": {"default": 6},
+      "LLM_BASE_DELAY_MS": {"default": 250},
+      "LLM_MAX_DELAY_MS": {"default": 8000},
+      "LLM_CONCURRENCY": {"default": 4}
+    },
+    "retry_on": ["HTTP 429", "HTTP 503", "HTTP 529", "5xx", "overloaded_error"],
+    "independent_of_repair_counters": true
+  },
+  "functionality_summary": {
+    "sections": ["overview", "sequences", "outputs", "timers", "data_blocks", "safety_and_interlocks", "assumptions", "warnings"],
+    "prompt_file": "server/prompts/functionality_summary.prompt",
+    "incremental_update_prompt": "server/prompts/incremental_update_summary.prompt",
+    "helper_file": "server/utils/functionalitySummary.ts"
+  },
+  "prompt_templates": {
+    "translation": [
+      "server/prompts/stl300_scl1200_prompt_1.prompt",
+      "server/prompts/stl300_scl1200_prompt_2.prompt",
+      "server/prompts/stl300_scl1200_prompt_3.prompt",
+      "server/prompts/stl300_scl1500_prompt_1.prompt",
+      "server/prompts/stl300_scl1500_prompt_2.prompt",
+      "server/prompts/stl300_scl1500_prompt_3.prompt",
+      "server/prompts/stl400_scl1200_prompt_1.prompt",
+      "server/prompts/stl400_scl1200_prompt_2.prompt",
+      "server/prompts/stl400_scl1200_prompt_3.prompt",
+      "server/prompts/stl400_scl1500_prompt_1.prompt",
+      "server/prompts/stl400_scl1500_prompt_2.prompt",
+      "server/prompts/stl400_scl1500_prompt_3.prompt"
+    ],
+    "db_translator": [
+      "server/prompts/stl300_scl1200_db_translator.prompt",
+      "server/prompts/stl300_scl1500_db_translator.prompt",
+      "server/prompts/stl400_scl1200_db_translator.prompt",
+      "server/prompts/stl400_scl1500_db_translator.prompt"
+    ],
+    "verification": [
+      "server/prompts/universalLlmVerifier.prompt.ts",
+      "server/prompts/sclDeterministicRepair.ts",
+      "server/prompts/universalRepairAgent.prompt.ts"
+    ],
+    "summary": [
+      "server/prompts/functionality_summary.prompt",
+      "server/prompts/incremental_update_summary.prompt"
+    ],
+    "edit": [
+      "server/prompts/incremental_update_scl.prompt"
+    ]
+  }
+}

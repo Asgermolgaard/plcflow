@@ -51,6 +51,7 @@ export async function verifyRepairDeterministicLoop(args: {
   inputAddresses?: string[];
   maxAttempts?: number;
   symbolTypes?: Record<string, string>;
+  userEditRequest?: string;
 }): Promise<VerifyRepairResult> {
   const maxAttempts = args.maxAttempts ?? 3;
   let scl = args.initialScl;
@@ -85,6 +86,10 @@ export async function verifyRepairDeterministicLoop(args: {
       };
     }
 
+    const editIntentBlock = args.userEditRequest
+      ? `\nEDIT_INTENT (HARD CONSTRAINTS — EDIT/UPDATE OPERATION)\n- user_request: "${args.userEditRequest}"\n- do_not_revert: true\n- preserve_user_patch: "Prefer keeping the user's intended change even if prior translation conventions differ. Only modify the user's change if it is impossible to compile or pass hard deterministic rules."\n- allowed_changes: "Only change the smallest possible set of lines to satisfy verifier errors and compilation. Do not rewrite unrelated areas."\n`
+      : "";
+
     const repaired = await callLLM(SCL_DETERMINISTIC_REPAIR_SYSTEM_PROMPT, {
       ORIGINAL_STL: args.originalStl,
       DATA_STRUCTURE_JSON: args.dataStructureJson,
@@ -92,6 +97,7 @@ export async function verifyRepairDeterministicLoop(args: {
       BROKEN_SCL: scl,
       DETERMINISTIC_REPORT_JSON: JSON.stringify(report),
       COMMENT_POLICY_JSON: args.commentPolicyJson,
+      EDIT_INTENT_BLOCK: editIntentBlock,
     });
 
     scl = repaired;

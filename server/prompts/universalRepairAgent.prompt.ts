@@ -247,6 +247,14 @@ POLICY / FORMAT
 - Only fix if clearly safe and localized (e.g., switch undeclared temp to #temp_Val1, remove suspicious cast chain).
 - Otherwise, leave as-is (do not over-edit).
 
+15) EDIT_REVERTED_BY_REPAIR:
+- A previous repair step reverted the user's intended edit.
+- The suggested_fix will contain the user's original edit request and the code patterns that must be present.
+- RESTORE the user's edit while keeping all other fixes.
+- This is the HIGHEST PRIORITY fix — the user's edit intent must be preserved.
+- Only modify the user's change if it violates a hard deterministic rule that cannot be satisfied otherwise.
+
+{INSERT_EDIT_INTENT_BLOCK}
 ============================================================
 FINAL OUTPUT
 Return ONLY the patched SCL code. Nothing else.

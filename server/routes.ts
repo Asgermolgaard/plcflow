@@ -2213,6 +2213,8 @@ export async function registerRoutes(
         inputAddresses,
         maxAttempts: 3,
         symbolTypes,
+        userEditRequest: changeRequest,
+        preEditScl: currentScl,
         contextMetaJson,
         outputInstructionsBlock: outputInstructions,
         userSymbolJson: symbolTableJson || "[]",
@@ -2271,6 +2273,7 @@ export async function registerRoutes(
         deterministic_report: verifyResult.deterministic_report_final,
         functionalitySummary: updatedSummary,
         llmVerifier: verifyResult.llmVerifier,
+        editRevertedByRepair: verifyResult.editRevertedByRepair || false,
       });
     } catch (error: unknown) {
       console.error("SCL update error:", error);

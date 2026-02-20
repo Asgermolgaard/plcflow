@@ -56,6 +56,7 @@ export async function llmVerifyUniversal(args: {
   userDbStructures: string;
   rawStl: string;
   currentScl: string;
+  userEditRequest?: string;
   model?: string;
   maxTokens?: number;
 }): Promise<{ result: LlmVerifyResult; rawText: string }> {
@@ -65,6 +66,7 @@ export async function llmVerifyUniversal(args: {
     INSERT_USER_DB_STRUCTURES: args.userDbStructures,
     INSERT_RAW_STL_CODE: args.rawStl,
     INSERT_CURRENT_SCL_CODE: args.currentScl,
+    INSERT_USER_EDIT_REQUEST: args.userEditRequest || "",
   });
 
   const model = args.model ?? "claude-opus-4-20250514";

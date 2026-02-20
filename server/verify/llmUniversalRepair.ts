@@ -10,9 +10,14 @@ export async function llmRepairUniversal(args: {
   rawStl: string;
   currentScl: string;
   llmVerifierJson: string;
+  userEditRequest?: string;
   model?: string;
   maxTokens?: number;
 }): Promise<{ patchedScl: string; rawText: string; rejected: boolean; rejectReason?: string }> {
+  const editIntentBlock = args.userEditRequest
+    ? `\nEDIT_INTENT (HARD CONSTRAINTS — EDIT/UPDATE OPERATION)\n- user_request: "${args.userEditRequest}"\n- do_not_revert: true\n- preserve_user_patch: "Prefer keeping the user's intended change even if prior translation conventions differ. Only modify the user's change if it is impossible to compile or pass hard deterministic rules."\n- allowed_changes: "Only change the smallest possible set of lines to satisfy verifier errors and compilation. Do not rewrite unrelated areas."\n- priority_order: "1) hard deterministic rules, 2) user edit intent, 3) everything else"\n`
+    : "";
+
   const systemPrompt = renderPrompt(UNIVERSAL_REPAIR_PROMPT, {
     INSERT_CONTEXT_META_JSON: args.contextMetaJson,
     OUTPUT_INSTRUCTIONS_BLOCK: args.outputInstructionsBlock,
@@ -21,6 +26,7 @@ export async function llmRepairUniversal(args: {
     INSERT_RAW_STL_CODE: args.rawStl,
     INSERT_CURRENT_SCL_CODE: args.currentScl,
     INSERT_LLM_VERIFIER_JSON: args.llmVerifierJson,
+    INSERT_EDIT_INTENT_BLOCK: editIntentBlock,
   });
 
   const model = args.model ?? "claude-opus-4-20250514";

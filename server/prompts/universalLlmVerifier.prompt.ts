@@ -273,4 +273,13 @@ SOURCE_STL:
 
 CURRENT_SCL:
 {INSERT_CURRENT_SCL_CODE}
+
+USER_EDIT_REQUEST (if present, this is an edit/update operation):
+{INSERT_USER_EDIT_REQUEST}
+
+NOTE ON EDIT OPERATIONS:
+If USER_EDIT_REQUEST is non-empty, this SCL was produced by applying the user's requested change to a previously verified SCL.
+- Treat the user's edit as an "expected modification" — do NOT flag intentional changes as semantic drift.
+- Focus on unintentional drift OUTSIDE the edited region.
+- The user's change should be preserved unless it violates hard rules.
 `;

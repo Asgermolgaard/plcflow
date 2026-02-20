@@ -1,0 +1,128 @@
+Implement “Edit Intent Injection” for PLCFlow’s Edit/Update SCL flow, and persist/export the full website flow summary.
+
+CONTEXT (from PLCFlow website flow):
+- User uploads STL -> Flow 1/2/3 -> translate -> Gate 1 deterministic verifier+repair -> Gate 2 semantic verifier+universal repair -> Functionality Summary.
+- After any flow, user can “Edit / Update SCL”:
+  - user enters a text change request
+  - system applies minimal patch to existing SCL
+  - deterministic verifier runs (+ deterministic repair if needed)
+  - semantic verifier runs (+ universal repair if needed)
+  - output should preserve comments policy toggles
+  - output should not revert the user’s requested change unless strictly necessary to compile/pass hard rules.
+
+PROBLEM:
+Edits can be undone by verifier/repair because those stages don’t have the user’s edit intent, or default back to previous conventions.
+
+GOAL:
+Add a guaranteed way for repair agents to respect the user’s edit request and avoid reverting it.
+
+========================================================
+A) THREAD USER EDIT REQUEST THROUGH THE PIPELINE (EDIT FLOW ONLY)
+========================================================
+1) In the SCL update endpoint (edit feature), ensure we capture:
+   - user_edit_request (string)
+   - comment toggles state (already exists)
+   - symbolTypes (already exists or recently added)
+2) Thread user_edit_request through:
+   - edit patch generator
+   - deterministic verifier options (for logging only, not for logic)
+   - deterministic repair prompt builder
+   - semantic verifier prompt builder (optional; see section C)
+   - universal repair prompt builder
+   - final summary updater
+
+IMPORTANT: This injection must happen ONLY when this is an edit/update operation (not initial translation).
+
+========================================================
+B) ADD “EDIT_INTENT” SECTION TO REPAIR PROMPTS (CRITICAL)
+========================================================
+Update BOTH repair prompts:
+- deterministic repair prompt
+- universal repair prompt (minimal diff patcher)
+
+Add a structured block at the top of the prompt:
+
+EDIT_INTENT (HARD CONSTRAINTS)
+- user_request: "<exact user edit request text>"
+- do_not_revert: true
+- allowed_changes: "Only change the smallest possible set of lines to satisfy verifier errors and compilation. Do not rewrite unrelated areas."
+- preserve_existing_comments: true if comments are ON, otherwise “remove all comments”.
+- preserve_user_patch: "Prefer keeping the user’s intended change even if prior translation conventions differ. Only modify the user’s change if it is impossible to compile or pass hard deterministic rules."
+
+Also pass:
+- symbolTypes and final symbol table (types + names)
+- current SCL (pre-repair)
+- proposed edited SCL (post-patch, pre-repair)
+- deterministic verifier error report (if any)
+- semantic verifier issues JSON (if any)
+
+Make sure the repair agents explicitly prioritize satisfying:
+1) hard deterministic rules
+2) user edit intent
+3) everything else
+
+========================================================
+C) OPTIONAL: SEMANTIC VERIFIER SHOULD SEE EDIT REQUEST (SOFT)
+========================================================
+Semantic verifier should remain neutral and return JSON issues, but you may include user_edit_request as context so it doesn’t flag intended changes as “drift” incorrectly.
+
+Rules:
+- semantic verifier must NOT inject comments, must only output JSON issues.
+- it should treat user edit as “expected modification” and focus on unintentional drift outside the edited region.
+
+If you implement this, also pass a “changed regions” hint (see D).
+
+========================================================
+D) ADD EDIT INVARIANT TO PREVENT “SNAP-BACK” (HIGHLY RECOMMENDED)
+========================================================
+Do not rely purely on LLM compliance. Add a deterministic invariant for edit operations:
+
+1) Compute a minimal “edit fingerprint” immediately after applying the user patch and before running repairs:
+   - Option 1: store a set of required regex patterns (e.g., the changed assignment line)
+   - Option 2: store a list of changed line hashes or a diff chunk
+2) After any repair loop, verify the fingerprint is still present.
+3) If it was reverted, fail with error code EDIT_REVERTED_BY_REPAIR and force repair to restore the user edit while still satisfying hard rules.
+
+This prevents exactly the “Ton_ET gets reverted to TIME_TO_DINT again” behavior.
+
+========================================================
+E) COMMENT POLICY MUST STILL HOLD
+========================================================
+If comments toggles are OFF:
+- edited output must contain ZERO comments
+- repair agents must remove comments if they appear.
+If comments toggles are ON:
+- keep existing comments unless the edited code region changed; minimal changes only.
+
+========================================================
+F) PERSIST + EXPORT WEBSITE FLOW SUMMARY
+========================================================
+1) Add a repo file: docs/website_flow.md containing the full flow summary text (the one the user provided).
+2) Add a JSON representation too: docs/website_flow.json (structured sections: flows, gates, toggles, rules).
+3) Add an “Export Flow” command or endpoint:
+   - CLI: `npm run export-flow` (or python equivalent) which outputs a single artifact (zip or folder) containing:
+     - website_flow.md
+     - website_flow.json
+     - current prompt templates (translator/verifier/repair prompts)
+     - current deterministic verifier rule config
+   - Or an admin endpoint that returns the JSON + prompt templates.
+
+Goal: after this, I can tell Replit “export the flow” and get everything needed to set up/replicate it.
+
+========================================================
+G) TESTS
+========================================================
+Add regression tests for edit flow:
+1) “Edit not reverted” test:
+   - Start with a known SCL output
+   - Apply edit request that changes 1 line (e.g., Ton_ET TIME conversion removal)
+   - Ensure final output still contains the edited line after deterministic + semantic loops.
+2) “Edit + comments OFF” test:
+   - Ensure output has ZERO comments.
+3) “Edit invariant triggers” test:
+   - Simulate repair step reverting the line and assert EDIT_REVERTED_BY_REPAIR is raised and corrected.
+
+DELIVERABLE:
+- Provide diff with files changed
+- Explain where edit_request is injected and how it’s preserved
+- Show how to run export-flow and where artifacts are written.

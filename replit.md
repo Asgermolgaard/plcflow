@@ -95,12 +95,27 @@ After LLM translation, all SCL output goes through a two-stage verification pipe
 **Wrapper Function**: `verifyRepairSemanticLoop()` in `server/verify/verifyRepairSemanticLoop.ts`
 - All 4 translation/update endpoints call this single wrapper
 - Accepts same args as deterministic loop + extra fields: `contextMetaJson`, `outputInstructionsBlock`, `userSymbolJson`, `userDbStructures`, `commentPrefsForSanitizer`, `promptContextForSanitizer`
-- Returns `VerifyRepairSemanticResult` which extends `VerifyRepairResult` with optional `llmVerifier` and `llmVerifierRaw` fields
+- Edit flow also passes: `userEditRequest`, `preEditScl` for edit intent injection + fingerprint checking
+- Returns `VerifyRepairSemanticResult` which extends `VerifyRepairResult` with optional `llmVerifier`, `llmVerifierRaw`, and `editRevertedByRepair` fields
+
+**Edit Intent Injection** (edit/update flow only):
+- `userEditRequest` is threaded through: routes → semantic loop → deterministic loop → repair prompts
+- Both repair prompts receive an `EDIT_INTENT` block with `user_request`, `do_not_revert`, `preserve_user_patch`, `priority_order`
+- Semantic verifier receives `USER_EDIT_REQUEST` as context to avoid flagging intended changes
+- **Edit Fingerprint**: `server/utils/editFingerprint.ts` computes diff between pre-edit and post-edit SCL
+- After each repair, verifies key patterns are preserved. If >50% missing → `EDIT_REVERTED_BY_REPAIR` error triggers re-repair
+- `editRevertedByRepair` boolean surfaced in API response for observability
 
 **API Response Contract**:
 - Success: `{ ok: true, sclCode, attempts_used, deterministic_report, functionalitySummary, llmVerifier? }`
+- Edit success: also includes `editRevertedByRepair` boolean
 - Failure: HTTP 422 with `{ ok: false, scl_current, deterministic_report, attempt, max_attempts, llmVerifier? }`
 - `llmVerifier` is included when the semantic gate still has issues after all repair attempts
+
+**Website Flow Documentation**:
+- `docs/website_flow.md` - Full flow summary in markdown
+- `docs/website_flow.json` - Structured JSON representation of all flows, gates, toggles, and rules
+- Export: `npx tsx scripts/export-flow.ts` outputs all flow docs + prompt templates + verifier rules to `export-flow-output/`
 
 ### Functionality Summary Feature
 After translation, the system generates a JSON-based "Functionality Summary" from the SCL output:

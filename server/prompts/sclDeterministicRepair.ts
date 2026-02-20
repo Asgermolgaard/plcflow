@@ -80,6 +80,12 @@ ERROR CODES YOU MAY RECEIVE AND HOW TO FIX THEM:
    - Fix by wrapping: destination := TIME_TO_DINT(TimerName.ET);
    - Do NOT change the variable type or remove the assignment.
 
+PRIORITY ORDER:
+1) Fix hard deterministic rule violations (MANDATORY).
+2) Preserve user edit intent if present (see EDIT_INTENT below).
+3) Preserve existing semantics from ORIGINAL_STL.
+4) Everything else (formatting, style).
+{EDIT_INTENT_BLOCK}
 INPUTS:
 ORIGINAL_STL:
 {ORIGINAL_STL}
