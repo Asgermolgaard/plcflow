@@ -1,6 +1,10 @@
 {
-  "exported_at": "2026-02-20T21:30:26.461Z",
+  "exported_at": "2026-02-20T21:57:21.442Z",
   "files": [
+    "manifest.json",
+    "prompt_manifest.json",
+    "prompt_manifest.md",
+    "prompt_optimization_plan.md",
     "prompts/all/functionality_summary.prompt",
     "prompts/all/incremental_update_scl.prompt",
     "prompts/all/incremental_update_summary.prompt",

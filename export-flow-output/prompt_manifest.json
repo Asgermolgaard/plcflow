@@ -1,0 +1,426 @@
+{
+  "manifest_version": "1.0.0",
+  "generated": "2026-02-20",
+  "description": "Complete catalog of all prompt templates in the PLCFlow STL→SCL conversion pipeline",
+  "prompt_count": 31,
+  "prompts": [
+    {
+      "prompt_id": "legacy_300_1500",
+      "stage": "legacy_convert",
+      "file_path": "server/prompts/s7_300_to_1500.prompt",
+      "loader_function": "loadPrompt('s7-300', 's7-1500')",
+      "loader_file": "server/routes.ts",
+      "required_inputs": ["stlCode"],
+      "output_type": "SCL",
+      "comment_policy": "embedded_in_prompt",
+      "flows": ["Legacy /api/convert"]
+    },
+    {
+      "prompt_id": "legacy_300_1200",
+      "stage": "legacy_convert",
+      "file_path": "server/prompts/s7_300_to_1200.prompt",
+      "loader_function": "loadPrompt('s7-300', 's7-1200')",
+      "loader_file": "server/routes.ts",
+      "required_inputs": ["stlCode"],
+      "output_type": "SCL",
+      "comment_policy": "embedded_in_prompt",
+      "flows": ["Legacy /api/convert"]
+    },
+    {
+      "prompt_id": "legacy_400_1500",
+      "stage": "legacy_convert",
+      "file_path": "server/prompts/s7_400_to_1500.prompt",
+      "loader_function": "loadPrompt('s7-400', 's7-1500')",
+      "loader_file": "server/routes.ts",
+      "required_inputs": ["stlCode"],
+      "output_type": "SCL",
+      "comment_policy": "embedded_in_prompt",
+      "flows": ["Legacy /api/convert"]
+    },
+    {
+      "prompt_id": "legacy_400_1200",
+      "stage": "legacy_convert",
+      "file_path": "server/prompts/s7_400_to_1200.prompt",
+      "loader_function": "loadPrompt('s7-400', 's7-1200')",
+      "loader_file": "server/routes.ts",
+      "required_inputs": ["stlCode"],
+      "output_type": "SCL",
+      "comment_policy": "embedded_in_prompt",
+      "flows": ["Legacy /api/convert"]
+    },
+    {
+      "prompt_id": "analyzer_300_1200",
+      "stage": "analyze",
+      "file_path": "server/prompts/stl300_scl1200_data_structure.prompt",
+      "loader_function": "loadWizardPrompt('s7-300', 's7-1200', 'data_structure')",
+      "loader_file": "server/routes.ts",
+      "required_inputs": ["stlCode"],
+      "output_type": "JSON (data structure + issues[])",
+      "comment_policy": "none",
+      "flows": ["Flow1", "Flow2", "Flow3"]
+    },
+    {
+      "prompt_id": "analyzer_300_1500",
+      "stage": "analyze",
+      "file_path": "server/prompts/stl300_scl1500_data_structure.prompt",
+      "loader_function": "loadWizardPrompt('s7-300', 's7-1500', 'data_structure')",
+      "loader_file": "server/routes.ts",
+      "required_inputs": ["stlCode"],
+      "output_type": "JSON (data structure + issues[])",
+      "comment_policy": "none",
+      "flows": ["Flow1", "Flow2", "Flow3"]
+    },
+    {
+      "prompt_id": "analyzer_400_1200",
+      "stage": "analyze",
+      "file_path": "server/prompts/stl400_scl1200_data_structure.prompt",
+      "loader_function": "loadWizardPrompt('s7-400', 's7-1200', 'data_structure')",
+      "loader_file": "server/routes.ts",
+      "required_inputs": ["stlCode"],
+      "output_type": "JSON (data structure + issues[])",
+      "comment_policy": "none",
+      "flows": ["Flow1", "Flow2", "Flow3"]
+    },
+    {
+      "prompt_id": "analyzer_400_1500",
+      "stage": "analyze",
+      "file_path": "server/prompts/stl400_scl1500_data_structure.prompt",
+      "loader_function": "loadWizardPrompt('s7-400', 's7-1500', 'data_structure')",
+      "loader_file": "server/routes.ts",
+      "required_inputs": ["stlCode"],
+      "output_type": "JSON (data structure + issues[])",
+      "comment_policy": "none",
+      "flows": ["Flow1", "Flow2", "Flow3"]
+    },
+    {
+      "prompt_id": "translator_prompt1_300_1200",
+      "stage": "translate_raw",
+      "file_path": "server/prompts/stl300_scl1200_prompt_1.prompt",
+      "loader_function": "loadWizardPrompt('s7-300', 's7-1200', 'prompt_1')",
+      "loader_file": "server/routes.ts",
+      "required_inputs": ["stlCode", "{OUTPUT_INSTRUCTIONS_BLOCK}"],
+      "output_type": "SCL",
+      "comment_policy": "dynamic_via_OUTPUT_INSTRUCTIONS_BLOCK",
+      "flows": ["Flow1"]
+    },
+    {
+      "prompt_id": "translator_prompt1_300_1500",
+      "stage": "translate_raw",
+      "file_path": "server/prompts/stl300_scl1500_prompt_1.prompt",
+      "loader_function": "loadWizardPrompt('s7-300', 's7-1500', 'prompt_1')",
+      "loader_file": "server/routes.ts",
+      "required_inputs": ["stlCode", "{OUTPUT_INSTRUCTIONS_BLOCK}"],
+      "output_type": "SCL",
+      "comment_policy": "dynamic_via_OUTPUT_INSTRUCTIONS_BLOCK",
+      "flows": ["Flow1"]
+    },
+    {
+      "prompt_id": "translator_prompt1_400_1200",
+      "stage": "translate_raw",
+      "file_path": "server/prompts/stl400_scl1200_prompt_1.prompt",
+      "loader_function": "loadWizardPrompt('s7-400', 's7-1200', 'prompt_1')",
+      "loader_file": "server/routes.ts",
+      "required_inputs": ["stlCode", "{OUTPUT_INSTRUCTIONS_BLOCK}"],
+      "output_type": "SCL",
+      "comment_policy": "dynamic_via_OUTPUT_INSTRUCTIONS_BLOCK",
+      "flows": ["Flow1"]
+    },
+    {
+      "prompt_id": "translator_prompt1_400_1500",
+      "stage": "translate_raw",
+      "file_path": "server/prompts/stl400_scl1500_prompt_1.prompt",
+      "loader_function": "loadWizardPrompt('s7-400', 's7-1500', 'prompt_1')",
+      "loader_file": "server/routes.ts",
+      "required_inputs": ["stlCode", "{OUTPUT_INSTRUCTIONS_BLOCK}"],
+      "output_type": "SCL",
+      "comment_policy": "dynamic_via_OUTPUT_INSTRUCTIONS_BLOCK",
+      "flows": ["Flow1"]
+    },
+    {
+      "prompt_id": "translator_prompt2_300_1200",
+      "stage": "translate_mixed",
+      "file_path": "server/prompts/stl300_scl1200_prompt_2.prompt",
+      "loader_function": "loadWizardPrompt('s7-300', 's7-1200', 'prompt_2')",
+      "loader_file": "server/routes.ts",
+      "required_inputs": ["stlCode", "symbolTableJson", "{OUTPUT_INSTRUCTIONS_BLOCK}", "{ISSUES_JSON}"],
+      "output_type": "SCL",
+      "comment_policy": "dynamic_via_OUTPUT_INSTRUCTIONS_BLOCK",
+      "flows": ["Flow2"]
+    },
+    {
+      "prompt_id": "translator_prompt2_300_1500",
+      "stage": "translate_mixed",
+      "file_path": "server/prompts/stl300_scl1500_prompt_2.prompt",
+      "loader_function": "loadWizardPrompt('s7-300', 's7-1500', 'prompt_2')",
+      "loader_file": "server/routes.ts",
+      "required_inputs": ["stlCode", "symbolTableJson", "{OUTPUT_INSTRUCTIONS_BLOCK}", "{ISSUES_JSON}"],
+      "output_type": "SCL",
+      "comment_policy": "dynamic_via_OUTPUT_INSTRUCTIONS_BLOCK",
+      "flows": ["Flow2"]
+    },
+    {
+      "prompt_id": "translator_prompt2_400_1200",
+      "stage": "translate_mixed",
+      "file_path": "server/prompts/stl400_scl1200_prompt_2.prompt",
+      "loader_function": "loadWizardPrompt('s7-400', 's7-1200', 'prompt_2')",
+      "loader_file": "server/routes.ts",
+      "required_inputs": ["stlCode", "symbolTableJson", "{OUTPUT_INSTRUCTIONS_BLOCK}", "{ISSUES_JSON}"],
+      "output_type": "SCL",
+      "comment_policy": "dynamic_via_OUTPUT_INSTRUCTIONS_BLOCK",
+      "flows": ["Flow2"]
+    },
+    {
+      "prompt_id": "translator_prompt2_400_1500",
+      "stage": "translate_mixed",
+      "file_path": "server/prompts/stl400_scl1500_prompt_2.prompt",
+      "loader_function": "loadWizardPrompt('s7-400', 's7-1500', 'prompt_2')",
+      "loader_file": "server/routes.ts",
+      "required_inputs": ["stlCode", "symbolTableJson", "{OUTPUT_INSTRUCTIONS_BLOCK}", "{ISSUES_JSON}"],
+      "output_type": "SCL",
+      "comment_policy": "dynamic_via_OUTPUT_INSTRUCTIONS_BLOCK",
+      "flows": ["Flow2"]
+    },
+    {
+      "prompt_id": "translator_prompt3_300_1200",
+      "stage": "translate_full",
+      "file_path": "server/prompts/stl300_scl1200_prompt_3.prompt",
+      "loader_function": "loadWizardPrompt('s7-300', 's7-1200', 'prompt_3')",
+      "loader_file": "server/routes.ts",
+      "required_inputs": ["stlCode", "symbolTableJson", "dbStructuresJson", "{OUTPUT_INSTRUCTIONS_BLOCK}", "{ISSUES_JSON}"],
+      "output_type": "SCL",
+      "comment_policy": "dynamic_via_OUTPUT_INSTRUCTIONS_BLOCK",
+      "flows": ["Flow3"]
+    },
+    {
+      "prompt_id": "translator_prompt3_300_1500",
+      "stage": "translate_full",
+      "file_path": "server/prompts/stl300_scl1500_prompt_3.prompt",
+      "loader_function": "loadWizardPrompt('s7-300', 's7-1500', 'prompt_3')",
+      "loader_file": "server/routes.ts",
+      "required_inputs": ["stlCode", "symbolTableJson", "dbStructuresJson", "{OUTPUT_INSTRUCTIONS_BLOCK}", "{ISSUES_JSON}"],
+      "output_type": "SCL",
+      "comment_policy": "dynamic_via_OUTPUT_INSTRUCTIONS_BLOCK",
+      "flows": ["Flow3"]
+    },
+    {
+      "prompt_id": "translator_prompt3_400_1200",
+      "stage": "translate_full",
+      "file_path": "server/prompts/stl400_scl1200_prompt_3.prompt",
+      "loader_function": "loadWizardPrompt('s7-400', 's7-1200', 'prompt_3')",
+      "loader_file": "server/routes.ts",
+      "required_inputs": ["stlCode", "symbolTableJson", "dbStructuresJson", "{OUTPUT_INSTRUCTIONS_BLOCK}", "{ISSUES_JSON}"],
+      "output_type": "SCL",
+      "comment_policy": "dynamic_via_OUTPUT_INSTRUCTIONS_BLOCK",
+      "flows": ["Flow3"]
+    },
+    {
+      "prompt_id": "translator_prompt3_400_1500",
+      "stage": "translate_full",
+      "file_path": "server/prompts/stl400_scl1500_prompt_3.prompt",
+      "loader_function": "loadWizardPrompt('s7-400', 's7-1500', 'prompt_3')",
+      "loader_file": "server/routes.ts",
+      "required_inputs": ["stlCode", "symbolTableJson", "dbStructuresJson", "{OUTPUT_INSTRUCTIONS_BLOCK}", "{ISSUES_JSON}"],
+      "output_type": "SCL",
+      "comment_policy": "dynamic_via_OUTPUT_INSTRUCTIONS_BLOCK",
+      "flows": ["Flow3"]
+    },
+    {
+      "prompt_id": "db_translator_300_1200",
+      "stage": "db_convert",
+      "file_path": "server/prompts/stl300_scl1200_db_translator.prompt",
+      "loader_function": "loadWizardPrompt('s7-300', 's7-1200', 'db_translator')",
+      "loader_file": "server/routes.ts",
+      "required_inputs": ["dbSourceCode", "symbolTableJson"],
+      "output_type": "SCL (DB declarations)",
+      "comment_policy": "none",
+      "flows": ["Flow3"]
+    },
+    {
+      "prompt_id": "db_translator_300_1500",
+      "stage": "db_convert",
+      "file_path": "server/prompts/stl300_scl1500_db_translator.prompt",
+      "loader_function": "loadWizardPrompt('s7-300', 's7-1500', 'db_translator')",
+      "loader_file": "server/routes.ts",
+      "required_inputs": ["dbSourceCode", "symbolTableJson"],
+      "output_type": "SCL (DB declarations)",
+      "comment_policy": "none",
+      "flows": ["Flow3"]
+    },
+    {
+      "prompt_id": "db_translator_400_1200",
+      "stage": "db_convert",
+      "file_path": "server/prompts/stl400_scl1200_db_translator.prompt",
+      "loader_function": "loadWizardPrompt('s7-400', 's7-1200', 'db_translator')",
+      "loader_file": "server/routes.ts",
+      "required_inputs": ["dbSourceCode", "symbolTableJson"],
+      "output_type": "SCL (DB declarations)",
+      "comment_policy": "none",
+      "flows": ["Flow3"]
+    },
+    {
+      "prompt_id": "db_translator_400_1500",
+      "stage": "db_convert",
+      "file_path": "server/prompts/stl400_scl1500_db_translator.prompt",
+      "loader_function": "loadWizardPrompt('s7-400', 's7-1500', 'db_translator')",
+      "loader_file": "server/routes.ts",
+      "required_inputs": ["dbSourceCode", "symbolTableJson"],
+      "output_type": "SCL (DB declarations)",
+      "comment_policy": "none",
+      "flows": ["Flow3"]
+    },
+    {
+      "prompt_id": "deterministic_repair",
+      "stage": "verify_repair_gate1",
+      "file_path": "server/prompts/sclDeterministicRepair.ts",
+      "loader_function": "import { SCL_DETERMINISTIC_REPAIR_SYSTEM_PROMPT }",
+      "loader_file": "server/verify/sclDeterministicLoop.ts",
+      "required_inputs": [
+        "{ORIGINAL_STL}", "{DATA_STRUCTURE_JSON}", "{DB_SOURCES_JSON}",
+        "{BROKEN_SCL}", "{DETERMINISTIC_REPORT_JSON}", "{COMMENT_POLICY_JSON}"
+      ],
+      "output_type": "SCL (patched)",
+      "comment_policy": "respects_COMMENT_POLICY_JSON",
+      "runtime_injections": {
+        "EDIT_INTENT_BLOCK": "appended by sclDeterministicLoop.ts (not a template placeholder) when userEditRequest is present (edit/update flow only)"
+      },
+      "flows": ["Flow1", "Flow2", "Flow3", "Edit/Update"]
+    },
+    {
+      "prompt_id": "universal_llm_verifier",
+      "stage": "verify_gate2",
+      "file_path": "server/prompts/universalLlmVerifier.prompt.ts",
+      "loader_function": "import { UNIVERSAL_LLM_VERIFIER_PROMPT }",
+      "loader_file": "server/verify/llmUniversalVerifier.ts",
+      "required_inputs": [
+        "{INSERT_CONTEXT_META_JSON}", "{OUTPUT_INSTRUCTIONS_BLOCK}",
+        "{INSERT_USER_SYMBOL_JSON}", "{INSERT_USER_DB_STRUCTURES}",
+        "{INSERT_RAW_STL_CODE}", "{INSERT_CURRENT_SCL_CODE}"
+      ],
+      "output_type": "JSON (LlmVerifyResult: ok, errors[], warnings[])",
+      "comment_policy": "reads_CONTEXT_META_JSON_and_OUTPUT_INSTRUCTIONS_BLOCK",
+      "placeholders": {
+        "USER_EDIT_REQUEST": "injected when userEditRequest is present (edit/update flow only)"
+      },
+      "flows": ["Flow1", "Flow2", "Flow3", "Edit/Update"]
+    },
+    {
+      "prompt_id": "universal_repair_agent",
+      "stage": "repair_gate2",
+      "file_path": "server/prompts/universalRepairAgent.prompt.ts",
+      "loader_function": "import { UNIVERSAL_REPAIR_PROMPT }",
+      "loader_file": "server/verify/llmUniversalRepair.ts",
+      "required_inputs": [
+        "{INSERT_CONTEXT_META_JSON}", "{OUTPUT_INSTRUCTIONS_BLOCK}",
+        "{INSERT_USER_SYMBOL_JSON}", "{INSERT_USER_DB_STRUCTURES}",
+        "{INSERT_RAW_STL_CODE}", "{INSERT_CURRENT_SCL_CODE}",
+        "{INSERT_LLM_VERIFIER_JSON}"
+      ],
+      "output_type": "SCL (patched)",
+      "comment_policy": "respects_OUTPUT_INSTRUCTIONS_BLOCK",
+      "placeholders": {
+        "EDIT_INTENT": "injected when userEditRequest is present (edit/update flow only)",
+        "EDIT_REVERTED_BY_REPAIR": "injected when edit fingerprint fails"
+      },
+      "flows": ["Flow1", "Flow2", "Flow3", "Edit/Update"]
+    },
+    {
+      "prompt_id": "functionality_summary",
+      "stage": "post_translation",
+      "file_path": "server/prompts/functionality_summary.prompt",
+      "loader_function": "resolvePromptPath('functionality_summary.prompt')",
+      "loader_file": "server/utils/functionalitySummary.ts",
+      "required_inputs": ["targetCpu", "symbolTableJson", "dbDefinitionsText", "sclCode"],
+      "output_type": "JSON (FunctionalitySummary: overview, sequences, outputs, timers, data_blocks, safety_and_interlocks, assumptions, warnings)",
+      "comment_policy": "none",
+      "flows": ["Flow1", "Flow2", "Flow3"]
+    },
+    {
+      "prompt_id": "incremental_update_scl",
+      "stage": "edit_patch",
+      "file_path": "server/prompts/incremental_update_scl.prompt",
+      "loader_function": "resolvePromptPath('incremental_update_scl.prompt')",
+      "loader_file": "server/routes.ts",
+      "required_inputs": ["currentScl", "changeRequest", "symbolTableJson", "dbDefinitionsText", "targetCpu"],
+      "output_type": "JSON (updated SCL + change_log[])",
+      "comment_policy": "dynamic_via_OUTPUT_INSTRUCTIONS_BLOCK",
+      "flows": ["Edit/Update"]
+    },
+    {
+      "prompt_id": "incremental_update_summary",
+      "stage": "post_edit",
+      "file_path": "server/prompts/incremental_update_summary.prompt",
+      "loader_function": "resolvePromptPath('incremental_update_summary.prompt')",
+      "loader_file": "server/utils/functionalitySummary.ts",
+      "required_inputs": ["targetCpu", "previousSummaryJson", "symbolTableJson", "dbDefinitionsText", "newSclCode", "oldSclCode", "userEditNote"],
+      "output_type": "JSON (updated FunctionalitySummary)",
+      "comment_policy": "none",
+      "flows": ["Edit/Update"]
+    },
+    {
+      "prompt_id": "plcflow_assistant",
+      "stage": "chat",
+      "file_path": "server/prompts/plcflow_assistant.prompt",
+      "loader_function": "resolvePromptPath('plcflow_assistant.prompt')",
+      "loader_file": "server/routes.ts",
+      "required_inputs": ["chatMessages"],
+      "output_type": "text (chat response)",
+      "comment_policy": "none",
+      "flows": ["Chat /api/chat"]
+    }
+  ],
+  "stages_pipeline_order": [
+    { "stage": "analyze", "gate": null, "description": "Data structure analysis from STL code" },
+    { "stage": "translate_raw", "gate": null, "description": "Flow1: raw STL → SCL without symbol table" },
+    { "stage": "translate_mixed", "gate": null, "description": "Flow2: STL + symbol table → SCL" },
+    { "stage": "translate_full", "gate": null, "description": "Flow3: STL + symbol table + DB sources → SCL" },
+    { "stage": "db_convert", "gate": null, "description": "DB source → SCL DB declarations (Flow3 only)" },
+    { "stage": "verify_repair_gate1", "gate": "Gate1_Deterministic", "description": "Rule-based SCL verification + LLM repair (up to 3 attempts)" },
+    { "stage": "verify_gate2", "gate": "Gate2_Semantic", "description": "LLM-powered semantic verification" },
+    { "stage": "repair_gate2", "gate": "Gate2_Semantic", "description": "LLM-powered minimal-patch repair (up to 2 attempts)" },
+    { "stage": "post_translation", "gate": null, "description": "Functionality summary generation" },
+    { "stage": "edit_patch", "gate": null, "description": "Incremental SCL update via natural-language edit" },
+    { "stage": "post_edit", "gate": null, "description": "Incremental summary update after edit" },
+    { "stage": "chat", "gate": null, "description": "PLCflow Assistant chatbot" }
+  ],
+  "flows": {
+    "Flow1": {
+      "name": "Translate Raw (no symbol table)",
+      "endpoint": "POST /api/stl/translate-raw",
+      "stages": ["translate_raw", "verify_repair_gate1", "verify_gate2", "repair_gate2", "post_translation"]
+    },
+    "Flow2": {
+      "name": "Translate Mixed (with symbol table)",
+      "endpoint": "POST /api/stl/translate-mixed",
+      "stages": ["translate_mixed", "verify_repair_gate1", "verify_gate2", "repair_gate2", "post_translation"]
+    },
+    "Flow3": {
+      "name": "Translate Full (symbol table + DB sources)",
+      "endpoint": "POST /api/stl/translate-full",
+      "stages": ["db_convert", "translate_full", "verify_repair_gate1", "verify_gate2", "repair_gate2", "post_translation"]
+    },
+    "Edit/Update": {
+      "name": "Incremental SCL Update",
+      "endpoint": "POST /api/scl/update",
+      "stages": ["edit_patch", "verify_repair_gate1", "verify_gate2", "repair_gate2", "post_edit"],
+      "special": "edit_intent_injection + edit_fingerprint"
+    },
+    "Legacy /api/convert": {
+      "name": "Legacy single-shot convert",
+      "endpoint": "POST /api/convert",
+      "stages": ["legacy_convert"],
+      "note": "No verify/repair pipeline"
+    },
+    "Chat /api/chat": {
+      "name": "PLCflow Assistant",
+      "endpoint": "POST /api/chat",
+      "stages": ["chat"]
+    }
+  },
+  "comment_policy_modes": {
+    "dynamic_via_OUTPUT_INSTRUCTIONS_BLOCK": "Comment toggles (H, ?, !, S) injected via {OUTPUT_INSTRUCTIONS_BLOCK} placeholder. Built by buildOutputInstructionsBlock() in routes.ts.",
+    "respects_COMMENT_POLICY_JSON": "Repair prompt reads COMMENT_POLICY_JSON to know if comments are allowed.",
+    "reads_CONTEXT_META_JSON_and_OUTPUT_INSTRUCTIONS_BLOCK": "Verifier reads both context and output instructions to check comment compliance.",
+    "embedded_in_prompt": "Legacy prompts have comment rules hardcoded in the template.",
+    "none": "Prompt does not interact with comment policy."
+  }
+}

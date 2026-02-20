@@ -29,7 +29,10 @@ function main() {
 
   copyIfExists("docs/website_flow.md", OUTPUT_DIR);
   copyIfExists("docs/website_flow.json", OUTPUT_DIR);
-  console.log("  Copied website_flow.md and website_flow.json");
+  copyIfExists("docs/prompt_manifest.json", OUTPUT_DIR);
+  copyIfExists("docs/prompt_manifest.md", OUTPUT_DIR);
+  copyIfExists("docs/prompt_optimization_plan.md", OUTPUT_DIR);
+  console.log("  Copied website_flow, prompt_manifest, and optimization plan docs");
 
   const flowJson = JSON.parse(readFileSync(join(ROOT, "docs/website_flow.json"), "utf-8"));
 
