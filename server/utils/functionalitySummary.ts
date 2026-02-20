@@ -1,7 +1,7 @@
-import Anthropic from "@anthropic-ai/sdk";
 import { readFileSync, existsSync } from "fs";
 import { join, dirname } from "path";
 import { fileURLToPath } from "url";
+import { callAnthropicWithBackoff, getAnthropicTextContent } from "./anthropicClient";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -48,9 +48,6 @@ export async function generateFunctionalitySummary(args: {
   originalStl?: string;
   issuesJson?: string;
 }): Promise<Record<string, unknown> | null> {
-  const apiKey = process.env.ANTHROPIC_API_KEY;
-  if (!apiKey) return null;
-
   try {
     const promptTemplate = readFileSync(resolvePromptPath("functionality_summary.prompt"), "utf-8");
 
@@ -62,8 +59,7 @@ export async function generateFunctionalitySummary(args: {
       .replace("{INSERT_ORIGINAL_STL_CODE_OR_EMPTY}", args.originalStl || "")
       .replace("{INSERT_ISSUES_JSON_OR_EMPTY}", args.issuesJson || "[]");
 
-    const anthropic = new Anthropic({ apiKey });
-    const message = await anthropic.messages.create({
+    const { message } = await callAnthropicWithBackoff({
       model: "claude-sonnet-4-20250514",
       max_tokens: 8192,
       temperature: 0,
@@ -71,10 +67,10 @@ export async function generateFunctionalitySummary(args: {
       messages: [{ role: "user", content: "Generate the Functionality Summary JSON now." }],
     });
 
-    const textBlock = message.content.find((b) => b.type === "text");
-    if (!textBlock || textBlock.type !== "text") return null;
+    const rawText = getAnthropicTextContent(message);
+    if (!rawText) return null;
 
-    const parsed = JSON.parse(stripMarkdownFences(textBlock.text));
+    const parsed = JSON.parse(stripMarkdownFences(rawText));
     if (!lightValidateSummary(parsed)) return null;
 
     return parsed;
@@ -93,9 +89,6 @@ export async function generateIncrementalSummary(args: {
   oldSclCode: string;
   userEditNote?: string;
 }): Promise<Record<string, unknown> | null> {
-  const apiKey = process.env.ANTHROPIC_API_KEY;
-  if (!apiKey) return null;
-
   try {
     const promptTemplate = readFileSync(resolvePromptPath("incremental_update_summary.prompt"), "utf-8");
 
@@ -108,8 +101,7 @@ export async function generateIncrementalSummary(args: {
       .replace("{INSERT_TRANSLATED_SCL_CODE_OLD}", args.oldSclCode)
       .replace("{INSERT_USER_EDIT_NOTE_OR_EMPTY}", args.userEditNote || "");
 
-    const anthropic = new Anthropic({ apiKey });
-    const message = await anthropic.messages.create({
+    const { message } = await callAnthropicWithBackoff({
       model: "claude-sonnet-4-20250514",
       max_tokens: 8192,
       temperature: 0,
@@ -117,10 +109,10 @@ export async function generateIncrementalSummary(args: {
       messages: [{ role: "user", content: "Return the updated Functionality Summary JSON now." }],
     });
 
-    const textBlock = message.content.find((b) => b.type === "text");
-    if (!textBlock || textBlock.type !== "text") return null;
+    const rawText = getAnthropicTextContent(message);
+    if (!rawText) return null;
 
-    const parsed = JSON.parse(stripMarkdownFences(textBlock.text));
+    const parsed = JSON.parse(stripMarkdownFences(rawText));
     if (!lightValidateSummary(parsed)) return null;
 
     return parsed;

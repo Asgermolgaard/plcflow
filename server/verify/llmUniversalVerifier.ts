@@ -1,6 +1,6 @@
-import Anthropic from "@anthropic-ai/sdk";
 import { UNIVERSAL_LLM_VERIFIER_PROMPT } from "../prompts/universalLlmVerifier.prompt";
 import { renderPrompt } from "../utils/renderPrompt";
+import { callAnthropicWithBackoff, getAnthropicTextContent } from "../utils/anthropicClient";
 
 export type Severity = "ERROR" | "WARN";
 
@@ -59,11 +59,6 @@ export async function llmVerifyUniversal(args: {
   model?: string;
   maxTokens?: number;
 }): Promise<{ result: LlmVerifyResult; rawText: string }> {
-  const apiKey = process.env.ANTHROPIC_API_KEY;
-  if (!apiKey) {
-    throw new Error("ANTHROPIC_API_KEY not configured for LLM verifier");
-  }
-
   const systemPrompt = renderPrompt(UNIVERSAL_LLM_VERIFIER_PROMPT, {
     INSERT_CONTEXT_META_JSON: args.contextMetaJson,
     INSERT_USER_SYMBOL_JSON: args.userSymbolJson,
@@ -72,11 +67,10 @@ export async function llmVerifyUniversal(args: {
     INSERT_CURRENT_SCL_CODE: args.currentScl,
   });
 
-  const anthropic = new Anthropic({ apiKey });
   const model = args.model ?? "claude-opus-4-20250514";
   const maxTokens = args.maxTokens ?? 4096;
 
-  const message = await anthropic.messages.create({
+  const { message } = await callAnthropicWithBackoff({
     model,
     max_tokens: maxTokens,
     temperature: 0,
@@ -86,8 +80,7 @@ export async function llmVerifyUniversal(args: {
     ],
   });
 
-  const block = message.content.find((b) => b.type === "text");
-  const rawText = block && block.type === "text" ? block.text : "";
+  const rawText = getAnthropicTextContent(message);
 
   let jsonText = rawText.trim();
   if (jsonText.startsWith("```json")) jsonText = jsonText.slice(7);

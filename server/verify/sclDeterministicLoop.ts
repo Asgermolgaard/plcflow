@@ -1,6 +1,6 @@
-import Anthropic from "@anthropic-ai/sdk";
 import { verifySclDeterministic, VerifyResult } from "./sclDeterministicVerifier";
 import { SCL_DETERMINISTIC_REPAIR_SYSTEM_PROMPT } from "../prompts/sclDeterministicRepair";
+import { callAnthropicWithBackoff, getAnthropicTextContent } from "../utils/anthropicClient";
 
 async function callLLM(systemPrompt: string, vars: Record<string, string>): Promise<string> {
   let final = systemPrompt;
@@ -8,13 +8,7 @@ async function callLLM(systemPrompt: string, vars: Record<string, string>): Prom
     final = final.replaceAll(`{${k}}`, v);
   }
 
-  const apiKey = process.env.ANTHROPIC_API_KEY;
-  if (!apiKey) {
-    throw new Error("ANTHROPIC_API_KEY not configured for repair");
-  }
-
-  const anthropic = new Anthropic({ apiKey });
-  const message = await anthropic.messages.create({
+  const { message } = await callAnthropicWithBackoff({
     model: "claude-opus-4-20250514",
     max_tokens: 8192,
     temperature: 0,
@@ -24,11 +18,9 @@ async function callLLM(systemPrompt: string, vars: Record<string, string>): Prom
     ]
   });
 
-  const block = message.content[0];
-  if (block.type === "text") {
-    return block.text;
-  }
-  throw new Error("Unexpected response type from LLM");
+  const text = getAnthropicTextContent(message);
+  if (!text) throw new Error("Unexpected response type from LLM");
+  return text;
 }
 
 export type VerifyRepairResult = 

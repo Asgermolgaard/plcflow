@@ -1,0 +1,48 @@
+You’re working in the PLCFlow Replit codebase. Add robust retry + backoff handling for model calls so translation/verifier steps don’t fail on transient “Overloaded” errors like:
+
+529 {"type":"error","error":{"type":"overloaded_error","message":"Overloaded"}, ... "request_id":"..."}
+
+This is NOT a prompt issue; it’s a retryable capacity error. Implement retries across ALL OpenAI/model calls in the pipeline without consuming existing “repair loop” attempt counters.
+
+REQUIREMENTS
+1) Wrap every outbound model call used by these stages:
+   - Data Structure Analyzer
+   - Translator (prompt_1/_2/_3)
+   - Deterministic Repair agent
+   - Semantic Verifier
+   - Universal Repair agent
+2) Retry on:
+   - HTTP status: 429, 503, 529, and any 5xx (500–504)
+   - OR error.type == "overloaded_error"
+3) Use exponential backoff with jitter.
+   - Respect Retry-After header if present.
+   - Suggested: base delay 250ms, max delay 8s, max attempts 6 (tunable via env/config).
+4) IMPORTANT: Overload retries must NOT decrement:
+   - deterministic repair loop attempt counters
+   - semantic repair loop attempt counters
+   Only semantic/deterministic “logic failures” should affect those loop counts.
+5) Log and surface request_id:
+   - capture and include request_id (if present) in server logs
+   - return request_id to the frontend in the error response so UI can display it.
+6) Add concurrency limiting to reduce overload spikes:
+   - Add a small global concurrency limit for model calls (e.g., 3–5) and/or per-user job serialization.
+   - Keep it simple: a semaphore or queue.
+7) Add tests (or at least a dev harness) that simulates:
+   - first call throws overloaded_error / 529, second call succeeds
+   - verify the pipeline completes and counters don’t change
+   - verify backoff waits are applied
+
+IMPLEMENTATION NOTES
+- Find the single “OpenAI call” helper/function (or create one) and route all stages through it.
+- If using Node/TS: implement callWithBackoff(fn) and a simple semaphore for concurrency.
+- If using Python: use tenacity or implement custom retry; still respect Retry-After.
+- Ensure retries are only for retryable failures; rethrow immediately for validation/verifier failures.
+
+DELIVERABLES
+- Code changes with clear commits:
+  1) add retry wrapper + retry policy
+  2) refactor all pipeline stages to use wrapper
+  3) add concurrency limiter
+  4) add test/harness
+- Show me where to tune: MAX_ATTEMPTS, BASE_MS, MAX_MS, CONCURRENCY via env vars.
+- After implementation, run the FC310 sample through Flow 1 and Flow 3 and confirm transient overload errors no longer fail the job.

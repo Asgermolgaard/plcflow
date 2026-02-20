@@ -47,6 +47,14 @@ Preferred communication style: Simple, everyday language.
 └── migrations/       # Drizzle database migrations
 ```
 
+### Retry & Concurrency Infrastructure
+- **Central Wrapper**: `server/utils/anthropicClient.ts` - All Anthropic API calls route through `callAnthropicWithBackoff()`
+- **Retry Policy**: Exponential backoff with jitter on HTTP 429/503/529/5xx and `overloaded_error`
+- **Config (env vars)**: `LLM_MAX_ATTEMPTS` (default 6), `LLM_BASE_DELAY_MS` (default 250), `LLM_MAX_DELAY_MS` (default 8000), `LLM_CONCURRENCY` (default 4)
+- **Concurrency Limiter**: Global semaphore caps parallel model calls to `LLM_CONCURRENCY`
+- **Separation from repair loops**: Overload retries do NOT consume deterministic or semantic repair loop attempt counters
+- **Error surfacing**: Exhausted retries throw with `request_id` attached; routes return 503 with `request_id` to frontend
+
 ### Key Design Decisions
 1. **Monorepo Structure**: Client and server colocated with shared types for end-to-end type safety
 2. **Path Aliases**: `@/*` for client, `@shared/*` for shared code

@@ -1,6 +1,6 @@
-import Anthropic from "@anthropic-ai/sdk";
 import { UNIVERSAL_REPAIR_PROMPT } from "../prompts/universalRepairAgent.prompt";
 import { renderPrompt } from "../utils/renderPrompt";
+import { callAnthropicWithBackoff, getAnthropicTextContent } from "../utils/anthropicClient";
 
 export async function llmRepairUniversal(args: {
   contextMetaJson: string;
@@ -13,11 +13,6 @@ export async function llmRepairUniversal(args: {
   model?: string;
   maxTokens?: number;
 }): Promise<{ patchedScl: string; rawText: string; rejected: boolean; rejectReason?: string }> {
-  const apiKey = process.env.ANTHROPIC_API_KEY;
-  if (!apiKey) {
-    throw new Error("ANTHROPIC_API_KEY not configured for LLM repair");
-  }
-
   const systemPrompt = renderPrompt(UNIVERSAL_REPAIR_PROMPT, {
     INSERT_CONTEXT_META_JSON: args.contextMetaJson,
     OUTPUT_INSTRUCTIONS_BLOCK: args.outputInstructionsBlock,
@@ -28,11 +23,10 @@ export async function llmRepairUniversal(args: {
     INSERT_LLM_VERIFIER_JSON: args.llmVerifierJson,
   });
 
-  const anthropic = new Anthropic({ apiKey });
   const model = args.model ?? "claude-opus-4-20250514";
   const maxTokens = args.maxTokens ?? 8192;
 
-  const message = await anthropic.messages.create({
+  const { message } = await callAnthropicWithBackoff({
     model,
     max_tokens: maxTokens,
     temperature: 0,
@@ -42,8 +36,7 @@ export async function llmRepairUniversal(args: {
     ],
   });
 
-  const block = message.content.find((b) => b.type === "text");
-  const rawText = block && block.type === "text" ? block.text : "";
+  const rawText = getAnthropicTextContent(message);
 
   if (rawText.includes("```")) {
     const debugFlag = process.env.DEBUG_LLM === "true";

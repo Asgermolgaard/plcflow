@@ -1,8 +1,8 @@
 import type { Express, Request } from "express";
 import express from "express";
 import { createServer, type Server } from "http";
-import Anthropic from "@anthropic-ai/sdk";
 import { readFileSync, existsSync } from "fs";
+import { callAnthropicWithBackoff, getAnthropicTextContent } from "./utils/anthropicClient";
 import { join, dirname } from "path";
 import { fileURLToPath } from "url";
 import { sclRenameRequestSchema, chatRequestSchema, contactRequestSchema } from "@shared/schema";
@@ -669,11 +669,10 @@ export async function registerRoutes(
         }
 
         const systemPrompt = loadPrompt(stlSource, sclTarget);
-        const anthropic = new Anthropic({ apiKey });
         const sourceLabel = stlSource.toUpperCase();
         const targetLabel = sclTarget.toUpperCase();
 
-        const message = await anthropic.messages.create({
+        const { message } = await callAnthropicWithBackoff({
           model: "claude-sonnet-4-20250514",
           max_tokens: 8192,
           temperature: 0,
@@ -684,12 +683,12 @@ export async function registerRoutes(
           }],
         });
 
-        const textContent = message.content.find((block) => block.type === "text");
-        if (!textContent || textContent.type !== "text") {
+        const sclText = getAnthropicTextContent(message);
+        if (!sclText) {
           throw new Error("Invalid AI response");
         }
 
-        translationResult = { sclCode: textContent.text };
+        translationResult = { sclCode: sclText };
       } catch (translationError) {
         console.error('Translation failed:', translationError);
 
@@ -1350,17 +1349,11 @@ export async function registerRoutes(
         });
       }
 
-      // Initialize Anthropic client
-      const anthropic = new Anthropic({
-        apiKey: apiKey,
-      });
-
       // Format source/target for user message
       const sourceLabel = stlSource.toUpperCase().replace("-", "-");
       const targetLabel = sclTarget.toUpperCase().replace("-", "-");
 
-      // Call Claude with the loaded prompt
-      const message = await anthropic.messages.create({
+      const { message } = await callAnthropicWithBackoff({
         model: "claude-sonnet-4-20250514",
         max_tokens: 8192,
         temperature: 0,
@@ -1373,9 +1366,8 @@ export async function registerRoutes(
         ],
       });
 
-      // Extract the text content from the response
-      const textContent = message.content.find((block) => block.type === "text");
-      if (!textContent || textContent.type !== "text") {
+      const textContent = getAnthropicTextContent(message);
+      if (!textContent) {
         return res.status(500).json({
           error: "Conversion error",
           message: "Failed to get a valid response from the AI model.",
@@ -1383,7 +1375,7 @@ export async function registerRoutes(
       }
 
       return res.json({
-        sclCode: textContent.text,
+        sclCode: textContent,
         usage: {
           inputTokens: message.usage.input_tokens,
           outputTokens: message.usage.output_tokens,
@@ -1392,11 +1384,11 @@ export async function registerRoutes(
     } catch (error: unknown) {
       console.error("Conversion error:", error);
 
-      // Handle Anthropic API errors
-      if (error instanceof Anthropic.APIError) {
-        return res.status(error.status || 500).json({
-          error: "API error",
-          message: error.message || "An error occurred while calling the AI model.",
+      if (error && typeof error === "object" && "retryable" in error) {
+        return res.status(503).json({
+          error: "API overloaded",
+          message: (error as any).message || "The AI service is temporarily overloaded. Please try again.",
+          request_id: (error as any).request_id,
         });
       }
 
@@ -1536,11 +1528,6 @@ export async function registerRoutes(
         return res.status(400).json({ error: params.error });
       }
 
-      const apiKey = process.env.ANTHROPIC_API_KEY;
-      if (!apiKey) {
-        return res.status(500).json({ error: "API key not configured" });
-      }
-
       let systemPrompt: string;
       try {
         systemPrompt = loadWizardPrompt(params.source!, params.target!, "data_structure");
@@ -1549,9 +1536,7 @@ export async function registerRoutes(
         return res.status(500).json({ error: "Failed to load analysis prompt" });
       }
 
-      const anthropic = new Anthropic({ apiKey });
-
-      const message = await anthropic.messages.create({
+      const { message } = await callAnthropicWithBackoff({
         model: "claude-sonnet-4-20250514",
         max_tokens: 4096,
         temperature: 0,
@@ -1559,20 +1544,20 @@ export async function registerRoutes(
         messages: [{ role: "user", content: stlCode }],
       });
 
-      const textContent = message.content.find((block) => block.type === "text");
-      if (!textContent || textContent.type !== "text") {
+      const textContent = getAnthropicTextContent(message);
+      if (!textContent) {
         return res.status(500).json({ error: "Failed to analyze code" });
       }
 
       let parsedResult;
       try {
-        let jsonText = textContent.text.trim();
+        let jsonText = textContent.trim();
         if (jsonText.startsWith("```json")) jsonText = jsonText.slice(7);
         else if (jsonText.startsWith("```")) jsonText = jsonText.slice(3);
         if (jsonText.endsWith("```")) jsonText = jsonText.slice(0, -3);
         parsedResult = JSON.parse(jsonText.trim());
       } catch (parseError) {
-        console.error("Failed to parse analysis JSON:", textContent.text);
+        console.error("Failed to parse analysis JSON:", textContent);
         return res.status(500).json({ error: "Failed to parse analysis result" });
       }
 
@@ -1617,11 +1602,6 @@ export async function registerRoutes(
         });
       }
 
-      const apiKey = process.env.ANTHROPIC_API_KEY;
-      if (!apiKey) {
-        throw new Error("API key not configured");
-      }
-
       let systemPrompt: string;
       try {
         systemPrompt = loadWizardPrompt(params.source!, params.target!, "prompt_1");
@@ -1636,9 +1616,7 @@ export async function registerRoutes(
         .replace("{INSERT_RAW_STL_CODE_HERE}", stlCode)
         .replace("{OUTPUT_INSTRUCTIONS_BLOCK}", outputInstructions);
 
-      const anthropic = new Anthropic({ apiKey });
-
-      const message = await anthropic.messages.create({
+      const { message } = await callAnthropicWithBackoff({
         model: "claude-opus-4-20250514",
         max_tokens: 8192,
         temperature: 0,
@@ -1646,13 +1624,13 @@ export async function registerRoutes(
         messages: [{ role: "user", content: stlCode }],
       });
 
-      const textContent = message.content.find((block) => block.type === "text");
-      if (!textContent || textContent.type !== "text") {
+      const textContent = getAnthropicTextContent(message);
+      if (!textContent) {
         throw new Error("Failed to translate code");
       }
 
       // Sanitize output based on comment preferences
-      const sanitizedScl = sanitizeSclOutput(textContent.text, commentPrefs, ctx);
+      const sanitizedScl = sanitizeSclOutput(textContent, commentPrefs, ctx);
 
       // Run semantic verify+repair loop (deterministic + LLM stages)
       const allowComments = areCommentsAllowed(commentPrefs);
@@ -1770,11 +1748,6 @@ export async function registerRoutes(
         });
       }
 
-      const apiKey = process.env.ANTHROPIC_API_KEY;
-      if (!apiKey) {
-        throw new Error("API key not configured");
-      }
-
       let systemPrompt: string;
       try {
         systemPrompt = loadWizardPrompt(params.source!, params.target!, "prompt_2");
@@ -1798,9 +1771,7 @@ export async function registerRoutes(
         .replace("{OUTPUT_INSTRUCTIONS_BLOCK}", outputInstructions)
         .replace("{ISSUES_JSON}", issuesJson);
 
-      const anthropic = new Anthropic({ apiKey });
-
-      const message = await anthropic.messages.create({
+      const { message } = await callAnthropicWithBackoff({
         model: "claude-opus-4-20250514",
         max_tokens: 8192,
         temperature: 0,
@@ -1808,13 +1779,13 @@ export async function registerRoutes(
         messages: [{ role: "user", content: stlCode }],
       });
 
-      const textContent = message.content.find((block) => block.type === "text");
-      if (!textContent || textContent.type !== "text") {
+      const textContent = getAnthropicTextContent(message);
+      if (!textContent) {
         throw new Error("Failed to translate code");
       }
 
       // Sanitize output based on comment preferences
-      const sanitizedScl = sanitizeSclOutput(textContent.text, commentPrefs, ctx);
+      const sanitizedScl = sanitizeSclOutput(textContent, commentPrefs, ctx);
 
       // Run semantic verify+repair loop (deterministic + LLM stages)
       const allowComments = areCommentsAllowed(commentPrefs);
@@ -1938,11 +1909,6 @@ export async function registerRoutes(
         });
       }
 
-      const apiKey = process.env.ANTHROPIC_API_KEY;
-      if (!apiKey) {
-        throw new Error("API key not configured");
-      }
-
       let prompt3: string;
       let dbTranslatorPrompt: string;
       try {
@@ -1952,8 +1918,6 @@ export async function registerRoutes(
         console.error("Failed to load prompts:", error);
         throw new Error("Failed to load translation prompts");
       }
-
-      const anthropic = new Anthropic({ apiKey });
 
       // Format DB structures for prompt 3
       const dbStructuresStr = dbSources.map((db: { dbName: string; dbSource: string }) => 
@@ -1978,7 +1942,7 @@ export async function registerRoutes(
         .replace("{OUTPUT_INSTRUCTIONS_BLOCK}", outputInstructions)
         .replace("{ISSUES_JSON}", issuesJson);
 
-      const mainTranslation = await anthropic.messages.create({
+      const { message: mainTranslation } = await callAnthropicWithBackoff({
         model: "claude-opus-4-20250514",
         max_tokens: 8192,
         temperature: 0,
@@ -1986,8 +1950,8 @@ export async function registerRoutes(
         messages: [{ role: "user", content: stlCode }],
       });
 
-      const mainText = mainTranslation.content.find((block) => block.type === "text");
-      if (!mainText || mainText.type !== "text") {
+      const mainText = getAnthropicTextContent(mainTranslation);
+      if (!mainText) {
         throw new Error("Failed to translate main code");
       }
 
@@ -2022,7 +1986,7 @@ export async function registerRoutes(
           throw new Error(`DB conversion failed: placeholder injection incomplete for ${db.dbName}`);
         }
 
-        const dbTranslation = await anthropic.messages.create({
+        const { message: dbTranslation } = await callAnthropicWithBackoff({
           model: "claude-sonnet-4-20250514",
           max_tokens: 4096,
           temperature: 0,
@@ -2030,23 +1994,22 @@ export async function registerRoutes(
           messages: [{ role: "user", content: db.dbSource }],
         });
 
-        const dbText = dbTranslation.content.find((block) => block.type === "text");
-        if (dbText && dbText.type === "text") {
-          // Validate the conversion output
-          const validation = validateDbConversion(dbText.text, db.dbName);
+        const dbText = getAnthropicTextContent(dbTranslation);
+        if (dbText) {
+          const validation = validateDbConversion(dbText, db.dbName);
           if (!validation.valid) {
             console.error(`[DB-translate] Validation failed for ${db.dbName}:`, validation.errors);
-            console.error("[DB-translate] Response snippet:", dbText.text.substring(0, 200));
+            console.error("[DB-translate] Response snippet:", dbText.substring(0, 200));
             throw new Error(`DB conversion failed for ${db.dbName}: ${validation.errors.join(', ')}`);
           }
-          translatedDBs.push({ dbName: db.dbName, translatedCode: dbText.text });
+          translatedDBs.push({ dbName: db.dbName, translatedCode: dbText });
         } else {
           throw new Error(`DB conversion failed: no response for ${db.dbName}`);
         }
       }
 
       // Sanitize output based on comment preferences
-      const sanitizedScl = sanitizeSclOutput(mainText.text, commentPrefs, ctx);
+      const sanitizedScl = sanitizeSclOutput(mainText, commentPrefs, ctx);
 
       // Run semantic verify+repair loop (deterministic + LLM stages)
       const allowComments = areCommentsAllowed(commentPrefs);
@@ -2175,9 +2138,6 @@ export async function registerRoutes(
         });
       }
 
-      const apiKey = process.env.ANTHROPIC_API_KEY;
-      if (!apiKey) throw new Error("API key not configured");
-
       const promptTemplate = readFileSync(resolvePromptPath("incremental_update_scl.prompt"), "utf-8");
       const targetCpu = params.target === "s7-1200" ? "S7-1200" : "S7-1500";
       const outputInstructions = buildOutputInstructionsBlock(commentPrefs, ctx);
@@ -2191,8 +2151,7 @@ export async function registerRoutes(
         .replace("{INSERT_RAW_STL_CODE_OR_EMPTY}", originalStl || "")
         .replace(/{OUTPUT_INSTRUCTIONS_BLOCK}/g, outputInstructions);
 
-      const anthropic = new Anthropic({ apiKey });
-      const message = await anthropic.messages.create({
+      const { message } = await callAnthropicWithBackoff({
         model: "claude-opus-4-20250514",
         max_tokens: 8192,
         temperature: 0,
@@ -2200,12 +2159,12 @@ export async function registerRoutes(
         messages: [{ role: "user", content: changeRequest }],
       });
 
-      const textContent = message.content.find((b) => b.type === "text");
-      if (!textContent || textContent.type !== "text") {
+      const textContent = getAnthropicTextContent(message);
+      if (!textContent) {
         throw new Error("Failed to generate update");
       }
 
-      let raw = textContent.text.trim();
+      let raw = textContent.trim();
       if (raw.startsWith("```json")) raw = raw.slice(7);
       else if (raw.startsWith("```")) raw = raw.slice(3);
       if (raw.endsWith("```")) raw = raw.slice(0, -3);
@@ -2352,17 +2311,6 @@ export async function registerRoutes(
         });
       }
 
-      const apiKey = process.env.ANTHROPIC_API_KEY;
-      if (!apiKey) {
-        if (chargeResult.ownerType && chargeResult.ownerId) {
-          await refundCredits(chargeResult.ownerType, chargeResult.ownerId, requestId);
-        }
-        return res.status(500).json({
-          error: "Configuration error",
-          message: "API key not configured. Please contact the administrator.",
-        });
-      }
-
       // Load the PLCflow Assistant prompt
       let systemPrompt: string;
       try {
@@ -2376,15 +2324,13 @@ export async function registerRoutes(
         });
       }
 
-      const anthropic = new Anthropic({ apiKey });
-
       // Convert messages to Anthropic format
       const anthropicMessages = messages.map((msg) => ({
         role: msg.role as "user" | "assistant",
         content: msg.content,
       }));
 
-      const message = await anthropic.messages.create({
+      const { message } = await callAnthropicWithBackoff({
         model: "claude-sonnet-4-20250514",
         max_tokens: 4096,
         temperature: 0,
@@ -2392,8 +2338,8 @@ export async function registerRoutes(
         messages: anthropicMessages,
       });
 
-      const textContent = message.content.find((block) => block.type === "text");
-      if (!textContent || textContent.type !== "text") {
+      const textContent = getAnthropicTextContent(message);
+      if (!textContent) {
         return res.status(500).json({
           error: "Chat error",
           message: "Failed to get a valid response from the AI model.",
@@ -2408,7 +2354,7 @@ export async function registerRoutes(
       return res.json({
         message: {
           role: "assistant",
-          content: textContent.text,
+          content: textContent,
         },
         balance: chargeResult.balance,
         owner: chargeResult.ownerType === 'ANON' ? 'anon' : 'user',
@@ -2421,10 +2367,11 @@ export async function registerRoutes(
     } catch (error: unknown) {
       console.error("Chat error:", error);
 
-      if (error instanceof Anthropic.APIError) {
-        return res.status(error.status || 500).json({
-          error: "API error",
-          message: error.message || "An error occurred while calling the AI model.",
+      if (error && typeof error === "object" && "retryable" in error) {
+        return res.status(503).json({
+          error: "API overloaded",
+          message: (error as any).message || "The AI service is temporarily overloaded.",
+          request_id: (error as any).request_id,
         });
       }
 
