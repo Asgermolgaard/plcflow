@@ -380,5 +380,57 @@ export function verifySclDeterministic(scl: string, opts: VerifyOptions): Verify
     }
   }
 
+  // 8) Forbidden legacy timer instructions
+  for (let i = 0; i < scan.length; i++) {
+    if (/\bS_(ODT|ODTS|OFFDT|PULSE|PEXT)\b/i.test(scan[i])) {
+      const match = scan[i].match(/\b(S_(?:ODT|ODTS|OFFDT|PULSE|PEXT))\b/i);
+      errors.push({
+        code: "FORBIDDEN_LEGACY_TIMER",
+        severity: "ERROR",
+        message: `Legacy timer instruction "${match ? match[1] : "S_*"}" found. Must use IEC timers (TON/TOF/TP) only.`,
+        line_start: i + 1,
+        line_end: i + 1,
+        suggested_fix: "Replace legacy S_* timer with IEC timer FB call: TimerName(IN := <expr>, PT := <time>); Use TON for on-delay, TOF for off-delay, TP for pulse.",
+      });
+    }
+  }
+
+  // 9) Scan-dependent fake timer countdown patterns
+  // Detect: variable := variable - T#<literal> or variable := variable + T#<literal>
+  // This catches countdown/increment hacks like: remainingTime := remainingTime - T#100MS;
+  for (let i = 0; i < scan.length; i++) {
+    if (/\w+\s*:=\s*\w+\s*[-+]\s*T#/i.test(scan[i])) {
+      errors.push({
+        code: "FAKE_TIMER_COUNTDOWN",
+        severity: "ERROR",
+        message: "Scan-dependent timer countdown/increment pattern detected (subtracting or adding T# constant each scan).",
+        line_start: i + 1,
+        line_end: i + 1,
+        suggested_fix: "Replace countdown hack with IEC timer FB call: TimerName(IN := <expr>, PT := <time>); Called unconditionally every scan.",
+      });
+    }
+  }
+
+  // 10) Timer ET type mismatch (TIME assigned to DINT without conversion)
+  // Catches: someVar := TimerX.ET; where someVar is a DINT destination (%MD, MD, or known DINT)
+  for (let i = 0; i < scan.length; i++) {
+    if (/TIME_TO_DINT/i.test(scan[i])) continue;
+    const etAssignMatch = /([A-Za-z_%#][A-Za-z0-9_%#.\[\]]*)\s*:=\s*([A-Za-z_%#][A-Za-z0-9_%#.\[\]"]*)\.ET\s*;/i.exec(scan[i]);
+    if (etAssignMatch) {
+      const lhs = etAssignMatch[1];
+      const timerRef = etAssignMatch[2];
+      if (/(%?MD\d+|%?DBD\d+)/i.test(lhs)) {
+        errors.push({
+          code: "TIMER_ET_TYPE_MISMATCH",
+          severity: "ERROR",
+          message: `Timer ET (TIME) assigned to DINT variable "${lhs}" without TIME_TO_DINT conversion.`,
+          line_start: i + 1,
+          line_end: i + 1,
+          suggested_fix: `Use: ${lhs} := TIME_TO_DINT(${timerRef}.ET);`,
+        });
+      }
+    }
+  }
+
   return { ok: errors.length === 0, errors, warnings };
 }

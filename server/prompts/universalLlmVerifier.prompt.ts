@@ -96,6 +96,9 @@ TIMERS / COUNTERS (IEC STYLE):
 - TIMER_CALL_IN_IF
 - TIMER_PROPERTY_ASSIGN
 - TIMER_NOT_CALLED_EACH_SCAN
+- FORBIDDEN_LEGACY_TIMER
+- FAKE_TIMER_COUNTDOWN
+- TIMER_ET_TYPE_MISMATCH
 - COUNTER_PROPERTY_ASSIGN
 - COUNTER_SEMANTICS_MISMATCH
 
@@ -186,6 +189,31 @@ These checks apply to S7-1200 and S7-1500 outputs.
 Suggested fix: call TimerX(IN := <cond>, PT := <time>) outside CASE/IF each scan; use TimerX.Q inside logic.
 
 Be conservative: only ERROR if the structure clearly shows conditional calling + broader .Q usage.
+
+7.4 Forbidden legacy timer instructions:
+- If CURRENT_SCL contains any of: S_ODT, S_ODTS, S_OFFDT, S_PULSE, S_PEXT (or any \\bS_[A-Z]+\\b that is a legacy timer op),
+  emit FORBIDDEN_LEGACY_TIMER (ERROR).
+- These are legacy S7-1500 timer instructions. Output MUST use IEC timers only (TON/TOF/TP).
+Suggested fix: Replace S_ODT with TON, S_OFFDT with TOF, S_PULSE/S_PEXT with TP. Call as FB: TimerName(IN := <expr>, PT := <time>);
+
+7.5 Scan-dependent fake timer countdowns:
+- If CURRENT_SCL contains patterns like \`x := x - T#...\` or \`x := x + T#...\` (subtracting/adding a TIME constant each scan to emulate a timer),
+  emit FAKE_TIMER_COUNTDOWN (ERROR).
+Suggested fix: Replace countdown hack with IEC timer FB call (TON/TOF/TP) called unconditionally every scan.
+
+7.6 Timer ET type mismatch:
+- If CURRENT_SCL assigns TimerX.ET directly to a DINT variable (e.g., %MD20 := Timer.ET; or a known DINT DB member := Timer.ET;) WITHOUT using TIME_TO_DINT(),
+  emit TIMER_ET_TYPE_MISMATCH (ERROR).
+- This check applies when the destination is clearly a DINT type (%MD addresses, or DB members known to be DINT from DB_STRUCTURES).
+Suggested fix: Use TIME_TO_DINT(TimerX.ET) for the assignment.
+
+7.7 Cross-check: STL S5 timers vs SCL IEC timers:
+- If SOURCE_STL contains SD, SF, SP, SE instructions or references to T n (S5 timer addresses), verify:
+  - CURRENT_SCL contains IEC timer FB calls (TON/TOF/TP instances).
+  - CURRENT_SCL does NOT contain legacy S_* timer ops or fake countdowns.
+  - Timer is called unconditionally (outside IF/CASE bodies).
+  - State gating is done via IN := <expr> parameter.
+If any of these fail, emit the appropriate error code (FORBIDDEN_LEGACY_TIMER, FAKE_TIMER_COUNTDOWN, TIMER_CALL_IN_IF, etc.).
 
 STEP 8 — Counters (IEC rules)
 8.1 Counter property assigns:

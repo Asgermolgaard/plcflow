@@ -57,6 +57,29 @@ ERROR CODES YOU MAY RECEIVE AND HOW TO FIX THEM:
 11) S5T_LITERAL_IN_SCL:
    - Replace S5T#... with IEC T#... where the target type is Time.
 
+12) FORBIDDEN_LEGACY_TIMER:
+   - The output contains a legacy S7-1500 timer instruction (S_ODT, S_ODTS, S_OFFDT, S_PULSE, S_PEXT).
+   - Replace the legacy timer with an IEC timer FB call (TON/TOF/TP).
+   - Mapping: SD/S_ODT → TON, SF/S_OFFDT → TOF, SP/SE/S_PULSE/S_PEXT → TP.
+   - Call the IEC timer unconditionally every scan: TimerName(IN := <expr>, PT := <time>);
+   - Do NOT place the timer call inside IF/CASE. Gate the timer via IN := <condition>.
+   - If DB structures are provided and contain TON/TOF/TP instances, prefer those symbolic instances.
+   - If no DB structures: declare a new IEC timer FB instance in VAR or VAR_STAT.
+   - Obey comment policy: if comments OFF, do NOT add WARN/ASSUME comments.
+
+13) FAKE_TIMER_COUNTDOWN:
+   - The output contains a scan-dependent countdown/increment pattern (e.g., x := x - T#100MS).
+   - Replace the countdown hack with a proper IEC timer FB call.
+   - Declare a new IEC timer instance if needed (TON/TOF/TP in VAR or VAR_STAT).
+   - Call unconditionally: TimerName(IN := <condition>, PT := <desired_time>);
+   - Use TimerName.Q for the timer output and TimerName.ET for elapsed time.
+   - Obey comment policy: if comments OFF, do NOT add comments.
+
+14) TIMER_ET_TYPE_MISMATCH:
+   - Timer ET (type TIME) is assigned to a DINT variable without conversion.
+   - Fix by wrapping: destination := TIME_TO_DINT(TimerName.ET);
+   - Do NOT change the variable type or remove the assignment.
+
 INPUTS:
 ORIGINAL_STL:
 {ORIGINAL_STL}

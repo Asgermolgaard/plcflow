@@ -1,0 +1,107 @@
+You’re working in the PLCFlow codebase. Goal: eliminate the loophole where S5 timers (SD/SF/SP/SE + T5 etc.) get translated into legacy S7-1500 timer instructions like S_ODT (or any S_* legacy timers), or into scan-time-dependent countdown hacks. This must be enforced via the website flow:
+
+- Translator prompts (stl300_scl1500_prompt_1/_2/_3)
+- Quality Gate 1 deterministic verifier (+ deterministic repair loop)
+- Quality Gate 2 semantic verifier (+ universal minimal patch repair)
+- Must respect comment policy toggle: if comments OFF => ZERO comments in output, including WARN/ASSUME.
+
+Implement the following changes:
+
+=========================================================
+A) TRANSLATOR PROMPTS (prompt_1 / prompt_2 / prompt_3)
+=========================================================
+1) Add a new “Timer Modernization Policy (CRITICAL)” section directly after the existing timer rules:
+
+- If source STL uses S5 timers (SD/SF/SP/SE, or T n usage), the output MUST use IEC timers only (TON/TOF/TP) and MUST NOT use any legacy S7-1500 timer instructions (S_ODT, S_ODTS, S_OFFDT, S_PULSE, S_PEXT, etc.).
+- FORBIDDEN in output:
+  - Any token matching: \bS_(ODT|ODTS|OFFDT|PULSE|PEXT)\b
+  - Any other S_* legacy timer op (unless explicitly allowed; default = forbidden)
+  - Any scan-dependent countdown pattern: “x := x - T#...” or any “subtract a constant TIME each scan” timer emulation
+- Mapping requirements:
+  - SD  -> IEC TON (on-delay)
+  - SF  -> IEC TOF (off-delay)
+  - SP/SE -> IEC TP (pulse / extended pulse behavior)
+- Unconditional-call rule:
+  - All IEC timers must be called EVERY scan via FB call syntax:
+    TimerInst(IN := <expr>, PT := <time>);
+  - No IEC timer FB call inside IF/CASE bodies. Gate using IN := <expr> instead.
+
+2) Make the translator pick timer strategy based on the user’s Flow:
+- Flow 3 (DB structures provided): prefer symbolic IEC timer instances in DB200 (e.g., TON_DB200.TDelay : TON; TON_DB200.TPulse : TP; etc.) and call them unconditionally.
+- Flow 1/2 (no DB var generation): still MUST avoid S_* legacy timers and fake countdowns.
+  Use IEC timers via SFB4/SFB5/SFB3 calls with instance DBs (e.g., CALL SFB4, DB201 ...), called unconditionally, and store Q/ET to M/MD (or temps) if needed.
+  If a new instance DB number is required, pick a deterministic safe range (e.g., DB900..DB909) and document it in the prompt (do NOT ask user questions).
+
+3) Add a “Type correctness for ET” rule:
+- If ET is stored to a DINT (e.g., MD20), convert explicitly: TIME_TO_DINT(TimerInst.ET).
+- Do NOT assign TIME directly to DINT.
+
+=========================================================
+B) QUALITY GATE 1: DETERMINISTIC VERIFIER
+=========================================================
+Add fail-fast checks (these should produce explicit error codes/messages used by deterministic repair):
+
+1) Forbidden legacy timers:
+- Fail if output contains any of:
+  - S_ODT, S_ODTS, S_OFFDT, S_PULSE, S_PEXT
+  - (optionally) Fail if regex \bS_[A-Z0-9_]+\b matches any timer legacy op. Safer: start with the list above.
+
+2) Scan-dependent “fake timers”:
+- Fail if output matches patterns like:
+  - := .* - T#
+  - := .* + T#
+  - Any TIME variable decremented/incremented by a constant TIME literal inside a cycle (“temp := temp - T#100MS”)
+
+3) ET type mismatch (common bug):
+- If you detect “:= <something>.ET;” assigned into a DINT tag without TIME_TO_DINT, fail with “TIMER_ET_TYPE_MISMATCH”.
+
+Ensure these checks are applied after the existing “no S5T# literals”, “no VAR STATIC”, “timer call not inside IF”, and comment policy enforcement.
+
+=========================================================
+C) QUALITY GATE 1: DETERMINISTIC REPAIR PROMPT
+=========================================================
+Update deterministic repair instructions so that when the deterministic verifier reports:
+- FORBIDDEN_LEGACY_TIMER
+- FAKE_TIMER_COUNTDOWN
+- TIMER_ET_TYPE_MISMATCH
+
+… the repair agent MUST apply minimal edits:
+1) Replace any legacy timer instruction usage with IEC timer instance calls.
+2) If Flow 3 DB structures exist and include TON_DB200, prefer TON_DB200.<NewInst>.
+3) If Flow 1/2 no DB structures: use CALL SFB4 with a deterministic instance DB in DB900..DB909 (choose DB900 for first extra timer, DB901 for second, etc.). Call unconditionally and gate with IN := expression.
+4) Replace any countdown hacks with IEC timers.
+5) Fix ET assignments via TIME_TO_DINT when destination is DINT.
+
+Also: Repair must obey comment policy:
+- If comments OFF: remove all comments and do not add WARN/ASSUME.
+
+=========================================================
+D) QUALITY GATE 2: SEMANTIC VERIFIER PROMPT
+=========================================================
+Add semantic checks (reported as structured JSON with line anchors):
+1) If STL contains SD/SF/SP/SE or references to T n, verify the SCL contains IEC timer(s) (TON/TOF/TP or SFB3/4/5 calls) and does NOT contain legacy S_* timer ops or fake countdowns.
+2) Ensure timer is called unconditionally (timer call exists outside branches) and state gating is via IN := expression.
+3) Ensure ET type fidelity: if stored into DINT, it must be TIME_TO_DINT.
+
+Again, ensure semantic verifier output respects comment policy: it should not inject comments; it only returns JSON issues.
+
+=========================================================
+E) UNIVERSAL REPAIR AGENT (minimal diff patcher)
+=========================================================
+Add repair playbooks for the semantic errors:
+- Replace S_* legacy timer ops with IEC timer calls (prefer DB instances if available).
+- Remove countdown hacks and replace with IEC timers.
+- Fix ET type mismatch with TIME_TO_DINT.
+- Ensure timer call is unconditional; move/copy it to a safe unconditional location and gate with IN := expr.
+- Keep diffs minimal and preserve existing code and comments unless comments must be removed (comments OFF).
+
+=========================================================
+F) ACCEPTANCE TEST (use the FC310 “hard STL” case)
+=========================================================
+After changes:
+- No output may contain S_ODT/S_ODTS/S_OFFDT/S_PULSE/S_PEXT.
+- No output may contain scan-time countdown hacks.
+- S5 timer SD T5 must become an IEC timer with an unconditional call and gating via IN := expr.
+- If ET written to DINT, it must use TIME_TO_DINT.
+
+Run this through Flow 1 (no DB struct), Flow 3 (DB struct includes TON_DB200 with TON instances). Confirm both pass Gate 1 + Gate 2.

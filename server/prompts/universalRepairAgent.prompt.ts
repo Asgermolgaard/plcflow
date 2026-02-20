@@ -165,9 +165,36 @@ DO NOT:
 - Replace any TimerX.IN := ... or TimerX.PT := ... with a proper FB call:
   TimerX(IN := <expr>, PT := <time>);
 
+5) FORBIDDEN_LEGACY_TIMER:
+- The code uses a legacy S7-1500 timer instruction (S_ODT, S_ODTS, S_OFFDT, S_PULSE, S_PEXT).
+- Replace with IEC timer FB call:
+  - S_ODT → TON: TimerName(IN := <expr>, PT := <time>);
+  - S_OFFDT → TOF: TimerName(IN := <expr>, PT := <time>);
+  - S_PULSE/S_PEXT → TP: TimerName(IN := <expr>, PT := <time>);
+- If DB_STRUCTURES contain TON/TOF/TP instances (e.g., "DB200".TDelay : TON), prefer those.
+- If no DB instances available, declare a new IEC timer in VAR or VAR_STAT with a deterministic name.
+- Call unconditionally every scan (outside IF/CASE). Gate via IN := <condition_expression>.
+- Extract PT value from the legacy call parameters and convert S5T# to T# if needed.
+
+6) FAKE_TIMER_COUNTDOWN:
+- The code uses a scan-dependent countdown pattern (e.g., x := x - T#100MS).
+- Remove the countdown variable and logic.
+- Replace with a proper IEC timer FB call:
+  - Declare a new IEC timer instance (TON/TOF/TP) in VAR or VAR_STAT.
+  - Call unconditionally: TimerName(IN := <original_start_condition>, PT := <desired_total_time>);
+  - Replace countdown checks (e.g., IF x <= T#0S) with TimerName.Q checks.
+  - Replace elapsed time reads with TimerName.ET.
+- Keep diffs minimal: only replace the countdown-related lines.
+
+7) TIMER_ET_TYPE_MISMATCH:
+- Timer ET (type TIME) is assigned directly to a DINT destination without conversion.
+- Fix by wrapping: destination := TIME_TO_DINT(TimerName.ET);
+- Do NOT change the destination variable type or remove the assignment.
+- Do NOT change any other code around the assignment.
+
 COUNTERS
 
-5) COUNTER_PROPERTY_ASSIGN:
+8) COUNTER_PROPERTY_ASSIGN:
 - Replace CounterX.CU := / CounterX.R := / CounterX.* := patterns with an FB call form:
   CounterX(CU := <condExpr>, R := <resetExpr>);
 - Preserve the original intended behavior:
@@ -177,7 +204,7 @@ COUNTERS
   - If counter is only used in one CASE state, calling it inside that state is acceptable (it runs each scan while in that state).
   - If CV is used across states, move the call outside CASE and gate CU with state.
 
-6) COUNTER_SEMANTICS_MISMATCH:
+9) COUNTER_SEMANTICS_MISMATCH:
 - Prefer CTU FB call which is edge-sensitive on CU.
 - Ensure CU input is the correct boolean event, not constant TRUE.
 

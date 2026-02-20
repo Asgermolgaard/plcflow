@@ -22,6 +22,27 @@ upgrade butten
 
 4. **Timers:** Convert S5T# constants to IEC_TIMER (T#) format. Use a generic instance name (e.g., "Timer_Instance").
 
+15. **Timer Modernization Policy (CRITICAL):**
+   - If the source STL uses S5 timers (SD, SF, SP, SE, or any T n usage), the output MUST use IEC timers ONLY (TON, TOF, TP).
+   - **FORBIDDEN in output:**
+     - Any legacy S7-1500 timer instruction: S_ODT, S_ODTS, S_OFFDT, S_PULSE, S_PEXT, or any other S_* legacy timer op.
+     - Any scan-dependent countdown pattern (e.g., `x := x - T#100MS;` or any "subtract/add a constant TIME each scan" timer emulation).
+   - **Mapping requirements:**
+     - SD (on-delay start) → IEC TON
+     - SF (off-delay start) → IEC TOF
+     - SP / SE (pulse / extended pulse) → IEC TP
+   - **Unconditional-call rule:**
+     - All IEC timers MUST be called EVERY scan via FB call syntax: `Timer_Instance(IN := <expr>, PT := <time>);`
+     - No IEC timer FB call inside IF/CASE bodies. Gate the timer using `IN := <expr>` instead.
+   - **Flow 1/2 timer strategy (no DB structures):**
+     - MUST avoid S_* legacy timers and fake countdowns.
+     - Use IEC timer FB instances (TON/TOF/TP) declared in VAR or VAR_STAT.
+     - If multiple timers are needed, use deterministic names: Timer_Instance, Timer_Instance_2, Timer_Instance_3, etc.
+
+16. **Type Correctness for ET (CRITICAL):**
+   - If a timer's ET (elapsed time) value is stored into a DINT variable (e.g., %MD20), you MUST convert explicitly: `TIME_TO_DINT(Timer_Instance.ET)`.
+   - Do NOT assign TIME directly to a DINT variable.
+
 5. **FORBIDDEN: Invented Symbolic Names (CRITICAL):**
    - NO Symbol Table is provided, therefore you MUST NOT invent or introduce any symbolic tag/DB names (e.g., "DB10_Data", "MyDB", "MotorRunning", etc.).
    - You may use ONLY:

@@ -73,7 +73,7 @@ After LLM translation, all SCL output goes through a two-stage verification pipe
 - **Verifier**: `server/verify/sclDeterministicVerifier.ts` - Checks for common SCL errors
 - **Repair Prompt**: `server/prompts/sclDeterministicRepair.ts` - LLM prompt to fix issues
 - **Loop Orchestrator**: `server/verify/sclDeterministicLoop.ts` - Runs verify→repair up to 3 times
-- **Checks**: MARKDOWN_FENCE, COMMENTS_FORBIDDEN, STL_LEAK, SELF_ASSIGNMENT, ASSIGN_TO_INPUT, TIMER_CALL_IN_IF, TIMER_PROPERTY_ASSIGN, S5T_LITERAL_IN_SCL
+- **Checks**: MARKDOWN_FENCE, COMMENTS_FORBIDDEN, STL_LEAK, SELF_ASSIGNMENT, ASSIGN_TO_INPUT, TIMER_CALL_IN_IF, TIMER_PROPERTY_ASSIGN, S5T_LITERAL_IN_SCL, FORBIDDEN_LEGACY_TIMER, FAKE_TIMER_COUNTDOWN, TIMER_ET_TYPE_MISMATCH
 
 **Stage 2 — Universal LLM Semantic Verify+Repair** (deep, LLM-powered):
 - **LLM Verifier**: `server/verify/llmUniversalVerifier.ts` - Semantic verification using `server/prompts/universalLlmVerifier.prompt.ts`

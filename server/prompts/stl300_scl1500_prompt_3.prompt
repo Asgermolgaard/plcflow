@@ -104,6 +104,27 @@ You must execute the following logic for every single line of STL code:
      and outputs read via `.Q`, `.ET`, etc.
    - **FORBIDDEN:** setting timer inputs by assignment (e.g., `TimerName.IN := ...; TimerName.PT := ...;`) instead of calling the timer FB.
 
+16. **Timer Modernization Policy (CRITICAL):**
+   - If the source STL uses S5 timers (SD, SF, SP, SE, or any T n usage), the output MUST use IEC timers ONLY (TON, TOF, TP).
+   - **FORBIDDEN in output:**
+     - Any legacy S7-1500 timer instruction: S_ODT, S_ODTS, S_OFFDT, S_PULSE, S_PEXT, or any other S_* legacy timer op.
+     - Any scan-dependent countdown pattern (e.g., `x := x - T#100MS;` or any "subtract/add a constant TIME each scan" timer emulation).
+   - **Mapping requirements:**
+     - SD (on-delay start) → IEC TON
+     - SF (off-delay start) → IEC TOF
+     - SP / SE (pulse / extended pulse) → IEC TP
+   - **Unconditional-call rule:**
+     - All IEC timers MUST be called EVERY scan via FB call syntax: `TimerName(IN := <expr>, PT := <time>);`
+     - No IEC timer FB call inside IF/CASE bodies. Gate the timer using `IN := <expr>` instead.
+   - **Flow 3 timer strategy (DB structures provided):**
+     - Prefer symbolic IEC timer instances from provided DB structures (e.g., if DB200 contains `TDelay : TON`, use `"DB200".TDelay(IN := <expr>, PT := <time>);`).
+     - Call all timer instances unconditionally every scan.
+     - If DB structures do not include timer instances, declare IEC timer FB instances in VAR or VAR_STAT with deterministic names.
+
+17. **Type Correctness for ET (CRITICAL):**
+   - If a timer's ET (elapsed time) value is stored into a DINT variable (e.g., MD20 or a DB DINT member), you MUST convert explicitly: `TIME_TO_DINT(TimerName.ET)`.
+   - Do NOT assign TIME directly to a DINT variable.
+
 15. **Fallback (STRICT SILENCE COMPATIBLE):**
    - If any symbol/variable cannot be resolved, fall back to absolute addressing or `"DB_Name".DBW<offset>` form.
 
