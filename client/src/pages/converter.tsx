@@ -368,7 +368,7 @@ export default function Converter() {
 
   // Wizard: Mixed translation (Path 2)
   const translateMixedMutation = useMutation({
-    mutationFn: async ({ stlCode, symbolTable }: { stlCode: string; symbolTable: Record<string, string> }) => {
+    mutationFn: async ({ stlCode, symbolTable, symbolTypes }: { stlCode: string; symbolTable: Record<string, string>; symbolTypes?: Record<string, string> }) => {
       const request_id = `stl-mixed-${Date.now()}-${Math.random().toString(36).slice(2)}`;
       const ctx: PromptContext = { isPrimitive: false, hasDataStructure: true };
       setTranslationContext(ctx);
@@ -377,7 +377,7 @@ export default function Converter() {
         method: "POST",
         headers: authHeaders,
         credentials: "include",
-        body: JSON.stringify({ stlCode, symbolTable, request_id, source: stlSource, target: sclTarget, commentPrefs, issues }),
+        body: JSON.stringify({ stlCode, symbolTable, symbolTypes, request_id, source: stlSource, target: sclTarget, commentPrefs, issues }),
       });
       const data = await response.json();
       if (!response.ok) {
@@ -424,7 +424,7 @@ export default function Converter() {
 
   // Wizard: Full translation (Path 3)
   const translateFullMutation = useMutation({
-    mutationFn: async ({ stlCode, symbolTable, dbSources, optimizedAccessFlag }: { stlCode: string; symbolTable: Record<string, string>; dbSources: Array<{ dbName: string; dbSource: string }>; optimizedAccessFlag: boolean }) => {
+    mutationFn: async ({ stlCode, symbolTable, symbolTypes, dbSources, optimizedAccessFlag }: { stlCode: string; symbolTable: Record<string, string>; symbolTypes?: Record<string, string>; dbSources: Array<{ dbName: string; dbSource: string }>; optimizedAccessFlag: boolean }) => {
       const request_id = `stl-full-${Date.now()}-${Math.random().toString(36).slice(2)}`;
       const ctx: PromptContext = { isPrimitive: false, hasDataStructure: true };
       setTranslationContext(ctx);
@@ -433,7 +433,7 @@ export default function Converter() {
         method: "POST",
         headers: authHeaders,
         credentials: "include",
-        body: JSON.stringify({ stlCode, symbolTable, dbSources, request_id, source: stlSource, target: sclTarget, commentPrefs, issues, optimizedAccess: optimizedAccessFlag }),
+        body: JSON.stringify({ stlCode, symbolTable, symbolTypes, dbSources, request_id, source: stlSource, target: sclTarget, commentPrefs, issues, optimizedAccess: optimizedAccessFlag }),
       });
       const data = await response.json();
       if (!response.ok) {
@@ -497,6 +497,7 @@ export default function Converter() {
           changeRequest,
           currentScl: sclOutput,
           symbolTableJson: JSON.stringify(symbolTable),
+          symbolTypes: buildSymbolTypeMap(),
           dbDefinitionsText: dbDefsText || "",
           originalStl: stlInput,
           source: stlSource,
@@ -589,6 +590,20 @@ export default function Converter() {
     return table;
   }, [editedInputs, editedOutputs, editedMemory, editedTimers, editedCounters, editedDbs]);
 
+  const buildSymbolTypeMap = useCallback((): Record<string, string> => {
+    const typeMap: Record<string, string> = {};
+    const allItems = [...editedInputs, ...editedOutputs, ...editedMemory, ...editedTimers, ...editedCounters];
+    allItems.forEach(item => {
+      if (item.suggested_type && item.suggested_type.trim()) {
+        typeMap[item.address] = item.suggested_type;
+        if (item.symbol_name && item.symbol_name.trim()) {
+          typeMap[item.symbol_name] = item.suggested_type;
+        }
+      }
+    });
+    return typeMap;
+  }, [editedInputs, editedOutputs, editedMemory, editedTimers, editedCounters]);
+
   // Data Structure Modal: Skip (Path 1 - raw/blind translation, no symbol table)
   const handleSkipDataStructure = useCallback(() => {
     setDataStructureModalOpen(false);
@@ -605,23 +620,26 @@ export default function Converter() {
     } else {
       setIsEditMode(false);
       const symbolTable = buildSymbolTable();
-      translateMixedMutation.mutate({ stlCode: stlInput, symbolTable });
+      const symbolTypes = buildSymbolTypeMap();
+      translateMixedMutation.mutate({ stlCode: stlInput, symbolTable, symbolTypes });
     }
-  }, [editedDbs, editedSymbols, stlInput, buildSymbolTable, translateMixedMutation]);
+  }, [editedDbs, editedSymbols, stlInput, buildSymbolTable, buildSymbolTypeMap, translateMixedMutation]);
 
   // Data Variables Modal: Skip (Path 2)
   const handleSkipDataVariables = useCallback(() => {
     setDataVariablesModalOpen(false);
     setIsEditMode(false);
     const symbolTable = buildSymbolTable();
-    translateMixedMutation.mutate({ stlCode: stlInput, symbolTable });
-  }, [stlInput, buildSymbolTable, translateMixedMutation]);
+    const symbolTypes = buildSymbolTypeMap();
+    translateMixedMutation.mutate({ stlCode: stlInput, symbolTable, symbolTypes });
+  }, [stlInput, buildSymbolTable, buildSymbolTypeMap, translateMixedMutation]);
 
   // Data Variables Modal: Translate Full (Path 3)
   const handleTranslateFull = useCallback(() => {
     setDataVariablesModalOpen(false);
     setIsEditMode(false);
     const symbolTable = buildSymbolTable();
+    const symbolTypes = buildSymbolTypeMap();
     const dbSources = [
       ...editedDbs
         .filter(db => db.db_source.trim().length > 0)
@@ -638,11 +656,11 @@ export default function Converter() {
     ];
 
     if (dbSources.length === 0) {
-      translateMixedMutation.mutate({ stlCode: stlInput, symbolTable });
+      translateMixedMutation.mutate({ stlCode: stlInput, symbolTable, symbolTypes });
     } else {
-      translateFullMutation.mutate({ stlCode: stlInput, symbolTable, dbSources, optimizedAccessFlag: optimizedAccess });
+      translateFullMutation.mutate({ stlCode: stlInput, symbolTable, symbolTypes, dbSources, optimizedAccessFlag: optimizedAccess });
     }
-  }, [editedDbs, editedSymbols, stlInput, buildSymbolTable, translateMixedMutation, translateFullMutation, optimizedAccess]);
+  }, [editedDbs, editedSymbols, stlInput, buildSymbolTable, buildSymbolTypeMap, translateMixedMutation, translateFullMutation, optimizedAccess]);
 
   // Edit mode handlers (post-translation editing)
   const handleEditDataStructure = useCallback(() => {

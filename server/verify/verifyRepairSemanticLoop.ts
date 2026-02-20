@@ -20,6 +20,7 @@ export async function verifyRepairSemanticLoop(args: {
   inputNames?: string[];
   inputAddresses?: string[];
   maxAttempts?: number;
+  symbolTypes?: Record<string, string>;
 
   contextMetaJson: string;
   outputInstructionsBlock: string;
@@ -40,6 +41,7 @@ export async function verifyRepairSemanticLoop(args: {
     inputNames: args.inputNames,
     inputAddresses: args.inputAddresses,
     maxAttempts: args.maxAttempts,
+    symbolTypes: args.symbolTypes,
   });
 
   if (!det.ok) {
@@ -112,6 +114,7 @@ export async function verifyRepairSemanticLoop(args: {
       inputNames: args.inputNames,
       inputAddresses: args.inputAddresses,
       maxAttempts: args.maxAttempts,
+      symbolTypes: args.symbolTypes,
     });
 
     if (!det2.ok) {

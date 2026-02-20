@@ -1,0 +1,43 @@
+In PLCFlow, user-selected symbol types must never be overridden by analyzer/type heuristics.
+
+Bug: user sets MD20 (Ton_ET) type = TIME in Symbol Table UI, but the backend later treats it as DINT and generates:
+  Ton_ET := TIME_TO_DINT(TON_DB200.T1.ET);
+
+We need consistent type precedence across the whole pipeline (analyzer -> translation -> repair -> summary):
+
+1) TYPE PRECEDENCE RULE (CRITICAL)
+   - If the user explicitly selected a type for an address/tag in the Symbol Table step, that type is the source of truth.
+   - Analyzer-suggested types should only fill blanks / “AUTO” values and must never overwrite explicit user choices.
+
+2) DATA MODEL / API CONTRACT
+   - Add a field like `type_source: "user" | "analyzer" | "default"` per symbol.
+   - When merging analyzer output with user edits, preserve user types.
+   - Ensure the merged symbol table passed into translator/verifiers contains the final types.
+
+3) TRANSLATION RULE FOR TON.ET ASSIGNMENTS
+   - When writing TON.ET to a destination tag:
+     - If destination type is TIME -> assign directly:  Dest := Timer.ET;
+     - If destination type is integer (DINT/UDINT/INT/etc.) -> convert explicitly:
+         Dest := TIME_TO_DINT(Timer.ET);
+   - Never auto-convert to DINT if user chose TIME.
+
+4) REPAIR AGENTS MUST ALSO RESPECT TYPE
+   - Deterministic repair and Universal repair must check the symbol table type before introducing TIME_TO_DINT.
+   - Add a deterministic verifier check:
+       If a TIME tag is assigned a DINT expression, flag TYPE_MISMATCH.
+       If a DINT tag is assigned a TIME expression, flag TYPE_MISMATCH.
+   - Repair should fix by inserting/removing TIME_TO_DINT accordingly.
+
+5) UX FIX (OPTIONAL BUT RECOMMENDED)
+   - If you have an “auto type” dropdown state, make it explicit (AUTO vs TIME vs DINT).
+   - If user selects TIME, lock it and show an indicator “User-chosen”.
+
+6) TESTS
+   - Add a regression test:
+       Given symbol table: MD20 = TIME (type_source=user)
+       Translate the short FC20 timer STL case.
+       Assert output uses: Ton_ET := TON_DB200.T1.ET; (no TIME_TO_DINT)
+   - Also test the DINT case:
+       MD20 = DINT => output uses TIME_TO_DINT.
+
+Locate where symbol tables are merged and where types are inferred for M/MD addresses, and implement the precedence + tests. Show me the exact files changed.

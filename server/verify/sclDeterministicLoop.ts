@@ -50,6 +50,7 @@ export async function verifyRepairDeterministicLoop(args: {
   inputNames?: string[];
   inputAddresses?: string[];
   maxAttempts?: number;
+  symbolTypes?: Record<string, string>;
 }): Promise<VerifyRepairResult> {
   const maxAttempts = args.maxAttempts ?? 3;
   let scl = args.initialScl;
@@ -60,6 +61,7 @@ export async function verifyRepairDeterministicLoop(args: {
       inputNames: args.inputNames ?? [],
       inputAddresses: args.inputAddresses ?? [],
       timerStrict: true,
+      symbolTypes: args.symbolTypes,
     });
 
     if (report.ok) {

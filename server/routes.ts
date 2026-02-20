@@ -1716,7 +1716,7 @@ export async function registerRoutes(
     let chargeResult: Awaited<ReturnType<typeof chargeCredits>> | null = null;
 
     try {
-      const { stlCode, symbolTable, source, target, commentPrefs: rawCommentPrefs, issues: rawIssues } = req.body;
+      const { stlCode, symbolTable, symbolTypes: rawSymbolTypes, source, target, commentPrefs: rawCommentPrefs, issues: rawIssues } = req.body;
 
       if (!stlCode || typeof stlCode !== "string" || stlCode.trim().length === 0) {
         return res.status(400).json({ error: "STL code is required" });
@@ -1738,6 +1738,9 @@ export async function registerRoutes(
       
       // Parse issues array from data structure analysis
       const issues = Array.isArray(rawIssues) ? rawIssues : [];
+      
+      // Parse symbol types map (address/name → type, user-chosen types)
+      const symbolTypes: Record<string, string> = (rawSymbolTypes && typeof rawSymbolTypes === "object") ? rawSymbolTypes : {};
 
       chargeResult = await chargeCredits(req, requestId);
       if (!chargeResult.ok) {
@@ -1803,6 +1806,7 @@ export async function registerRoutes(
         inputNames,
         inputAddresses,
         maxAttempts: 3,
+        symbolTypes,
         contextMetaJson,
         outputInstructionsBlock: outputInstructions,
         userSymbolJson: symbolTableStr,
@@ -1812,7 +1816,6 @@ export async function registerRoutes(
       });
 
       if (!verifyResult.ok) {
-        // Refund credits on verification failure
         if (chargeResult?.ok && chargeResult.ownerType && chargeResult.ownerId) {
           await refundCredits(chargeResult.ownerType, chargeResult.ownerId, requestId);
         }
@@ -1873,7 +1876,7 @@ export async function registerRoutes(
     let chargeResult: Awaited<ReturnType<typeof chargeCredits>> | null = null;
 
     try {
-      const { stlCode, symbolTable, dbSources, source, target, commentPrefs: rawCommentPrefs, issues: rawIssues, optimizedAccess } = req.body;
+      const { stlCode, symbolTable, symbolTypes: rawSymbolTypes2, dbSources, source, target, commentPrefs: rawCommentPrefs, issues: rawIssues, optimizedAccess } = req.body;
 
       if (!stlCode || typeof stlCode !== "string" || stlCode.trim().length === 0) {
         return res.status(400).json({ error: "STL code is required" });
@@ -1899,6 +1902,8 @@ export async function registerRoutes(
       
       // Parse issues array from data structure analysis
       const issues = Array.isArray(rawIssues) ? rawIssues : [];
+      
+      const symbolTypes: Record<string, string> = (rawSymbolTypes2 && typeof rawSymbolTypes2 === "object") ? rawSymbolTypes2 : {};
 
       chargeResult = await chargeCredits(req, requestId);
       if (!chargeResult.ok) {
@@ -2027,6 +2032,7 @@ export async function registerRoutes(
         inputNames,
         inputAddresses,
         maxAttempts: 3,
+        symbolTypes,
         contextMetaJson,
         outputInstructionsBlock: outputInstructions,
         userSymbolJson: symbolTableStr,
@@ -2036,7 +2042,6 @@ export async function registerRoutes(
       });
 
       if (!verifyResult.ok) {
-        // Refund credits on verification failure
         if (chargeResult?.ok && chargeResult.ownerType && chargeResult.ownerId) {
           await refundCredits(chargeResult.ownerType, chargeResult.ownerId, requestId);
         }
@@ -2103,6 +2108,7 @@ export async function registerRoutes(
         changeRequest,
         currentScl,
         symbolTableJson,
+        symbolTypes: rawSymbolTypes3,
         dbDefinitionsText,
         originalStl,
         source,
@@ -2110,6 +2116,7 @@ export async function registerRoutes(
         commentPrefs: rawCommentPrefs,
         previousSummaryJson,
       } = req.body;
+      const symbolTypes: Record<string, string> = (rawSymbolTypes3 && typeof rawSymbolTypes3 === "object") ? rawSymbolTypes3 : {};
 
       if (!changeRequest || typeof changeRequest !== "string" || changeRequest.trim().length === 0) {
         return res.status(400).json({ error: "Change request is required" });
@@ -2205,6 +2212,7 @@ export async function registerRoutes(
         inputNames,
         inputAddresses,
         maxAttempts: 3,
+        symbolTypes,
         contextMetaJson,
         outputInstructionsBlock: outputInstructions,
         userSymbolJson: symbolTableJson || "[]",

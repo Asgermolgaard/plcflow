@@ -14,6 +14,7 @@ export type VerifyOptions = {
   inputNames?: string[];           // e.g. ["StartBtn"] (named mode)
   inputAddresses?: string[];       // e.g. ["%I0.0", "%I0.1"] (primitive mode)
   timerStrict?: boolean;           // true => enforce timer call not in IF, no VAR_TEMP timers, etc.
+  symbolTypes?: Record<string, string>;  // address/name → type (user-chosen types take precedence)
 };
 
 export type VerifyResult = {
@@ -411,15 +412,48 @@ export function verifySclDeterministic(scl: string, opts: VerifyOptions): Verify
     }
   }
 
-  // 10) Timer ET type mismatch (TIME assigned to DINT without conversion)
-  // Catches: someVar := TimerX.ET; where someVar is a DINT destination (%MD, MD, or known DINT)
+  // 10) Timer ET type mismatch - respects user-chosen symbol types
+  // If user chose TIME for an address, direct assignment is correct (no TIME_TO_DINT needed).
+  // If user chose DINT (or address is MD/DBD with no user type), TIME_TO_DINT IS required.
+  const symTypes = opts.symbolTypes ?? {};
+
+  function lookupSymbolType(varName: string): string | undefined {
+    if (symTypes[varName]) return symTypes[varName].toUpperCase();
+    const stripped = varName.replace(/^%/, "");
+    if (symTypes[stripped]) return symTypes[stripped].toUpperCase();
+    if (symTypes["%" + stripped]) return symTypes["%" + stripped].toUpperCase();
+    for (const [addr, name] of Object.entries(symTypes)) {
+      if (name && name.toUpperCase() === varName.toUpperCase()) return symTypes[addr]?.toUpperCase();
+    }
+    return undefined;
+  }
+
   for (let i = 0; i < scan.length; i++) {
     if (/TIME_TO_DINT/i.test(scan[i])) continue;
     const etAssignMatch = /([A-Za-z_%#][A-Za-z0-9_%#.\[\]]*)\s*:=\s*([A-Za-z_%#][A-Za-z0-9_%#.\[\]"]*)\.ET\s*;/i.exec(scan[i]);
     if (etAssignMatch) {
       const lhs = etAssignMatch[1];
       const timerRef = etAssignMatch[2];
-      if (/(%?MD\d+|%?DBD\d+)/i.test(lhs)) {
+
+      const userType = lookupSymbolType(lhs);
+
+      if (userType === "TIME") {
+        continue;
+      }
+
+      if (userType === "DINT" || userType === "UDINT" || userType === "INT" || userType === "UINT") {
+        errors.push({
+          code: "TIMER_ET_TYPE_MISMATCH",
+          severity: "ERROR",
+          message: `Timer ET (TIME) assigned to ${userType} variable "${lhs}" without TIME_TO_DINT conversion.`,
+          line_start: i + 1,
+          line_end: i + 1,
+          suggested_fix: `Use: ${lhs} := TIME_TO_DINT(${timerRef}.ET);`,
+        });
+        continue;
+      }
+
+      if (!userType && /(%?MD\d+|%?DBD\d+)/i.test(lhs)) {
         errors.push({
           code: "TIMER_ET_TYPE_MISMATCH",
           severity: "ERROR",
