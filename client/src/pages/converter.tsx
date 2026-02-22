@@ -74,6 +74,7 @@ interface DataStructure {
 type StlSourceType = "s7-300" | "s7-400";
 type SclTargetType = "s7-1200" | "s7-1500";
 type ConversionMode = "legacy" | "wizard";
+type DbHandlingMode = "optimized" | "classic" | "unchanged";
 
 const STL_SOURCE_LABELS: Record<StlSourceType, string> = {
   "s7-300": "Siemens S7-300 STL",
@@ -177,17 +178,18 @@ export default function Converter() {
       editedTimers, editedCounters, editedDbs, editedSymbols,
       functionalitySummary, leftPanel, outputTab, translationContext]);
   
-  // Optimized Access preference for DB translation (localStorage persisted)
-  const [optimizedAccess, setOptimizedAccess] = useState<boolean>(() => {
-    if (typeof window === "undefined") return true;
-    const stored = window.localStorage.getItem("plcflow_db_optimized_access_default");
-    return stored === null ? true : stored === "true";
+  const [dbHandlingMode, setDbHandlingMode] = useState<DbHandlingMode>(() => {
+    if (typeof window === "undefined") return "optimized";
+    const stored = window.localStorage.getItem("plcflow_db_handling_mode");
+    if (stored === "optimized" || stored === "classic" || stored === "unchanged") return stored;
+    const legacy = window.localStorage.getItem("plcflow_db_optimized_access_default");
+    if (legacy === "false") return "classic";
+    return "optimized";
   });
   
-  // Save optimized access preference when it changes
   useEffect(() => {
-    window.localStorage.setItem("plcflow_db_optimized_access_default", String(optimizedAccess));
-  }, [optimizedAccess]);
+    window.localStorage.setItem("plcflow_db_handling_mode", dbHandlingMode);
+  }, [dbHandlingMode]);
   
   // Save comment preferences when they change
   const handleCommentPrefsChange = useCallback((newPrefs: CommentPrefs) => {
@@ -424,16 +426,17 @@ export default function Converter() {
 
   // Wizard: Full translation (Path 3)
   const translateFullMutation = useMutation({
-    mutationFn: async ({ stlCode, symbolTable, symbolTypes, dbSources, optimizedAccessFlag }: { stlCode: string; symbolTable: Record<string, string>; symbolTypes?: Record<string, string>; dbSources: Array<{ dbName: string; dbSource: string }>; optimizedAccessFlag: boolean }) => {
+    mutationFn: async ({ stlCode, symbolTable, symbolTypes, dbSources, dbHandling }: { stlCode: string; symbolTable: Record<string, string>; symbolTypes?: Record<string, string>; dbSources: Array<{ dbName: string; dbSource: string }>; dbHandling: DbHandlingMode }) => {
       const request_id = `stl-full-${Date.now()}-${Math.random().toString(36).slice(2)}`;
       const ctx: PromptContext = { isPrimitive: false, hasDataStructure: true };
       setTranslationContext(ctx);
       const issues = dataStructure?.issues || [];
+      const optimizedAccess = dbHandling === "optimized" ? true : dbHandling === "classic" ? false : undefined;
       const response = await fetch("/api/stl/translate-full", {
         method: "POST",
         headers: authHeaders,
         credentials: "include",
-        body: JSON.stringify({ stlCode, symbolTable, symbolTypes, dbSources, request_id, source: stlSource, target: sclTarget, commentPrefs, issues, optimizedAccess: optimizedAccessFlag }),
+        body: JSON.stringify({ stlCode, symbolTable, symbolTypes, dbSources, request_id, source: stlSource, target: sclTarget, commentPrefs, issues, optimizedAccess, dbHandling }),
       });
       const data = await response.json();
       if (!response.ok) {
@@ -655,12 +658,12 @@ export default function Converter() {
         })),
     ];
 
-    if (dbSources.length === 0) {
+    if (dbSources.length === 0 || dbHandlingMode === "unchanged") {
       translateMixedMutation.mutate({ stlCode: stlInput, symbolTable, symbolTypes });
     } else {
-      translateFullMutation.mutate({ stlCode: stlInput, symbolTable, symbolTypes, dbSources, optimizedAccessFlag: optimizedAccess });
+      translateFullMutation.mutate({ stlCode: stlInput, symbolTable, symbolTypes, dbSources, dbHandling: dbHandlingMode });
     }
-  }, [editedDbs, editedSymbols, stlInput, buildSymbolTable, buildSymbolTypeMap, translateMixedMutation, translateFullMutation, optimizedAccess]);
+  }, [editedDbs, editedSymbols, stlInput, buildSymbolTable, buildSymbolTypeMap, translateMixedMutation, translateFullMutation, dbHandlingMode]);
 
   // Edit mode handlers (post-translation editing)
   const handleEditDataStructure = useCallback(() => {
@@ -1430,31 +1433,43 @@ export default function Converter() {
           </DialogHeader>
           
           <div className="py-4 space-y-4">
-            {/* Optimized Access Toggle */}
-            <div className="p-3 rounded-lg bg-muted/50 border border-border">
-              <div className="flex items-center justify-between gap-4">
-                <div className="flex-1">
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm font-medium">Optimized access</span>
-                    <span className="text-xs text-muted-foreground">(recommended)</span>
-                  </div>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    {optimizedAccess 
-                      ? "Best for symbolic access in S7-1200/1500" 
-                      : "Classic layout for systems relying on fixed offsets"}
-                  </p>
-                </div>
+            {/* DB Handling Mode Selector */}
+            <div className="p-3 rounded-lg bg-muted/50 border border-border space-y-2">
+              <span className="text-sm font-medium">DB Source Handling</span>
+              <div className="grid grid-cols-3 gap-1.5">
                 <button
                   type="button"
-                  onClick={() => setOptimizedAccess(!optimizedAccess)}
-                  className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${optimizedAccess ? 'bg-primary' : 'bg-muted'}`}
-                  data-testid="toggle-optimized-access"
+                  onClick={() => setDbHandlingMode("optimized")}
+                  className={`flex flex-col items-center gap-1 rounded-md px-2 py-2 text-center transition-colors border ${dbHandlingMode === "optimized" ? "bg-primary text-primary-foreground border-primary" : "bg-background hover:bg-muted border-border"}`}
+                  data-testid="db-mode-optimized"
                 >
-                  <span
-                    className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-background shadow-lg ring-0 transition-transform ${optimizedAccess ? 'translate-x-5' : 'translate-x-0'}`}
-                  />
+                  <span className="text-xs font-medium">Optimized</span>
+                  <span className={`text-[10px] leading-tight ${dbHandlingMode === "optimized" ? "text-primary-foreground/80" : "text-muted-foreground"}`}>Symbolic access</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDbHandlingMode("classic")}
+                  className={`flex flex-col items-center gap-1 rounded-md px-2 py-2 text-center transition-colors border ${dbHandlingMode === "classic" ? "bg-primary text-primary-foreground border-primary" : "bg-background hover:bg-muted border-border"}`}
+                  data-testid="db-mode-classic"
+                >
+                  <span className="text-xs font-medium">Classic</span>
+                  <span className={`text-[10px] leading-tight ${dbHandlingMode === "classic" ? "text-primary-foreground/80" : "text-muted-foreground"}`}>Fixed offsets</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDbHandlingMode("unchanged")}
+                  className={`flex flex-col items-center gap-1 rounded-md px-2 py-2 text-center transition-colors border ${dbHandlingMode === "unchanged" ? "bg-primary text-primary-foreground border-primary" : "bg-background hover:bg-muted border-border"}`}
+                  data-testid="db-mode-unchanged"
+                >
+                  <span className="text-xs font-medium">Unchanged</span>
+                  <span className={`text-[10px] leading-tight ${dbHandlingMode === "unchanged" ? "text-primary-foreground/80" : "text-muted-foreground"}`}>No DB conversion</span>
                 </button>
               </div>
+              <p className="text-[11px] text-muted-foreground">
+                {dbHandlingMode === "optimized" && "Best for symbolic access in S7-1200/1500. Generates DB sources with Optimized Access = TRUE."}
+                {dbHandlingMode === "classic" && "Preserves classic offset-based layout. Recommended for pointer logic, indirect addressing, or PEEK/POKE."}
+                {dbHandlingMode === "unchanged" && "Skips DB source conversion entirely. DB references remain offset-based (DBW/DBD/DBX)."}
+              </p>
             </div>
             
             {editedDbs.map((db, idx) => (

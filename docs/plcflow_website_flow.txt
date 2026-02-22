@@ -18,25 +18,32 @@ At any step, users can ask the PLCFlow AI assistant about:
 
 
 ------------------------------------------------------------
-AUTO DB OPTIMIZATION TOGGLE (for DB Source Conversion)
+DB SOURCE HANDLING (3-way selector)
 ------------------------------------------------------------
 
-Users choose how converted Data Blocks are generated:
+Users choose how Data Block sources are handled via a 3-way selector:
 
-If ON (Optimized Access TRUE):
-  - DB sources are generated with { S7_Optimized_Access := 'TRUE' }
+Option 1: OPTIMIZED (S7_Optimized_Access = TRUE)
+  - DB sources are translated with { S7_Optimized_Access := 'TRUE' }
   - Cleaner, modern symbolic access is encouraged
   - Best when the project uses symbolic DB members and does NOT rely on fixed byte offsets
   - Typically preferred for new/greenfield SCL-style designs
 
-If OFF (Optimized Access FALSE):
-  - DB sources are generated with { S7_Optimized_Access := 'FALSE' }
+Option 2: CLASSIC (S7_Optimized_Access = FALSE)
+  - DB sources are translated with { S7_Optimized_Access := 'FALSE' }
   - Preserves classic offset-based memory layout expectations
   - Recommended/safer for legacy migrations using:
       - pointer logic (AR1/AR2)
       - indirect addressing
       - PEEK/POKE
       - absolute DB offsets that must remain stable
+
+Option 3: UNCHANGED (no DB source conversion)
+  - DB source code is NOT translated or converted
+  - The DB conversion step is skipped entirely
+  - Translation uses the translate-mixed path (STL + symbol table only)
+  - DB references remain offset-based (DBW/DBD/DBX) — no invented DB members
+  - Use when you want the SCL output to keep raw DB offset access
 
 
 ------------------------------------------------------------
@@ -217,8 +224,16 @@ STEP 8: FUNCTIONALITY SUMMARY
       safety_and_interlocks — Safety-related logic
       assumptions           — Assumptions made during translation
       warnings (optional)   — Potential issues or risks
+      dependencies          — Cross-reference / dependency report (see below)
   - Displayed in the left panel (user can toggle between STL input and Summary)
   - Summary assumptions/warnings feed into WARN/ASSUME comment injection
+
+  Dependencies section includes:
+      reads/writes          — Grouped by I/Q/M/DB/T/C address areas
+      dbs_touched           — Each DB accessed with offsets/members
+      flags                 — uses_jumps (JU/JCN/JC), uses_indirect_addressing (AR1/AR2)
+      called_blocks         — FC/FB blocks called (if detectable)
+      tia_checklist         — 3-8 short actionable items for TIA Portal verification
 
 
 STEP 9: WARN/ASSUME INJECTION (Post-Pipeline)

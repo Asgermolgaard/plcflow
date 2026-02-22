@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ChevronDown, ChevronRight, Zap, ArrowRight, Timer, Database, Shield, AlertTriangle, Cpu, Copy, Check } from "lucide-react";
+import { ChevronDown, ChevronRight, Zap, ArrowRight, Timer, Database, Shield, AlertTriangle, Cpu, Copy, Check, GitBranch, CheckSquare, Link2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 
@@ -83,6 +83,34 @@ interface WarningItem {
   anchors?: AnchorSpec[];
 }
 
+interface AddressGroup {
+  I: string[];
+  Q: string[];
+  M: string[];
+  DB: string[];
+  T: string[];
+  C: string[];
+}
+
+interface DbTouched {
+  db: string;
+  offsets_or_members: string[];
+}
+
+interface DependencyFlags {
+  uses_jumps: boolean;
+  uses_indirect_addressing: boolean;
+}
+
+export interface Dependencies {
+  reads: AddressGroup;
+  writes: AddressGroup;
+  dbs_touched: DbTouched[];
+  flags: DependencyFlags;
+  called_blocks: string[];
+  tia_checklist: string[];
+}
+
 export interface FunctionalitySummary {
   overview: Overview;
   sequences: Sequence[];
@@ -92,6 +120,7 @@ export interface FunctionalitySummary {
   safety_and_interlocks: SafetyItem[];
   assumptions: AssumptionItem[];
   warnings?: WarningItem[];
+  dependencies?: Dependencies;
 }
 
 function CollapsibleSection({ title, icon, count, children, defaultOpen = false }: {
@@ -336,7 +365,140 @@ export function FunctionalitySummaryView({ summary }: { summary: FunctionalitySu
             </div>
           ))}
         </CollapsibleSection>
+
+        {summary.dependencies && (
+          <>
+            <DependenciesSection deps={summary.dependencies} />
+          </>
+        )}
       </div>
     </div>
+  );
+}
+
+function AddressAreaRow({ area, items }: { area: string; items: string[] }) {
+  if (!items || items.length === 0) return null;
+  return (
+    <div className="flex items-start gap-1.5 flex-wrap">
+      <span className="text-[10px] text-muted-foreground font-medium font-mono uppercase tracking-wide mt-0.5 w-6 flex-shrink-0">{area}</span>
+      <div className="flex flex-wrap gap-1">
+        {items.map((item, i) => (
+          <Badge key={i} variant="outline" className="text-[10px] font-mono py-0">{item}</Badge>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function DependenciesSection({ deps }: { deps: Dependencies }) {
+  const readCount = Object.values(deps.reads).reduce((s, a) => s + (a?.length || 0), 0);
+  const writeCount = Object.values(deps.writes).reduce((s, a) => s + (a?.length || 0), 0);
+  const totalItems = readCount + writeCount + (deps.dbs_touched?.length || 0) + (deps.called_blocks?.length || 0) + (deps.tia_checklist?.length || 0);
+
+  if (totalItems === 0) return null;
+
+  return (
+    <>
+      {readCount > 0 && (
+        <CollapsibleSection
+          title="Reads"
+          icon={<Link2 className="w-3.5 h-3.5 text-cyan-500" />}
+          count={readCount}
+        >
+          <div className="space-y-1">
+            <AddressAreaRow area="I" items={deps.reads.I} />
+            <AddressAreaRow area="Q" items={deps.reads.Q} />
+            <AddressAreaRow area="M" items={deps.reads.M} />
+            <AddressAreaRow area="DB" items={deps.reads.DB} />
+            <AddressAreaRow area="T" items={deps.reads.T} />
+            <AddressAreaRow area="C" items={deps.reads.C} />
+          </div>
+        </CollapsibleSection>
+      )}
+
+      {writeCount > 0 && (
+        <CollapsibleSection
+          title="Writes"
+          icon={<ArrowRight className="w-3.5 h-3.5 text-orange-500" />}
+          count={writeCount}
+        >
+          <div className="space-y-1">
+            <AddressAreaRow area="I" items={deps.writes.I} />
+            <AddressAreaRow area="Q" items={deps.writes.Q} />
+            <AddressAreaRow area="M" items={deps.writes.M} />
+            <AddressAreaRow area="DB" items={deps.writes.DB} />
+            <AddressAreaRow area="T" items={deps.writes.T} />
+            <AddressAreaRow area="C" items={deps.writes.C} />
+          </div>
+        </CollapsibleSection>
+      )}
+
+      {(deps.dbs_touched?.length || 0) > 0 && (
+        <CollapsibleSection
+          title="DBs Touched"
+          icon={<Database className="w-3.5 h-3.5 text-purple-500" />}
+          count={deps.dbs_touched.length}
+        >
+          {deps.dbs_touched.map((db, i) => (
+            <div key={i} className="rounded-md border bg-card p-2 space-y-1">
+              <span className="text-xs font-medium font-mono">{db.db}</span>
+              {db.offsets_or_members?.length > 0 && (
+                <div className="flex flex-wrap gap-1 mt-1">
+                  {db.offsets_or_members.map((m, j) => (
+                    <Badge key={j} variant="outline" className="text-[10px] font-mono py-0">{m}</Badge>
+                  ))}
+                </div>
+              )}
+            </div>
+          ))}
+        </CollapsibleSection>
+      )}
+
+      {((deps.flags?.uses_jumps || deps.flags?.uses_indirect_addressing) || (deps.called_blocks?.length || 0) > 0) && (
+        <CollapsibleSection
+          title="Flags & Called Blocks"
+          icon={<GitBranch className="w-3.5 h-3.5 text-indigo-500" />}
+          count={(deps.flags?.uses_jumps ? 1 : 0) + (deps.flags?.uses_indirect_addressing ? 1 : 0) + (deps.called_blocks?.length || 0)}
+        >
+          <div className="space-y-1">
+            {deps.flags?.uses_jumps && (
+              <div className="flex items-center gap-1.5">
+                <Badge variant="secondary" className="text-[10px] py-0">JUMPS</Badge>
+                <span className="text-[11px] text-muted-foreground">Uses jump instructions (JU/JCN/JC)</span>
+              </div>
+            )}
+            {deps.flags?.uses_indirect_addressing && (
+              <div className="flex items-center gap-1.5">
+                <Badge variant="secondary" className="text-[10px] py-0">INDIRECT</Badge>
+                <span className="text-[11px] text-muted-foreground">Uses indirect addressing (AR1/AR2)</span>
+              </div>
+            )}
+            {deps.called_blocks?.map((block, i) => (
+              <div key={i} className="flex items-center gap-1.5">
+                <Badge variant="outline" className="text-[10px] font-mono py-0">{block}</Badge>
+                <span className="text-[11px] text-muted-foreground">Called block</span>
+              </div>
+            ))}
+          </div>
+        </CollapsibleSection>
+      )}
+
+      {(deps.tia_checklist?.length || 0) > 0 && (
+        <CollapsibleSection
+          title="TIA Checklist"
+          icon={<CheckSquare className="w-3.5 h-3.5 text-emerald-500" />}
+          count={deps.tia_checklist.length}
+        >
+          <ul className="space-y-1">
+            {deps.tia_checklist.map((item, i) => (
+              <li key={i} className="flex items-start gap-1.5 text-[11px] text-muted-foreground">
+                <CheckSquare className="w-3 h-3 mt-0.5 flex-shrink-0 text-emerald-500/60" />
+                <span>{item}</span>
+              </li>
+            ))}
+          </ul>
+        </CollapsibleSection>
+      )}
+    </>
   );
 }

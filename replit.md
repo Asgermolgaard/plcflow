@@ -62,6 +62,7 @@ Preferred communication style: Simple, everyday language.
 4. **Dynamic Prompt Architecture**: STL-to-SCL conversion uses source/target-specific prompts loaded dynamically based on conversion path (e.g., `stl300_scl1500_prompt_2.prompt`)
 5. **Comment Selection System**: Four configurable comment toggles (H=Section headers, ?=Logic explanations, !=Warnings & assumptions, S=Original STL) control SCL output. Preferences stored in localStorage with key "plcflow_comment_prefs_v3".
 6. **Converter Auto-Save**: Full converter state (STL input, SCL output, source/target selection, symbol table edits, functionality summary, etc.) is automatically persisted to localStorage under key "plcflow_converter_state_v1". State restores on page revisit. Cleared on "Clear All".
+7. **DB Handling Mode**: Three-way selector for DB source conversion: "optimized" (S7_Optimized_Access=TRUE, symbolic), "classic" (S7_Optimized_Access=FALSE, fixed offsets), "unchanged" (skip DB conversion entirely, offset-based DBW/DBD/DBX). Stored in localStorage key "plcflow_db_handling_mode". When "unchanged" is selected, translate-mixed path is used instead of translate-full.
 
 ### Comment System Architecture
 - **UI Component**: `CommentSquares.tsx` - Four toggle buttons (H, ?, !, S) for selecting comment types
@@ -119,9 +120,10 @@ After LLM translation, all SCL output goes through a two-stage verification pipe
 
 ### Functionality Summary Feature
 After translation, the system generates a JSON-based "Functionality Summary" from the SCL output:
-- **Prompt**: `server/prompts/functionality_summary.prompt` - Generates structured summary with 7+1 sections
+- **Prompt**: `server/prompts/functionality_summary.prompt` - Generates structured summary with 7+1+1 sections
 - **Helper**: `server/utils/functionalitySummary.ts` - `generateFunctionalitySummary()` and `generateIncrementalSummary()`
-- **Summary JSON Schema**: `overview`, `sequences`, `outputs`, `timers`, `data_blocks`, `safety_and_interlocks`, `assumptions`, `warnings` (optional)
+- **Summary JSON Schema**: `overview`, `sequences`, `outputs`, `timers`, `data_blocks`, `safety_and_interlocks`, `assumptions`, `warnings` (optional), `dependencies`
+- **Dependencies Section** (Cross-Reference / Dependency Report): Reads/Writes grouped by I/Q/M/DB/T/C, DBs touched with offsets/members, flags (uses_jumps, uses_indirect_addressing), called_blocks (FC/FB), tia_checklist (short actionable items for TIA Portal verification)
 - **Frontend Component**: `client/src/components/functionality-summary-view.tsx` - Collapsible sections with anchor chips
 - **Left Panel Toggle**: After translation completes, the left panel toggles between "STL Input" and "Summary" views
 - **Incremental SCL Update**: `POST /api/scl/update` accepts a natural-language change request + current SCL, returns updated SCL + updated summary
