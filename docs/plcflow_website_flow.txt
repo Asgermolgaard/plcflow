@@ -1,446 +1,1497 @@
 ============================================================
-Summary of Website Flow — STL300 → SCL1500 (Example)
+PLCflow — Comprehensive System Reference
+STL → SCL Conversion Tool (All Paths)
 ============================================================
 
-Users can choose to translate:
-  - STL300 → SCL1200
-  - STL300 → SCL1500
-  - STL400 → SCL1200
-  - STL400 → SCL1500
+PURPOSE OF THIS DOCUMENT
+This document provides a complete technical reference for how the
+PLCflow STL-to-SCL conversion tool works — every endpoint, every
+prompt, every data flow, every input/output, and every decision gate.
+It is designed to give an AI (or engineer) a full understanding of
+the system without needing to read the source code.
 
-This example describes STL300 → SCL1500.
+============================================================
+TABLE OF CONTENTS
+============================================================
+1.  System Overview
+2.  Conversion Paths (4 supported)
+3.  LLM Models Used (by function)
+4.  Authentication & Credits
+5.  DB Source Handling (3-way selector)
+6.  Comment Toggles (4 types)
+7.  Step-by-Step Translation Flow
+    7.1  STEP 1: Paste STL Code
+    7.2  STEP 2: Analyze (Data Structure Analysis)
+    7.3  STEP 3: Symbol Table Review & Edit
+    7.4  STEP 4: DB Source Input (Optional)
+    7.5  STEP 5: Translate (3 paths)
+    7.6  STEP 6: Post-Translation Sanitization
+    7.7  STEP 7: Gate 1 — Deterministic Verify + Repair
+    7.8  STEP 8: Gate 2 — Semantic (LLM) Verify + Repair
+    7.9  STEP 9: Functionality Summary
+    7.10 STEP 10: WARN/ASSUME Injection
+    7.11 STEP 11: Final Output
+8.  Edit / Update SCL Flow (Incremental Edits)
+9.  Verify+Repair Pipeline (Detailed Internals)
+10. Retry & Concurrency Infrastructure
+11. Stripe Pricing & Credits
+12. PLCflow AI Assistant (Chat)
+13. Complete API Endpoint Reference
+14. Prompt File Inventory
+15. Utility File Inventory
+16. Data Flow Diagram
 
-At any step, users can ask the PLCFlow AI assistant about:
-  - How the conversion works
-  - How to use the comment toggles (headers / explanations / STL context / WARN+ASSUME)
-  - Why a translation looks a certain way (timers, jumps, pointer logic, DB mapping)
-  - How to import/use outputs in TIA (high-level guidance)
+============================================================
+1. SYSTEM OVERVIEW
+============================================================
+
+PLCflow is a web-based tool that converts Siemens STL (Statement List)
+PLC code to SCL (Structured Control Language). It targets automation
+engineers who need to migrate legacy S7-300/S7-400 PLC code to modern
+S7-1200/S7-1500 formats for TIA Portal.
+
+The core translation pipeline is:
+
+  STL Input → Analyze → Symbol Table Review → (Optional DB Input)
+  → Translate → Sanitize → Gate 1 (Deterministic Verify+Repair)
+  → Gate 2 (Semantic LLM Verify+Repair) → Functionality Summary
+  → WARN/ASSUME Injection → Final SCL Output
+
+After translation, users can make incremental edits to the SCL
+using natural-language instructions. Each edit goes through the
+same verify+repair pipeline with edit intent preservation.
+
+Tech stack:
+  Frontend:  React 18 + TypeScript + Tailwind CSS + shadcn/ui
+  Backend:   Node.js + Express + TypeScript
+  AI:        Anthropic Claude API (Opus for translation/repair, Sonnet for analysis/summaries)
+  Auth:      Supabase (Google OAuth + email)
+  Payments:  Stripe (LIVE, USD)
+  Database:  Supabase PostgreSQL (credit_ledger, profiles, anonymous_users, usage_events)
 
 
-------------------------------------------------------------
-DB SOURCE HANDLING (3-way selector)
-------------------------------------------------------------
+============================================================
+2. CONVERSION PATHS (4 supported)
+============================================================
 
-Users choose how Data Block sources are handled via a 3-way selector:
+Source CPU     Target CPU     Prompt Prefix
+-----------   -----------    -----------------------
+S7-300        S7-1200        stl300_scl1200_
+S7-300        S7-1500        stl300_scl1500_
+S7-400        S7-1200        stl400_scl1200_
+S7-400        S7-1500        stl400_scl1500_
+
+Each conversion path has its own set of prompt files:
+  - {prefix}data_structure.prompt    (Analyze step)
+  - {prefix}prompt_1.prompt          (Raw/primitive translation)
+  - {prefix}prompt_2.prompt          (Symbol table translation)
+  - {prefix}prompt_3.prompt          (Full translation with DB structures)
+  - {prefix}db_translator.prompt     (DB source conversion)
+
+The prompts are structurally identical across paths but contain
+CPU-specific rules (e.g., S7-1200 restrictions, S7-1500 features).
+
+User selects source + target in the UI. The backend dynamically
+loads the correct prompt file based on the selection using:
+  getWizardPromptFilename(source, target, promptType)
+  → e.g., "stl300_scl1500_prompt_2.prompt"
+
+
+============================================================
+3. LLM MODELS USED (by function)
+============================================================
+
+Function                          Model                       Max Tokens  Temp
+--------------------------------  --------------------------  ----------  ----
+Data Structure Analysis           claude-sonnet-4-20250514    4,096       0
+Raw Translation (prompt_1)        claude-opus-4-20250514      8,192       0
+Symbol Translation (prompt_2)     claude-opus-4-20250514      8,192       0
+Full Translation (prompt_3)       claude-opus-4-20250514      8,192       0
+DB Source Translation             claude-sonnet-4-20250514    4,096       0
+Deterministic Repair              claude-opus-4-20250514      8,192       0
+Semantic (LLM) Verifier           claude-opus-4-20250514      4,096       0
+Semantic (LLM) Repair             claude-opus-4-20250514      8,192       0
+Functionality Summary             claude-sonnet-4-20250514    8,192       0
+Incremental Summary Update        claude-sonnet-4-20250514    8,192       0
+Incremental SCL Edit              claude-opus-4-20250514      8,192       0
+PLCflow Assistant (Chat)          claude-sonnet-4-20250514    4,096       0
+
+All calls route through callAnthropicWithBackoff() which handles
+retries, concurrency limits, and error classification.
+
+
+============================================================
+4. AUTHENTICATION & CREDITS
+============================================================
+
+IDENTITY TYPES:
+  ANON  — Anonymous session (cookie-based, anon_id in httpOnly cookie)
+  USER  — Authenticated user (Supabase JWT in Authorization header)
+
+CREDIT CONSTANTS:
+  TRANSLATION_COST_CREDITS   = 1,000 per operation (translate, edit, or chat)
+  ANONYMOUS_FREE_CREDITS     = 10,000 (granted on first session init)
+  SIGNUP_BONUS               = 10,000 (granted once on account creation)
+  OVERAGE_FLUSH_THRESHOLD    = 50,000 (triggers Stripe usage reporting)
+
+CREDIT FLOW:
+  1. POST /api/session/init → creates anon_id cookie + grants 10,000 free credits
+  2. Each operation calls chargeCredits() which:
+     a. Identifies user (ANON or USER via Bearer token)
+     b. Checks for idempotency (request_id in credit_ledger)
+     c. Checks balance (or allows negative for active subscribers)
+     d. Inserts -1,000 charge into credit_ledger
+  3. If operation fails → refundCredits() inserts +1,000 refund
+  4. For subscribers going negative → trackOverageIfNeeded() accumulates
+     overage_unreported_credits in profiles table
+  5. When unreported >= 50,000 → flushOverageToStripe() reports usage
+     to Stripe via subscriptionItems.createUsageRecord()
+
+ANON → USER MERGE:
+  POST /api/auth/merge-anon transfers remaining anon credits to the
+  authenticated user's account and marks the anon as merged.
+
+PLANS:
+  Free:    No subscription, limited to initial credits
+  Starter: 50,000 credits/month, overage allowed
+  Pro:     200,000 credits/month, overage allowed
+
+
+============================================================
+5. DB SOURCE HANDLING (3-way selector)
+============================================================
+
+Stored in localStorage key: "plcflow_db_handling_mode"
+Values: "optimized" | "classic" | "unchanged"
+
+The selector appears in the Data Block Variables modal (Step 4)
+and controls how DB source code is handled during translation:
 
 Option 1: OPTIMIZED (S7_Optimized_Access = TRUE)
   - DB sources are translated with { S7_Optimized_Access := 'TRUE' }
-  - Cleaner, modern symbolic access is encouraged
-  - Best when the project uses symbolic DB members and does NOT rely on fixed byte offsets
-  - Typically preferred for new/greenfield SCL-style designs
+  - Produces cleaner, modern symbolic access patterns
+  - Best for projects using symbolic DB members without fixed byte offsets
+  - Translation uses: POST /api/stl/translate-full (Flow 3)
 
 Option 2: CLASSIC (S7_Optimized_Access = FALSE)
   - DB sources are translated with { S7_Optimized_Access := 'FALSE' }
-  - Preserves classic offset-based memory layout expectations
-  - Recommended/safer for legacy migrations using:
-      - pointer logic (AR1/AR2)
-      - indirect addressing
-      - PEEK/POKE
-      - absolute DB offsets that must remain stable
+  - Preserves classic offset-based memory layout
+  - Safer for legacy migrations using pointer logic (AR1/AR2),
+    indirect addressing, PEEK/POKE, or stable byte offsets
+  - Translation uses: POST /api/stl/translate-full (Flow 3)
 
-Option 3: UNCHANGED (no DB source conversion)
-  - DB source code is NOT translated or converted
-  - The DB conversion step is skipped entirely
-  - Translation uses the translate-mixed path (STL + symbol table only)
-  - DB references remain offset-based (DBW/DBD/DBX) — no invented DB members
+Option 3: UNCHANGED (no DB conversion)
+  - DB source code is NOT translated — the DB step is skipped entirely
+  - Translation uses: POST /api/stl/translate-mixed (Flow 2)
+  - DB references remain offset-based (DBW/DBD/DBX) — no invented members
   - Use when you want the SCL output to keep raw DB offset access
-
-
-------------------------------------------------------------
-COMMENT TOGGLES (progressive disclosure)
-------------------------------------------------------------
-
-PLCFlow supports optional comment types controlled by UI toggles
-(users can combine them):
-
-  - Section headers   (small grouping labels)
-  - Short "WHY" explanations   (brief notes)
-  - Original STL context lines   (as comments near translated SCL)
-  - WARN/ASSUME comments   (risk + assumption annotations)
-
-Important rule:
-  - If comments are OFF, the output must contain ZERO comments.
-
-WARN/ASSUME behavior (two-source):
-  - Source 1: issues[] from the Analyzer step (data-structure analysis).
-      These are anchored to timers, counters, DB addresses, etc.
-      They produce comments like:
-          // WARN: S5 timer T1 requires IEC conversion
-          // ASSUME: MD20 treated as TIME based on context
-  - Source 2: assumptions[] and warnings[] from the Functionality Summary.
-      These are anchored via scl_line_contains, regex, tag_ref, or span.
-      They produce comments like:
-          // WARN: (summary) Motor interlock relies on single sensor
-          // ASSUME: (summary) Timer preset loaded from DB at startup
-  - Both sources are injected AFTER the verify+repair pipeline completes.
-  - When the WARN/ASSUME toggle is OFF, raw SCL is shown (no injection).
-  - When ON, sclCodeWithWarnAssume version is shown (no re-fetch needed).
-  - Constraints: no inline trailing comments, no top-of-file headers,
-    max 120 chars per comment, indent matches target line, deduplication.
-
-
-------------------------------------------------------------
-STEP-BY-STEP FLOW (STL300 → SCL1500)
-------------------------------------------------------------
-
-
-STEP 1: PASTE STL CODE
------------------------
-  - User pastes or uploads Siemens S7-300 STL code into the left panel
-  - User selects source CPU: S7-300
-  - User selects target CPU: S7-1500
-
-
-STEP 2: ANALYZE (Data Structure Analysis)
-------------------------------------------
-  - Endpoint: POST /api/stl/analyze
-  - Prompt: stl300_scl1500_data_structure.prompt
-  - The system analyzes the STL code and produces:
-      1. A proposed Symbol Table (address → name + type mappings)
-      2. An issues[] array (WARN/ASSUME entries for timers, counters, etc.)
-  - The Symbol Table is shown to the user for review and editing
-  - User can rename symbols, change types, add/remove entries
-  - User-edited types are respected downstream (e.g., if user sets MD20 to TIME,
-    the verifier will not override it)
-
-
-STEP 3: SYMBOL TABLE REVIEW & EDIT
-------------------------------------
-  - User reviews the proposed Symbol Table
-  - User can:
-      - Edit symbol names (e.g., rename "Motor1" to "ConveyorDrive")
-      - Change types (e.g., change DINT to TIME for a timer-related address)
-      - Add new symbols the analyzer missed
-      - Remove incorrect entries
-  - These user choices are binding — the translation and all downstream
-    verifiers will respect them
-
-
-STEP 4: DB SOURCE INPUT (Optional — Flow 3 only)
---------------------------------------------------
-  - If the user has Data Block source code, they can paste it
-  - Each DB source is converted separately using:
-      Prompt: stl300_scl1500_db_translator.prompt
-  - The Auto DB Optimization toggle controls S7_Optimized_Access
-  - DB conversion output is passed to the main translator as context
-
-
-STEP 5: TRANSLATE
-------------------
-  Depending on what the user provided, one of three flows runs:
-
-  Flow 1 — Raw/Blind Translation (no symbol table):
-    - Endpoint: POST /api/stl/translate-raw
-    - Prompt: stl300_scl1500_prompt_1.prompt
-    - Input: STL code only
-    - Comment toggles injected via {OUTPUT_INSTRUCTIONS_BLOCK}
-
-  Flow 2 — Symbol Table Translation:
-    - Endpoint: POST /api/stl/translate-mixed
-    - Prompt: stl300_scl1500_prompt_2.prompt
-    - Input: STL code + Symbol Table JSON + issues[]
-    - Comment toggles injected via {OUTPUT_INSTRUCTIONS_BLOCK}
-    - Issues injected via {ISSUES_JSON} (for WARN/ASSUME placement)
-
-  Flow 3 — Full Translation (symbol table + DB sources):
-    - Endpoint: POST /api/stl/translate-full
-    - Prompt: stl300_scl1500_prompt_3.prompt
-    - Input: STL code + Symbol Table JSON + DB structures + issues[]
-    - DB sources converted separately using db_translator prompt
-    - Comment toggles injected via {OUTPUT_INSTRUCTIONS_BLOCK}
-
-  Output: Raw SCL code (first pass, before verification)
-
-
-STEP 6: GATE 1 — DETERMINISTIC VERIFY + REPAIR
--------------------------------------------------
-  - Verifier: sclDeterministicVerifier.ts
-  - Repair prompt: sclDeterministicRepair.ts
-  - Loop: up to 3 attempts (verify → repair → verify → ...)
-
-  Checks performed:
-    MARKDOWN_FENCE         — No triple backticks in output
-    COMMENTS_FORBIDDEN     — Zero comments when policy says no_comments
-    STL_LEAK               — No STL mnemonics (A, AN, O, L, T, JCN, etc.)
-    SELF_ASSIGNMENT        — No x := x patterns
-    ASSIGN_TO_INPUT        — No assignments to VAR_INPUT members
-    TIMER_CALL_IN_IF       — Timer instances called at top level, not inside IF
-    TIMER_PROPERTY_ASSIGN  — No direct assignment to timer .ET/.Q/.IN properties
-    S5T_LITERAL_IN_SCL     — No S5T# literals in output
-    FORBIDDEN_LEGACY_TIMER — No S_ODT, S_OFFDT, S_PEXT, S_PULSE, S_ODTS
-    FAKE_TIMER_COUNTDOWN   — No manual countdown patterns (simulating timers)
-    TIMER_ET_TYPE_MISMATCH — ET output matches declared TIME type
-                             (respects user-defined symbol types)
-
-  If errors found:
-    → LLM repair prompt receives the broken SCL + error report
-    → Repair outputs corrected SCL
-    → Re-verify (up to 3 total attempts)
-    → Repair respects comment policy (COMMENT_POLICY_JSON)
-
-  If all 3 attempts fail: pipeline continues with best available SCL
-
-
-STEP 7: GATE 2 — SEMANTIC (LLM) VERIFY + REPAIR
---------------------------------------------------
-  - Verifier: llmUniversalVerifier.ts (uses universalLlmVerifier.prompt.ts)
-  - Repair: llmUniversalRepair.ts (uses universalRepairAgent.prompt.ts)
-  - Orchestrator: verifyRepairSemanticLoop.ts
-  - Max semantic repair attempts: 2
-
-  Semantic checks performed:
-    RLO_GROUPING_MISMATCH       — AND/OR logic grouping matches STL RLO chain
-    JUMP_SEMANTICS_MISMATCH     — JC/JCN/JU jump logic correctly translated
-    TAK_SEMANTICS_MISMATCH      — TAK (accumulator swap) correctly handled
-    TIMER_NOT_CALLED_EACH_SCAN  — IEC timer instances called unconditionally each scan
-    COUNTER_PROPERTY_ASSIGN     — No direct assignment to counter properties
-    COUNTER_SEMANTICS_MISMATCH  — Counter CU/CD/S/R logic correctly translated
-    ARRAY_MAPPING_NOT_PROVABLE  — Array index mappings verified
-    ARRAY_STRIDE_MISMATCH       — Array element sizes match
-    POINTER_SEMANTICS_LOST      — AR1/AR2 pointer arithmetic preserved
-    INVENTED_SYMBOL             — No symbols invented that aren't in STL or symbol table
-    DB_MEMBER_NOT_FOUND         — DB member references verified against DB structure
-
-  If errors found:
-    → Universal repair prompt receives current SCL + verifier report
-    → Repair applies minimal patches
-    → Re-runs Gate 1 (deterministic verify) on repaired output
-    → Re-runs Gate 2 (semantic verify)
-    → Up to 2 total semantic repair attempts
-
-  Output: Verified SCL code
-
-
-STEP 8: FUNCTIONALITY SUMMARY
--------------------------------
-  - Prompt: functionality_summary.prompt
-  - Generated from the final verified SCL code
-  - Produces a JSON summary with these sections:
-      overview              — What the block does
-      sequences             — Step-by-step operation sequences
-      outputs               — What outputs are driven and when
-      timers                — Timer usage and timing logic
-      data_blocks           — DB access patterns
-      safety_and_interlocks — Safety-related logic
-      assumptions           — Assumptions made during translation
-      warnings (optional)   — Potential issues or risks
-      dependencies          — Cross-reference / dependency report (see below)
-  - Displayed in the left panel (user can toggle between STL input and Summary)
-  - Summary assumptions/warnings feed into WARN/ASSUME comment injection
-
-  Dependencies section includes:
-      reads/writes          — Grouped by I/Q/M/DB/T/C address areas
-      dbs_touched           — Each DB accessed with offsets/members
-      flags                 — uses_jumps (JU/JCN/JC), uses_indirect_addressing (AR1/AR2)
-      called_blocks         — FC/FB blocks called (if detectable)
-      tia_checklist         — 3-8 short actionable items for TIA Portal verification
-
-
-STEP 9: WARN/ASSUME INJECTION (Post-Pipeline)
------------------------------------------------
-  - After the verify+repair pipeline completes, two sources of
-    WARN/ASSUME comments are injected into the SCL:
-
-  Source 1 — Analyzer issues[]:
-    - From Step 2 (data structure analysis)
-    - Anchored to timers, counters, DB addresses
-    - Example: // WARN: S5 timer T1 requires IEC conversion
-
-  Source 2 — Summary assumptions/warnings:
-    - From Step 8 (functionality summary)
-    - Anchored via scl_line_contains, regex, tag_ref, or span
-    - Example: // ASSUME: (summary) Timer preset loaded from DB
-
-  - Injection utility: injectWarnAssumeComments() in server/utils/injectWarnAssume.ts
-  - API returns both:
-      sclCode              — raw SCL (no WARN/ASSUME)
-      sclCodeWithWarnAssume — SCL with injected comments
-  - Frontend shows sclCodeWithWarnAssume when the ! toggle is ON
-  - Frontend shows raw sclCode when the ! toggle is OFF
-  - No re-fetch needed — both versions are returned in the same response
-
-
-STEP 10: FINAL OUTPUT
------------------------
-  - User sees the translated SCL in the right panel
-  - Comment toggles can be adjusted to show/hide different comment types
-  - Functionality Summary is available in the left panel
-  - User can copy the SCL output
-  - User can proceed to edit/update the SCL (see below)
-
-
-------------------------------------------------------------
-EDIT / UPDATE SCL FLOW
-------------------------------------------------------------
-
-After any translation completes, users can make changes to the SCL
-using natural-language instructions:
-
-  1. User types a change request in the edit input bar
-     Example: "Change Timer1 from TON to TOF"
-     Example: "Rename MotorStart to ConveyorEnable"
-     Example: "Add a 2-second delay before the interlock check"
-
-  2. Endpoint: POST /api/scl/update
-     Prompt: incremental_update_scl.prompt
-     Model: Claude Opus (for SCL edits)
-
-  3. The system applies a minimal patch to the existing SCL
-
-  4. EDIT INTENT INJECTION
-     The user's edit request is threaded through the entire pipeline:
-       routes → verifyRepairSemanticLoop → verifyRepairDeterministicLoop → repair prompts
-
-     Both repair prompts receive an EDIT_INTENT block:
-       - user_request: exact text of the user's edit
-       - do_not_revert: true
-       - preserve_user_patch: prefer keeping the user's change
-       - allowed_changes: only the smallest changes to satisfy rules
-       - priority_order:
-           1) Hard deterministic rules (must pass)
-           2) User's edit intent (preserve this)
-           3) Everything else
-
-     The semantic verifier receives USER_EDIT_REQUEST as context
-     so it does not flag intended changes as errors.
-
-  5. GATE 1 runs on the edited SCL (with edit intent)
-  6. GATE 2 runs on the edited SCL (with edit intent)
-
-  7. EDIT FINGERPRINT CHECK
-     - System computes a "fingerprint" from the diff between
-       pre-edit and post-edit SCL
-     - After each repair step, it verifies key patterns are preserved
-     - If >50% of key patterns are missing:
-         → EDIT_REVERTED_BY_REPAIR error is raised
-         → Forces a re-repair with instruction to restore the user's edit
-     - editRevertedByRepair boolean is returned in the API response
-       for observability
-
-  8. Functionality Summary is updated incrementally
-     Prompt: incremental_update_summary.prompt
-     Model: Claude Sonnet (for summaries)
-
-  9. WARN/ASSUME comments are re-injected on the updated SCL
-
-  10. Costs 1 credit per edit (same as a translation)
-
-
-------------------------------------------------------------
-RETRY & CONCURRENCY INFRASTRUCTURE
-------------------------------------------------------------
-
-All Anthropic API calls route through a central wrapper:
-  - File: server/utils/anthropicClient.ts
-  - Function: callAnthropicWithBackoff()
-
-Retry policy:
-  - Exponential backoff with jitter
-  - Retries on: HTTP 429, 503, 529, 5xx, and overloaded_error
-  - Config (environment variables):
-      LLM_MAX_ATTEMPTS   — default 6
-      LLM_BASE_DELAY_MS  — default 250
-      LLM_MAX_DELAY_MS   — default 8000
-      LLM_CONCURRENCY    — default 4
-
-Concurrency:
-  - Global semaphore caps parallel model calls to LLM_CONCURRENCY
-  - Prevents overload cascading
-
-Important:
-  - Overload retries do NOT consume repair loop attempt counters
-  - They are separate from the deterministic (3x) and semantic (2x) loops
-  - Exhausted retries throw with request_id attached
-  - Routes return 503 with request_id to frontend
-
-
-------------------------------------------------------------
-STRIPE PRICING & CREDITS
-------------------------------------------------------------
-
-  - Mode: LIVE (USD)
-  - Dynamic pricing: fetched from Stripe by Price ID
-  - 1 credit per translation
-  - 1 credit per edit/update
-  - Webhook: POST /api/stripe/webhook (verifies with STRIPE_WEBHOOK_SECRET)
-  - Subscribe page fetches prices from /api/prices (no hardcoded amounts)
-
-
-------------------------------------------------------------
-PLCFLOW AI ASSISTANT (CHAT)
-------------------------------------------------------------
-
-Available at any step. Users can ask about:
-  - How the conversion works
-  - What specific STL instructions translate to
-  - How to use comment toggles
-  - Why certain patterns appear in the output
-  - How to import/use the output in TIA Portal
-  - General PLC programming questions
-
-  - Endpoint: POST /api/chat
-  - Prompt: plcflow_assistant.prompt
-  - Maintains conversation history per session
-
-
-------------------------------------------------------------
-DATA FLOW DIAGRAM
-------------------------------------------------------------
-
-  User STL Input
-      |
-      +-- Select source CPU (S7-300 or S7-400)
-      +-- Select target CPU (S7-1200 or S7-1500)
-      |
-      v
-  [STEP 2] Analyze (data_structure prompt)
-      |
-      v
-  [STEP 3] Symbol Table Review & Edit
-      |
-      +-- (Optional) [STEP 4] Paste DB Sources
-      |
-      v
-  [STEP 5] Translate (prompt_1 / prompt_2 / prompt_3)
-      |
-      v
-  [STEP 6] Gate 1: Deterministic Verify + Repair (up to 3x)
-      |
-      v
-  [STEP 7] Gate 2: Semantic (LLM) Verify + Repair (up to 2x)
-      |
-      v
-  [STEP 8] Functionality Summary
-      |
-      v
-  [STEP 9] WARN/ASSUME Injection
-      |
-      v
-  [STEP 10] Final SCL Output
-      |
-      +-- User can toggle comments on/off (no re-fetch)
-      +-- User can view Summary in left panel
-      +-- User can copy output
-      |
-      v
-  [EDIT FLOW] User types change request
-      |
-      v
-  Edit Patch (incremental_update_scl prompt)
-      |
-      v
-  Gate 1 + Gate 2 (with Edit Intent Injection)
-      |
-      v
-  Edit Fingerprint Check (>50% pattern preservation)
-      |
-      v
-  Updated Summary + WARN/ASSUME Re-injection
-      |
-      v
-  Updated SCL Output
+  - The frontend routes to translate-mixed instead of translate-full
+
+MIGRATION:
+  Legacy localStorage key "plcflow_db_optimized_access_default" is
+  automatically migrated: true→"optimized", false→"classic".
 
 
 ============================================================
-END OF FLOW
+6. COMMENT TOGGLES (4 types)
+============================================================
+
+UI Component: CommentSquares.tsx — four toggle buttons (H, ?, !, S)
+Stored in localStorage key: "plcflow_comment_prefs_v3"
+
+Toggle  Code                    Comment Prefix      Purpose
+------  ----------------------  ------------------  ----------------------------------
+H       sectionHeaders          // ---              Section header labels
+?       logicExplanations       // WHY:             Brief logic explanation notes
+!       warningsAssumptions     // WARN: / ASSUME:  Risk + assumption annotations
+S       originalStlLines        // STL:             Original STL as context comments
+
+BEHAVIOR:
+  - When ALL toggles are OFF → STRICT SILENCE mode
+    • Output contains ZERO comments (no // or (* *) anywhere)
+    • Prompt receives "OUTPUT INSTRUCTIONS (STRICT SILENCE)"
+    • Sanitizer strips all comment lines
+    • Deterministic verifier enforces COMMENTS_FORBIDDEN
+
+  - When ANY toggle is ON → COMMENTING MODE
+    • Only the enabled comment prefixes are allowed
+    • Prompt receives "OUTPUT INSTRUCTIONS (COMMENTING MODE)"
+    • Sanitizer strips comments not matching enabled prefixes
+    • If >1 toggle is ON, each enabled prefix must appear at least once
+
+  - The ! toggle controls WARN/ASSUME visibility:
+    • When ON: frontend displays sclCodeWithWarnAssume
+    • When OFF: frontend displays raw sclCode (no WARN/ASSUME)
+    • No re-fetch needed — both versions returned in every response
+
+IMPLEMENTATION PATH:
+  1. Frontend reads prefs from localStorage
+  2. Sends commentPrefs object in API request body:
+     { sectionHeaders: bool, logicExplanations: bool,
+       warningsAssumptions: bool, originalStlLines: bool }
+  3. Backend calls parseCommentPrefs() to normalize
+  4. buildOutputInstructionsBlock(prefs, ctx) generates the dynamic
+     prompt section injected via {OUTPUT_INSTRUCTIONS_BLOCK} placeholder
+  5. Translation prompt receives the output instructions
+  6. After translation, sanitizeSclOutput(raw, prefs, ctx) enforces
+     the policy by stripping non-conforming comments
+  7. After verify+repair, injectWarnAssumeComments() adds WARN/ASSUME
+     from analyzer issues and summary (see Step 10)
+
+CONTEXT META JSON:
+  Built by buildContextMetaJson() and passed to verifiers/repairers:
+  {
+    "contextMode": "PRIMITIVE" | "SYMBOLS" | "STRUCTURED",
+    "sourceDialect": "STL300" | "STL400",
+    "targetCpu": "S7-1200" | "S7-1500",
+    "commentPolicy": {
+      "allowComments": boolean,
+      "allowedPrefixes": ["// ---", "// WHY:", ...],
+      "requireEachEnabledPrefixAtLeastOnce": boolean
+    },
+    "strictSymbolFidelity": true
+  }
+
+
+============================================================
+7. STEP-BY-STEP TRANSLATION FLOW
+============================================================
+
+
+---------- 7.1 STEP 1: PASTE STL CODE ----------
+
+  User Action:
+    - Pastes or uploads Siemens STL code into the left panel
+    - Selects source CPU: S7-300 or S7-400
+    - Selects target CPU: S7-1200 or S7-1500
+
+  Frontend State:
+    - stlInput: string (the raw STL code)
+    - source: "s7-300" | "s7-400"
+    - target: "s7-1200" | "s7-1500"
+    - All stored in converter auto-save (localStorage "plcflow_converter_state_v1")
+
+
+---------- 7.2 STEP 2: ANALYZE (Data Structure Analysis) ----------
+
+  Endpoint:  POST /api/stl/analyze
+  Model:     Claude Sonnet
+  Prompt:    {prefix}data_structure.prompt
+
+  REQUEST BODY:
+    {
+      stlCode: string,       // Raw STL code
+      source: "s7-300",      // Source CPU
+      target: "s7-1500"      // Target CPU
+    }
+
+  PROMPT INPUTS (placeholders filled):
+    {INSERT_RAW_STL_CODE_HERE} → the STL code (injected into system prompt AND as user message)
+
+  WHAT THE PROMPT DOES:
+    Scans the STL code and extracts:
+    - Absolute addresses: I (inputs), Q (outputs), M (memory), T (timers), C (counters), DB numbers
+    - Existing quoted symbols (tokens inside "" in the code)
+    - Type inference (BOOL, INT, DINT, WORD, TIMER, COUNTER, DB, etc.)
+    - Issues detection (WARN/ASSUME entries for patterns needing attention)
+
+  PROMPT OUTPUT (JSON):
+    {
+      "inputs":   [{ "address": "I 0.0", "suggested_name": "StartBtn", "suggested_type": "BOOL" }],
+      "outputs":  [{ "address": "Q 0.0", "suggested_name": "MotorRun", "suggested_type": "BOOL" }],
+      "memory":   [{ "address": "MW 10", "suggested_name": "Speed_SP", "suggested_type": "INT" }],
+      "timers":   [{ "address": "T 5",   "suggested_name": "Timer_T5",  "suggested_type": "TIMER" }],
+      "counters": [{ "address": "C 3",   "suggested_name": "Counter_C3","suggested_type": "COUNTER" }],
+      "symbols":  [{ "name": "Motor_Data", "suggested_type": "DB" }],
+      "dbs":      [{ "number": "10", "suggested_name": "" }],
+      "issues":   [
+        {
+          "kind": "WARN",
+          "message": "S5 timer T5 requires IEC conversion",
+          "anchor": { "type": "timer", "value": "T5" }
+        },
+        {
+          "kind": "ASSUME",
+          "message": "MD20 treated as TIME based on context",
+          "anchor": { "type": "memory", "value": "MD 20" }
+        }
+      ]
+    }
+
+  RESPONSE:
+    { ok: true, dataStructure: <parsed JSON above> }
+
+  NOTE: The "dbs" list always has suggested_name = "" — the analyzer
+  does NOT suggest DB names. DB offsets (DBn.DBW/DBD/DBX) are NOT
+  placed in the memory or symbols lists. They may appear only in
+  issues[].anchor.value for anchoring purposes.
+
+  ISSUE ANCHOR TYPES:
+    "timer"             → near timer usage (value: "T10")
+    "counter"           → near counter usage (value: "C5")
+    "db_address"        → near DB access (value: "DB20.DBW0", compact form)
+    "stl_label"         → near a label (value: "_skip")
+    "stl_line_contains" → near lines containing pattern (value: "LAR1")
+    "memory"            → near memory access (value: "MW 10")
+    "input"             → near input usage (value: "I 0.0")
+    "output"            → near output usage (value: "Q 4.0")
+    "pattern"           → near pattern match (value: any string)
+
+
+---------- 7.3 STEP 3: SYMBOL TABLE REVIEW & EDIT ----------
+
+  User Action (in modal):
+    - Reviews the proposed Symbol Table (from Step 2)
+    - Can edit symbol names (e.g., rename "Motor1" to "ConveyorDrive")
+    - Can change types (e.g., change DINT to TIME for a timer-related address)
+    - Can add new symbols the analyzer missed
+    - Can remove incorrect entries
+
+  These user choices are BINDING — the translation and ALL downstream
+  verifiers will respect them. For example, if the user sets MD20 to
+  type TIME, the deterministic verifier will NOT flag a direct
+  Timer.ET → MD20 assignment as TIMER_ET_TYPE_MISMATCH.
+
+  Frontend builds two data structures from user edits:
+    symbolTable:  Record<name, { address, type }> — the name-to-address mapping
+    symbolTypes:  Record<address|name, type> — the type overrides map
+
+
+---------- 7.4 STEP 4: DB SOURCE INPUT (Optional) ----------
+
+  User Action (in Data Block Variables modal):
+    - Can paste Data Block source code for each DB number
+    - Selects DB Handling mode (optimized / classic / unchanged)
+    - If unchanged: this step's data is ignored; translation uses Flow 2
+
+  DB Conversion (if optimized or classic):
+    Each DB source is converted separately within the translate-full endpoint:
+
+    Prompt:  {prefix}db_translator.prompt
+    Model:   Claude Sonnet
+
+    PROMPT INPUTS:
+      {INSERT_DB_SYMBOL_NAME}                       → DB symbolic name (e.g., "Motor_Data")
+      {INSERT_OPTIMIZED_ACCESS_TRUE_OR_FALSE}        → "TRUE" or "FALSE"
+      {INSERT_OLD_DB_SOURCE_CODE}                    → Old S7-300 DB declaration source
+
+    WHAT THE PROMPT DOES:
+      Converts old S7-300 DB declaration into TIA Portal S7-1500 importable format:
+      - Replaces old header with DATA_BLOCK "Name" { S7_Optimized_Access := 'TRUE/FALSE' }
+      - Converts top-level STRUCT…END_STRUCT to VAR…END_VAR
+      - Normalizes types (BOOL→Bool, INT→Int, S5TIME→Time, TIMER→Time, COUNTER→Int, BLOCK_DB→DB_ANY)
+      - Converts S5T# literals to T# (IEC Time format)
+      - Preserves all variable names, offsets, initial values, arrays
+
+    PROMPT OUTPUT:
+      Raw SCL DATA_BLOCK source code (directly pasteable into TIA Portal)
+
+    VALIDATION:
+      Backend validates each DB conversion output contains:
+      - DATA_BLOCK "..." format
+      - S7_Optimized_Access attribute
+      - VAR section
+      - END_VAR
+      - END_DATA_BLOCK
+      If validation fails → error thrown, credits refunded
+
+
+---------- 7.5 STEP 5: TRANSLATE ----------
+
+  One of three translation flows runs, depending on what data is available:
+
+  ═══ FLOW 1 — Raw/Primitive Translation (no symbol table) ═══
+
+    Endpoint:  POST /api/stl/translate-raw
+    Model:     Claude Opus
+    Prompt:    {prefix}prompt_1.prompt
+    Context:   contextMode = "PRIMITIVE"
+
+    REQUEST BODY:
+      {
+        stlCode: string,
+        source: "s7-300",
+        target: "s7-1500",
+        commentPrefs: { sectionHeaders: bool, logicExplanations: bool, ... },
+        request_id: string
+      }
+
+    PROMPT INPUTS:
+      {INSERT_RAW_STL_CODE_HERE}      → STL code
+      {OUTPUT_INSTRUCTIONS_BLOCK}     → Dynamic comment policy instructions
+
+    KEY PROMPT RULES:
+      - NO symbol table → MUST use absolute addressing with % prefix
+      - FORBIDDEN: inventing symbolic names (only #temp_Val1, Timer_Instance allowed)
+      - Accumulator logic: flatten to clean algebraic equations
+      - JCN = "Jump if False" → converts to IF (condition) THEN (not IF NOT)
+      - Timer modernization: S5 timers → IEC (TON/TOF/TP), called unconditionally
+      - Boolean/RLO semantics: must preserve exact STL grouping with explicit parentheses
+      - Pointer/indirect: preserve byte-offset semantics using PEEK/POKE
+
+    PROMPT OUTPUT:
+      Raw SCL code (first pass, before verification)
+
+
+  ═══ FLOW 2 — Symbol Table Translation (STL + symbols, no DB sources) ═══
+
+    Endpoint:  POST /api/stl/translate-mixed
+    Model:     Claude Opus
+    Prompt:    {prefix}prompt_2.prompt
+    Context:   contextMode = "SYMBOLS"
+
+    REQUEST BODY:
+      {
+        stlCode: string,
+        symbolTable: Record<string, { address, type }>,
+        symbolTypes: Record<string, string>,
+        source: "s7-300",
+        target: "s7-1500",
+        commentPrefs: { ... },
+        issues: Issue[],         // From Step 2 analyzer
+        request_id: string
+      }
+
+    PROMPT INPUTS:
+      {INSERT_USER_FILLED_JSON_OR_CSV_HERE}  → Symbol table JSON
+      {INSERT_RAW_STL_CODE_HERE}             → STL code
+      {OUTPUT_INSTRUCTIONS_BLOCK}            → Comment policy instructions
+      {ISSUES_JSON}                          → Issues array (if ! toggle ON, else "[]")
+
+    KEY PROMPT RULES (in addition to Flow 1 rules):
+      - Use symbol names from Symbol Table instead of absolute addresses
+      - FORBIDDEN: inventing names beyond what's in the Symbol Table
+      - DB access: use symbolic DB name but keep absolute offsets (DBW0, DBD4, etc.)
+        because internal DB variables are unknown
+      - FORBIDDEN: inventing internal DB field names (.Speed, .State, etc.)
+      - Pointer/indirect: preserve byte-offset semantics (PEEK/POKE)
+      - Issues from analyzer injected for WARN/ASSUME placement
+
+    PROMPT OUTPUT:
+      Raw SCL code using symbol names where available, absolute addresses elsewhere
+
+    NOTE: This flow is also used when dbHandlingMode === "unchanged" — the frontend
+    routes here instead of to translate-full, even if DB sources were provided.
+
+
+  ═══ FLOW 3 — Full Translation (STL + symbols + DB sources) ═══
+
+    Endpoint:  POST /api/stl/translate-full
+    Model:     Claude Opus (main) + Claude Sonnet (DB conversion)
+    Prompt:    {prefix}prompt_3.prompt (main) + {prefix}db_translator.prompt (per DB)
+    Context:   contextMode = "STRUCTURED"
+
+    REQUEST BODY:
+      {
+        stlCode: string,
+        symbolTable: Record<string, { address, type }>,
+        symbolTypes: Record<string, string>,
+        dbSources: [{ dbName: string, dbSource: string }],
+        dbHandling: "optimized" | "classic",
+        source: "s7-300",
+        target: "s7-1500",
+        commentPrefs: { ... },
+        issues: Issue[],
+        request_id: string
+      }
+
+    PROMPT INPUTS (prompt_3):
+      {INSERT_USER_SYMBOL_JSON}       → Symbol table JSON
+      {INSERT_USER_DB_STRUCTURES}     → Formatted DB sources (all DBs concatenated)
+      {INSERT_RAW_STL_CODE}           → STL code
+      {OUTPUT_INSTRUCTIONS_BLOCK}     → Comment policy instructions
+      {ISSUES_JSON}                   → Issues array (if ! toggle ON, else "[]")
+
+    KEY PROMPT RULES (in addition to Flow 2 rules):
+      - DB variable lookup: uses DB definitions to resolve DBn.DBW4 → "DB_Name".VariableName
+      - Strict symbol fidelity: MUST NOT invent DB member names not in definitions
+      - Pointer-to-array conversion: ONLY when provable from DB layout
+        (requires explicit ARRAY type, matching stride, matching base offset)
+      - If array not provable → keeps PEEK/POKE indirect access
+      - If array is provable → MUST use array indexing (not PEEK/POKE)
+
+    EXECUTION ORDER:
+      1. Main translation (prompt_3) → raw SCL code
+      2. Each DB converted separately (db_translator) → translated DB sources
+      3. Both returned in response
+
+    PROMPT OUTPUT:
+      Raw SCL code with full symbolic access where DB structures allow
+
+    RESPONSE (all flows):
+      {
+        ok: true,
+        sclCode: string,                // Raw verified SCL (no WARN/ASSUME)
+        sclCodeWithWarnAssume: string,   // SCL with injected WARN/ASSUME comments
+        translatedDBs?: [{ dbName, translatedCode }],  // Only Flow 3
+        balance: number,
+        cost: 1000,
+        attempts_used: number,
+        deterministic_report: VerifyResult,
+        functionalitySummary: object | null,
+        llmVerifier?: LlmVerifyResult    // Only if semantic issues remain
+      }
+
+
+---------- 7.6 STEP 6: POST-TRANSLATION SANITIZATION ----------
+
+  Function: sanitizeSclOutput(raw, commentPrefs, promptContext)
+  File:     server/utils/sclSanitizer.ts
+
+  This runs BEFORE the verify+repair pipeline on the raw LLM output.
+
+  WHAT IT DOES:
+    1. Extracts code from markdown fences (```...```) if present
+    2. Strips inline trailing comments (// after code on same line)
+    3. If comments disabled (STRICT SILENCE):
+       - Removes ALL comment-only lines
+    4. If comments enabled:
+       - Keeps code lines intact (strips inline comments)
+       - Keeps comment-only lines ONLY if they start with an allowed prefix
+       - Allowed prefixes determined by enabled toggles:
+         H → "// ---"
+         ? → "// WHY:"
+         ! → "// WARN:" and "// ASSUME:"
+         S → "// STL:"
+    5. Normalizes line endings to \r\n
+
+  INPUT:  Raw LLM output text
+  OUTPUT: Cleaned SCL code
+
+
+---------- 7.7 STEP 7: GATE 1 — Deterministic Verify + Repair ----------
+
+  Orchestrator: verifyRepairDeterministicLoop() in sclDeterministicLoop.ts
+  Verifier:     verifySclDeterministic() in sclDeterministicVerifier.ts
+  Repair:       SCL_DETERMINISTIC_REPAIR_SYSTEM_PROMPT in sclDeterministicRepair.ts
+  Max attempts: 3 (configurable via maxAttempts arg)
+  Repair model: Claude Opus
+
+  LOOP BEHAVIOR:
+    for attempt = 1 to 3:
+      report = verifySclDeterministic(scl, options)
+      if report.ok → return success
+      if attempt == 3 → return failure with current best SCL
+      repaired = LLM repair(brokenScl, report)
+      scl = repaired
+    end
+
+  VERIFIER OPTIONS:
+    {
+      allowComments: boolean,          // false → enforce COMMENTS_FORBIDDEN
+      inputNames: string[],            // e.g., ["StartBtn"] (from symbol table)
+      inputAddresses: string[],        // e.g., ["%I0.0"] (from symbol table)
+      timerStrict: true,               // always true — enforce all timer rules
+      symbolTypes: Record<string,string>  // user-chosen type overrides
+    }
+
+  DETERMINISTIC CHECKS PERFORMED:
+
+    Code                      Severity  Description
+    ------------------------  --------  ------------------------------------------
+    MARKDOWN_FENCE            ERROR     Output contains ``` markdown fences
+    COMMENTS_FORBIDDEN        ERROR     Comments present when policy says no_comments
+    STL_LEAK                  ERROR     STL mnemonics (A, AN, O, ON, L, T, JCN, JU) detected
+    SELF_ASSIGNMENT           ERROR     x := x; pattern detected
+    ASSIGN_TO_INPUT           ERROR     Assignment to input (by name or %I address)
+    TIMER_CALL_IN_IF          ERROR     Timer FB call inside IF..END_IF block
+    TIMER_PROPERTY_ASSIGN     ERROR     Direct assignment to Timer.IN or Timer.PT
+    TIMER_IN_VAR_TEMP         ERROR     Timer instance declared in VAR_TEMP
+    VAR_STATIC_FORBIDDEN      ERROR     VAR STATIC block detected
+    IF_UNBALANCED             ERROR     Unbalanced IF/END_IF blocks
+    S5T_LITERAL_IN_SCL        ERROR     S5T# literal found (should be T#)
+    FORBIDDEN_LEGACY_TIMER    ERROR     Legacy S_ODT/S_OFFDT/S_PULSE/S_PEXT found
+    FAKE_TIMER_COUNTDOWN      ERROR     Scan-dependent countdown pattern (x := x - T#...)
+    TIMER_ET_TYPE_MISMATCH    ERROR     Timer.ET assigned to DINT without TIME_TO_DINT()
+                                        (respects user-chosen symbolTypes)
+
+  REPAIR PROMPT INPUTS:
+    {ORIGINAL_STL}                → Raw STL code
+    {DATA_STRUCTURE_JSON}         → Symbol table JSON
+    {DB_SOURCES_JSON}             → DB structures text (or "[]")
+    {BROKEN_SCL}                  → Current broken SCL
+    {DETERMINISTIC_REPORT_JSON}   → Verifier report (JSON with errors/warnings)
+    {COMMENT_POLICY_JSON}         → Comment policy
+    {EDIT_INTENT_BLOCK}           → Edit intent (only in edit flow, else "")
+
+  REPAIR PROMPT OUTPUT:
+    Corrected SCL code only (no markdown, no explanations)
+
+
+---------- 7.8 STEP 8: GATE 2 — Semantic (LLM) Verify + Repair ----------
+
+  Orchestrator: verifyRepairSemanticLoop() in verifyRepairSemanticLoop.ts
+  Verifier:     llmVerifyUniversal() in llmUniversalVerifier.ts
+  Repair:       llmRepairUniversal() in llmUniversalRepair.ts
+  Max attempts: 2 semantic repair cycles
+  Both use:     Claude Opus
+
+  OVERALL ORCHESTRATION:
+    1. Run Gate 1 (deterministic loop, up to 3 attempts)
+    2. If Gate 1 fails → return failure
+    3. (Edit flow only) Check edit fingerprint preservation
+    4. Run LLM verifier on current SCL
+    5. If verifier says OK → return success
+    6. For attempt = 1 to 2:
+       a. Run LLM repair with verifier report
+       b. Sanitize repaired SCL
+       c. Re-run Gate 1 on repaired SCL
+       d. (Edit flow only) Check edit fingerprint
+       e. Re-run LLM verifier
+       f. If OK → return success
+    7. Return with remaining issues attached
+
+  LLM VERIFIER PROMPT INPUTS:
+    {INSERT_CONTEXT_META_JSON}    → Context meta (mode, CPU, comment policy)
+    {INSERT_USER_SYMBOL_JSON}     → Symbol table JSON
+    {INSERT_USER_DB_STRUCTURES}   → DB structures text
+    {INSERT_RAW_STL_CODE}         → Original STL code
+    {INSERT_CURRENT_SCL_CODE}     → Current SCL to verify
+    {INSERT_USER_EDIT_REQUEST}    → Edit request (edit flow only, else "")
+
+  LLM VERIFIER OUTPUT:
+    {
+      "ok": boolean,
+      "errors": [{ "code", "severity": "ERROR", "message", "line_start", "line_end", "suggested_fix?" }],
+      "warnings": [{ "code", "severity": "WARN", "message", "line_start", "line_end", "suggested_fix?" }]
+    }
+
+  SEMANTIC CHECKS (ALLOWED ISSUE CODES):
+
+    Category                 Code                           Type
+    -----------------------  -----------------------------  -----
+    Formatting/Policy        OUTPUT_NOT_SCL_ONLY            ERROR
+                             COMMENTS_FORBIDDEN             ERROR
+                             COMMENT_PREFIX_FORBIDDEN        ERROR
+                             COMMENT_PREFIX_MISSING          ERROR
+                             STL_LEAK                       ERROR
+                             S5T_LITERAL_LEFTOVER           ERROR
+                             COMPILATION_RISK               WARN
+
+    Symbol/Naming            INVENTED_SYMBOL                ERROR
+                             ASSIGN_TO_INPUT                ERROR
+                             DB_MEMBER_NOT_FOUND            ERROR
+
+    Semantics                RLO_GROUPING_MISMATCH          ERROR
+                             JUMP_SEMANTICS_MISMATCH        ERROR/WARN
+                             TAK_SEMANTICS_MISMATCH         ERROR
+
+    Timers/Counters          TIMER_CALL_IN_IF               ERROR
+                             TIMER_PROPERTY_ASSIGN          ERROR
+                             TIMER_NOT_CALLED_EACH_SCAN     ERROR
+                             FORBIDDEN_LEGACY_TIMER         ERROR
+                             FAKE_TIMER_COUNTDOWN           ERROR
+                             TIMER_ET_TYPE_MISMATCH         ERROR
+                             COUNTER_PROPERTY_ASSIGN        ERROR
+                             COUNTER_SEMANTICS_MISMATCH     ERROR/WARN
+
+    Pointer/Array/Indirect   ARRAY_MAPPING_NOT_PROVABLE     ERROR
+                             ARRAY_STRIDE_MISMATCH          ERROR
+                             POINTER_SEMANTICS_LOST         ERROR
+                             INDIRECT_ACCESS_NEEDS_REVIEW   WARN
+
+  VERIFICATION PROCEDURE (10 steps in order):
+    1. Prepare line map (split SCL into numbered lines)
+    2. Output/policy checks (markdown, STL leak, comment policy)
+    3. Build allowed name sets (from symbol table + DB structures)
+    4. Invented symbol checks (names not in allowed sets)
+    5. Assignment-to-input checks (absolute %I + symbolic)
+    6. STL↔SCL semantic checks (RLO grouping, jump polarity, TAK swap)
+    7. Timer rules (IEC compliance, each-scan calling, legacy checks)
+    8. Counter rules (FB call form, edge semantics)
+    9. Pointer/array provability (stride match, base guard, AR access)
+    10. Compilation risks (undeclared temps, suspicious casts)
+
+  MODE-DEPENDENT BEHAVIOR:
+    - PRIMITIVE mode: skip INVENTED_SYMBOL and symbolic ASSIGN_TO_INPUT
+    - SYMBOLS mode:   check INVENTED_SYMBOL, skip DB_MEMBER_NOT_FOUND
+    - STRUCTURED mode: check everything including DB member verification
+
+  LLM REPAIR PROMPT INPUTS:
+    {INSERT_CONTEXT_META_JSON}    → Context meta JSON
+    {OUTPUT_INSTRUCTIONS_BLOCK}   → Comment policy (AUTHORITATIVE)
+    {INSERT_USER_SYMBOL_JSON}     → Symbol table JSON
+    {INSERT_USER_DB_STRUCTURES}   → DB structures text
+    {INSERT_RAW_STL_CODE}         → Original STL code
+    {INSERT_CURRENT_SCL_CODE}     → Current broken SCL
+    {INSERT_LLM_VERIFIER_JSON}    → Verifier report JSON
+    {INSERT_EDIT_INTENT_BLOCK}    → Edit intent (edit flow only)
+
+  REPAIR RULES:
+    - Minimal diff only — do not rewrite the whole block
+    - Strict symbol fidelity — only allowed names
+    - Only temps allowed: #temp_Val1, #temp_Val2, #temp_Offset
+    - Fix priority: Pointer/Array → Timers → Counters → Jump/RLO → Symbols → Policy
+    - OUTPUT_INSTRUCTIONS_BLOCK is AUTHORITATIVE (overrides everything)
+
+  LLM REPAIR OUTPUT:
+    Patched SCL code only (no markdown, no JSON)
+
+  REPAIR REJECTION:
+    The repair agent rejects output (returns original SCL) if:
+    - Output contains markdown fences (```)
+    - STRICT SILENCE mode but output contains comment markers
+
+
+---------- 7.9 STEP 9: FUNCTIONALITY SUMMARY ----------
+
+  Function: generateFunctionalitySummary() in functionalitySummary.ts
+  Prompt:   functionality_summary.prompt
+  Model:    Claude Sonnet
+  Runs:     After verify+repair pipeline completes successfully
+
+  PROMPT INPUTS:
+    {INSERT_TARGET_CPU}                    → "S7-1200" or "S7-1500"
+    {INSERT_USER_SYMBOL_JSON}              → Symbol table JSON (or "{}")
+    {INSERT_USER_DB_STRUCTURES}            → DB definitions text (or "")
+    {INSERT_TRANSLATED_SCL_CODE}           → Final verified SCL code
+    {INSERT_ORIGINAL_STL_CODE_OR_EMPTY}    → Original STL (or "")
+    {INSERT_ISSUES_JSON_OR_EMPTY}          → Issues array from analyzer (or "[]")
+
+  PROMPT OUTPUT (JSON):
+    {
+      "overview": {
+        "block_type": "FC" | "FB" | "OB" | "unknown",
+        "title": "Short title",
+        "description": "1-3 sentence summary"
+      },
+      "sequences": [
+        {
+          "id": "seq_1",
+          "step": "Step description",
+          "description": "What happens",
+          "scl_anchor": "exact SCL line excerpt"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "out_1",
+          "tag": "Q0.0 / MotorRun",
+          "condition": "When it's driven",
+          "scl_anchor": "..."
+        }
+      ],
+      "timers": [
+        {
+          "id": "tmr_1",
+          "instance": "Timer_T5",
+          "type": "TON",
+          "purpose": "On-delay for motor start",
+          "scl_anchor": "..."
+        }
+      ],
+      "data_blocks": [
+        {
+          "id": "db_1",
+          "db_name": "Motor_Data",
+          "usage": "How it's used",
+          "scl_anchor": "..."
+        }
+      ],
+      "safety_and_interlocks": [
+        {
+          "id": "safe_1",
+          "description": "...",
+          "scl_anchor": "..."
+        }
+      ],
+      "assumptions": [
+        {
+          "id": "asm_1",
+          "assumption": "Timer preset loaded from DB at startup",
+          "reason": "No explicit initialization visible",
+          "scl_anchor": "...",
+          "anchors": [
+            { "kind": "scl_line_contains", "value": "Timer_T5(IN" }
+          ]
+        }
+      ],
+      "warnings": [                              // OPTIONAL section
+        {
+          "id": "wrn_1",
+          "warning": "Motor interlock relies on single sensor",
+          "reason": "...",
+          "scl_anchor": "...",
+          "anchors": [
+            { "kind": "tag_ref", "value": "MotorRun" }
+          ]
+        }
+      ],
+      "dependencies": {                           // Cross-reference report
+        "reads": {
+          "I": ["I0.0 / StartBtn", "I0.1 / StopBtn"],
+          "M": ["M0.0 / RunLatch"],
+          "DB": ["\"Motor_Data\".Speed_SP"],
+          "T": ["Timer_T5.Q", "Timer_T5.ET"]
+        },
+        "writes": {
+          "Q": ["Q0.0 / MotorRun"],
+          "M": ["M0.0 / RunLatch"],
+          "DB": ["\"Motor_Data\".Actual_Speed"]
+        },
+        "dbs_touched": [
+          {
+            "db": "Motor_Data (DB10)",
+            "members_or_offsets": ["Speed_SP (DBW0)", "Actual_Speed (DBW2)"]
+          }
+        ],
+        "flags": {
+          "uses_jumps": false,
+          "uses_indirect_addressing": false
+        },
+        "called_blocks": ["FC10", "FB_Control"],    // or []
+        "tia_checklist": [
+          "Verify Timer_T5 instance exists in instance DB",
+          "Check Motor_Data DB matches expected layout",
+          "Confirm I0.0 wiring matches StartBtn function"
+        ]
+      }
+    }
+
+  VALIDATION:
+    lightValidateSummary() checks:
+    - Is an object (not array, not null)
+    - Has required keys: overview, sequences, outputs, timers, data_blocks,
+      safety_and_interlocks, assumptions
+    - overview is an object
+    - Extra keys (warnings, dependencies) are allowed (not required)
+
+  ANCHORS (for WARN/ASSUME injection):
+    Each assumption and warning includes an "anchors" array with AnchorSpec objects:
+    - { "kind": "scl_line_contains", "value": "..." }  — exact substring match
+    - { "kind": "tag_ref", "value": "..." }             — tag/variable reference
+    - { "kind": "regex", "value": "..." }               — regex pattern
+    - { "kind": "span", "startLine": n, "endLine": m }  — line range
+
+  DISPLAY:
+    Shown in the left panel (user toggles between "STL Input" and "Summary")
+    Rendered by FunctionalitySummaryView component with collapsible sections
+
+
+---------- 7.10 STEP 10: WARN/ASSUME INJECTION ----------
+
+  Function: injectWarnAssumeComments() in injectWarnAssume.ts
+  Runs:     After verify+repair pipeline AND after summary generation
+
+  TWO SOURCES:
+
+    Source 1 — Analyzer Issues (from Step 2):
+      - issues[] array from data structure analysis
+      - Each has { kind: "WARN"|"ASSUME", message: string, anchor: IssueAnchor }
+      - IssueAnchor types: timer, counter, db_address, stl_label, stl_line_contains,
+        memory, input, output, pattern
+      - Produces comments like:
+          // WARN: S5 timer T1 requires IEC conversion
+          // ASSUME: MD20 treated as TIME based on context
+
+    Source 2 — Summary Assumptions/Warnings (from Step 9):
+      - From functionalitySummary.assumptions[] and .warnings[]
+      - Each has anchors: AnchorSpec[] with scl_line_contains, regex, tag_ref, span
+      - Produces comments like:
+          // ASSUME: (summary) Timer preset loaded from DB at startup
+          // WARN: (summary) Motor interlock relies on single sensor
+      - Note the "(summary)" label distinguishing from analyzer-sourced comments
+
+  INJECTION ALGORITHM:
+    1. Split SCL into lines
+    2. For each issue: find target line using anchor matching
+    3. For each summary assumption/warning: find target line using AnchorSpec matching
+    4. Sort injections by target line
+    5. For each target line, insert comment(s) ABOVE the target line
+    6. Deduplication: skip if exact same comment already exists above
+    7. Indentation: matches the target line's indentation
+    8. Truncation: max 120 chars per comment (truncated with …)
+
+  CONSTRAINTS:
+    - No inline trailing comments (always on own line)
+    - No top-of-file warning headers
+    - Indent matches target line
+    - Deduplication within same target line
+
+  API RESPONSE:
+    Both versions returned in every response:
+      sclCode              — raw SCL (no WARN/ASSUME comments)
+      sclCodeWithWarnAssume — SCL with injected WARN/ASSUME comments
+
+  FRONTEND TOGGLE:
+    When ! toggle ON → display sclCodeWithWarnAssume
+    When ! toggle OFF → display sclCode
+    No re-fetch needed — both available client-side
+
+
+---------- 7.11 STEP 11: FINAL OUTPUT ----------
+
+  User sees:
+    - Right panel: Translated SCL code
+    - Left panel: Can toggle between "STL Input" and "Summary" views
+    - Comment toggles (H, ?, !, S) can be adjusted — client-side switching
+    - Copy button for SCL output
+    - Edit input bar below the grid for incremental changes
+
+  Auto-save:
+    Full converter state persisted to localStorage "plcflow_converter_state_v1":
+    - STL input, SCL output, source/target selection
+    - Symbol table edits, DB sources, functionality summary
+    - Restores on page revisit. Cleared on "Clear All".
+
+
+============================================================
+8. EDIT / UPDATE SCL FLOW (Incremental Edits)
+============================================================
+
+After translation, users can make small changes using natural language:
+
+  User types: "Change Timer1 from TON to TOF"
+  User types: "Rename MotorStart to ConveyorEnable"
+  User types: "Add a 2-second delay before the interlock check"
+
+  Endpoint:  POST /api/scl/update
+  Model:     Claude Opus (for SCL edit), Claude Sonnet (for summary update)
+  Prompt:    incremental_update_scl.prompt
+  Cost:      1 credit (1,000) per edit
+
+  REQUEST BODY:
+    {
+      changeRequest: string,           // Natural-language edit instruction
+      currentScl: string,              // Current verified SCL code
+      symbolTableJson: string,         // Symbol table JSON (or "{}")
+      symbolTypes: Record<string,string>,
+      dbDefinitionsText: string,       // DB definitions (or "")
+      originalStl: string,             // Original STL (or "")
+      source: "s7-300",
+      target: "s7-1500",
+      commentPrefs: { ... },
+      previousSummaryJson: string,     // Current summary JSON for incremental update
+      request_id: string
+    }
+
+  PROMPT INPUTS (incremental_update_scl.prompt):
+    {INSERT_TARGET_CPU}              → "S7-1200" or "S7-1500"
+    {INSERT_USER_CHANGE_REQUEST}     → User's change request text
+    {INSERT_CURRENT_SCL_CODE}        → Current SCL code
+    {INSERT_USER_SYMBOL_JSON}        → Symbol table JSON
+    {INSERT_USER_DB_STRUCTURES}      → DB definitions text
+    {INSERT_RAW_STL_CODE_OR_EMPTY}   → Original STL
+    {OUTPUT_INSTRUCTIONS_BLOCK}      → Comment policy instructions
+
+  EDIT PROMPT RULES:
+    - Minimal change policy (HIGHEST PRIORITY): smallest possible edit
+    - Comment preservation: keep all existing comments unless directly incorrect
+    - Strict symbol fidelity: only use names from symbol table / DB definitions / existing SCL
+    - If user asks for a name that doesn't exist → return ok=false
+    - Timer/counter rules: same as translation (no IF wrapping, etc.)
+    - DB/pointer safety: preserve existing PEEK/POKE patterns
+
+  EDIT PROMPT OUTPUT (JSON):
+    {
+      "ok": true,
+      "updated_scl": "...",                    // The modified SCL code
+      "change_log": ["Changed Timer1 type from TON to TOF"]
+    }
+    OR
+    {
+      "ok": false,
+      "rejected_request_reason": "..."         // Why the edit was rejected
+    }
+
+  POST-EDIT PIPELINE:
+    1. Parse LLM response (JSON with ok + updated_scl or rejection)
+    2. If rejected → refund credits, return error
+    3. Sanitize updated SCL (sanitizeSclOutput)
+    4. Run Gate 1 + Gate 2 WITH edit intent injection (see below)
+    5. Check edit fingerprint preservation (see below)
+    6. Generate incremental summary update (see below)
+    7. Inject WARN/ASSUME comments
+    8. Return updated SCL + summary
+
+  EDIT INTENT INJECTION:
+    The user's edit request is threaded through the entire repair pipeline:
+      routes → verifyRepairSemanticLoop → verifyRepairDeterministicLoop → repair prompts
+
+    Both repair prompts receive an EDIT_INTENT block:
+      EDIT_INTENT (HARD CONSTRAINTS — EDIT/UPDATE OPERATION)
+      - user_request: "Change Timer1 from TON to TOF"
+      - do_not_revert: true
+      - preserve_user_patch: "Prefer keeping the user's intended change..."
+      - allowed_changes: "Only change the smallest possible set of lines..."
+      - priority_order:
+          1) Hard deterministic rules (must pass)
+          2) User edit intent (preserve this)
+          3) Everything else
+
+    The semantic verifier receives USER_EDIT_REQUEST as context
+    so it does NOT flag intended changes as errors.
+
+  EDIT FINGERPRINT CHECK:
+    File: server/utils/editFingerprint.ts
+
+    computeEditFingerprint(preEditScl, postEditScl):
+      - Compares pre-edit and post-edit SCL line by line
+      - Identifies lines that changed (via MD5 hashing)
+      - Extracts "key patterns" = non-comment changed lines > 3 chars
+
+    verifyEditFingerprint(fingerprint, repairedScl):
+      - Checks if key patterns from the edit are preserved in repaired SCL
+      - Threshold: if >50% of key patterns are missing → NOT preserved
+      - Returns { preserved: boolean, missingPatterns: string[] }
+
+    If edit is reverted:
+      - EDIT_REVERTED_BY_REPAIR error is injected into the repair pipeline
+      - Forces a re-repair with instruction to restore the user's edit
+      - editRevertedByRepair boolean is returned in API response
+
+  INCREMENTAL SUMMARY UPDATE:
+    Prompt:   incremental_update_summary.prompt
+    Model:    Claude Sonnet
+    Function: generateIncrementalSummary()
+
+    PROMPT INPUTS:
+      {INSERT_TARGET_CPU}                 → Target CPU
+      {INSERT_PREVIOUS_SUMMARY_JSON}      → Current summary JSON
+      {INSERT_USER_SYMBOL_JSON}           → Symbol table
+      {INSERT_USER_DB_STRUCTURES}         → DB definitions
+      {INSERT_TRANSLATED_SCL_CODE_NEW}    → New SCL after edit
+      {INSERT_TRANSLATED_SCL_CODE_OLD}    → Old SCL before edit
+      {INSERT_USER_EDIT_NOTE_OR_EMPTY}    → User's change request text
+
+    OUTPUT: Updated summary JSON (same schema as original)
+
+
+============================================================
+9. VERIFY+REPAIR PIPELINE (Detailed Internals)
+============================================================
+
+The full pipeline is orchestrated by verifyRepairSemanticLoop() which
+wraps both Gate 1 and Gate 2 with edit intent support:
+
+  Input:
+    - originalStl, dataStructureJson, dbSourcesJson, initialScl
+    - commentPolicyJson, allowComments, inputNames, inputAddresses
+    - maxAttempts (default 3), symbolTypes
+    - contextMetaJson, outputInstructionsBlock
+    - userSymbolJson, userDbStructures
+    - commentPrefsForSanitizer, promptContextForSanitizer
+    - (edit only) userEditRequest, preEditScl
+
+  Output (VerifyRepairSemanticResult):
+    Success: { ok: true, scl_final, attempts_used, deterministic_report_final }
+    Failure: { ok: false, scl_current, deterministic_report, attempt, max_attempts }
+    Optional: llmVerifier?, llmVerifierRaw?, editRevertedByRepair?
+
+  SEQUENCE:
+    ┌────────────────────────────────────────────────┐
+    │ 1. Gate 1: Deterministic Loop (up to 3x)       │
+    │    verify → repair → verify → repair → verify  │
+    └─────────────────┬──────────────────────────────┘
+                      │ (if Gate 1 fails → return)
+                      ▼
+    ┌────────────────────────────────────────────────┐
+    │ 2. (Edit only) Check Edit Fingerprint          │
+    │    If >50% patterns missing → repair + re-Gate1│
+    └─────────────────┬──────────────────────────────┘
+                      ▼
+    ┌────────────────────────────────────────────────┐
+    │ 3. LLM Verifier (semantic check)               │
+    │    If OK → return success                       │
+    └─────────────────┬──────────────────────────────┘
+                      │ (if errors found)
+                      ▼
+    ┌────────────────────────────────────────────────┐
+    │ 4. Semantic Repair Loop (up to 2x):            │
+    │    a. LLM Repair                               │
+    │    b. Sanitize repaired SCL                     │
+    │    c. Re-run Gate 1 (full deterministic loop)   │
+    │    d. (Edit) Check fingerprint                  │
+    │    e. Re-run LLM Verifier                       │
+    │    f. If OK → return success                    │
+    └────────────────────────────────────────────────┘
+
+  TOTAL POSSIBLE LLM CALLS PER TRANSLATION:
+    - 1 translation call (prompt_1/2/3)
+    - N DB translation calls (Sonnet, one per DB) [Flow 3 only]
+    - Up to 3 deterministic repair calls (Opus) per Gate 1 run
+    - Up to 2 semantic verify calls (Opus)
+    - Up to 2 semantic repair calls (Opus)
+    - 1 functionality summary call (Sonnet)
+    - Each Gate 1 re-run within semantic loop: up to 3 more deterministic repairs
+    - Plus retries on 429/503/overload (handled by anthropicClient, don't consume loop counters)
+
+  IMPORTANT: Overload retries (429/503/529/5xx) are SEPARATE from the
+  repair loop counters. A single LLM call may be retried up to 6 times
+  due to overload without consuming any repair attempt.
+
+
+============================================================
+10. RETRY & CONCURRENCY INFRASTRUCTURE
+============================================================
+
+File: server/utils/anthropicClient.ts
+
+ALL Anthropic API calls route through:
+  callAnthropicWithBackoff(params: AnthropicCallParams): Promise<AnthropicCallResult>
+
+PARAMS:
+  {
+    model: string,
+    max_tokens: number,
+    temperature: number,
+    system: string,
+    messages: [{ role: "user"|"assistant", content: string }]
+  }
+
+RETRY POLICY:
+  - Exponential backoff with jitter
+  - Retries on: HTTP 429, 503, 529, 5xx, and overloaded_error
+  - Non-retryable errors (4xx except 429) throw immediately
+  - Uses Retry-After header when available (takes max of header vs computed delay)
+
+CONFIG (environment variables):
+  LLM_MAX_ATTEMPTS   — default 6 (max retry attempts per single call)
+  LLM_BASE_DELAY_MS  — default 250 (initial backoff delay)
+  LLM_MAX_DELAY_MS   — default 8000 (maximum backoff delay)
+  LLM_CONCURRENCY    — default 4 (global concurrent call limit)
+
+CONCURRENCY:
+  Global Semaphore class caps parallel model calls to LLM_CONCURRENCY.
+  - acquire() blocks if at capacity
+  - release() in finally block (always releases)
+
+FAILURE:
+  - Exhausted retries throw Error with request_id attached
+  - Routes return HTTP 503 with request_id to frontend
+
+HELPER:
+  getAnthropicTextContent(message): string
+  - Extracts text from first text content block in Anthropic response
+
+
+============================================================
+11. STRIPE PRICING & CREDITS
+============================================================
+
+MODE: LIVE (USD)
+
+PRICE IDS (stored as secrets):
+  STRIPE_PRICE_STARTER  — Monthly starter plan price
+  STRIPE_PRICE_PRO      — Monthly pro plan price
+  STRIPE_PRICE_OVERAGE  — Metered overage price (per credit)
+
+ENDPOINTS:
+  GET  /api/prices           → Fetches live prices from Stripe (no hardcoded amounts)
+  POST /api/stripe/checkout  → Creates Stripe Checkout Session (subscription + overage)
+  POST /api/stripe/portal    → Creates Stripe Billing Portal session
+  POST /api/stripe/webhook   → Receives Stripe webhook events
+
+WEBHOOK EVENTS HANDLED:
+  checkout.session.completed    → Activates subscription, grants plan credits
+  customer.subscription.updated → Updates plan/status, grants/adjusts credits
+  customer.subscription.deleted → Deactivates subscription
+
+CHECKOUT SESSION:
+  - Mode: subscription
+  - Line items: [plan price (qty 1), overage price (metered)]
+  - Success URL: /subscribe?success=1
+  - Cancel URL: /subscribe?canceled=1
+  - Server-side redirect (no frontend publishable key needed)
+
+WEBHOOK PROCESSING:
+  Uses express.raw() for raw body parsing.
+  Verifies signature with STRIPE_WEBHOOK_SECRET.
+  Extracts plan type from subscription items by matching price IDs.
+  Updates profiles table with plan, plan_status, stripe_customer_id,
+  stripe_overage_subscription_item_id.
+
+
+============================================================
+12. PLCFLOW AI ASSISTANT (Chat)
+============================================================
+
+  Endpoint:  POST /api/chat
+  Prompt:    plcflow_assistant.prompt
+  Model:     Claude Sonnet
+  Cost:      1 credit (1,000) per message
+
+  REQUEST BODY:
+    {
+      messages: [{ role: "user"|"assistant", content: string }],
+      request_id: string
+    }
+
+  The assistant is scoped to PLC programming and industrial automation.
+  It knows about the PLCflow converter workflow and can explain:
+    - How the conversion works
+    - What specific STL instructions translate to
+    - How to use comment toggles
+    - Why certain patterns appear in the output
+    - How to import/use the output in TIA Portal
+    - General PLC programming questions
+
+  SCOPE LIMITATIONS:
+    - Strictly limited to PLC/automation topics
+    - Redirects off-topic questions
+    - Must reference official manufacturer documentation for:
+      wiring, safety, hardware, networking, commissioning
+
+  The prompt includes a comprehensive description of the PLCflow
+  converter workflow so the assistant can answer questions about
+  the tool itself.
+
+
+============================================================
+13. COMPLETE API ENDPOINT REFERENCE
+============================================================
+
+HEALTH & CONFIG:
+  GET  /health                    → { ok: true }
+  GET  /health/supabase           → Supabase connection check
+  GET  /api/config/supabase       → Public Supabase URL + anon key
+
+AUTH & SESSION:
+  POST /api/session/init          → Init anon session, grant free credits
+  POST /api/auth/merge-anon       → Merge anon credits to user account
+  POST /api/auth/signup-bonus     → Grant one-time signup bonus
+  GET  /api/balance               → Get current credit balance + plan info
+
+TRANSLATION (Wizard Flow):
+  POST /api/stl/analyze           → Step 2: Data structure analysis
+  POST /api/stl/translate-raw     → Flow 1: Primitive translation
+  POST /api/stl/translate-mixed   → Flow 2: Symbol table translation
+  POST /api/stl/translate-full    → Flow 3: Full translation with DB sources
+  POST /api/scl/update            → Incremental SCL edit
+
+LEGACY:
+  POST /api/translate             → Legacy translation (pre-wizard)
+  POST /api/convert               → Legacy conversion endpoint
+
+TOOLS:
+  POST /api/scl-rename            → Rename identifiers in SCL code
+  POST /api/chat                  → PLCflow Assistant chat
+  POST /api/contact               → Contact form submission (via Resend email)
+
+STRIPE:
+  GET  /api/prices                → Live pricing from Stripe
+  POST /api/stripe/checkout       → Create checkout session
+  POST /api/stripe/portal         → Create billing portal session
+  POST /api/stripe/webhook        → Stripe webhook handler
+  GET  /api/stripe/debug          → Debug Stripe configuration
+
+
+============================================================
+14. PROMPT FILE INVENTORY
+============================================================
+
+File                                     Purpose                            Used By
+---------------------------------------  ----------------------------------  -------------------------
+stl{S}_scl{T}_data_structure.prompt      Data structure analysis             POST /api/stl/analyze
+stl{S}_scl{T}_prompt_1.prompt            Raw/primitive translation           POST /api/stl/translate-raw
+stl{S}_scl{T}_prompt_2.prompt            Symbol table translation            POST /api/stl/translate-mixed
+stl{S}_scl{T}_prompt_3.prompt            Full translation (symbols + DBs)    POST /api/stl/translate-full
+stl{S}_scl{T}_db_translator.prompt       DB source conversion                POST /api/stl/translate-full
+sclDeterministicRepair.ts                Deterministic repair agent          Gate 1 repair loop
+universalLlmVerifier.prompt.ts           Semantic LLM verifier               Gate 2 verify
+universalRepairAgent.prompt.ts           Semantic LLM repair agent           Gate 2 repair
+functionality_summary.prompt             Functionality summary generation    Post-pipeline
+incremental_update_scl.prompt            Incremental SCL edit                POST /api/scl/update
+incremental_update_summary.prompt        Incremental summary update          POST /api/scl/update
+plcflow_assistant.prompt                 PLCflow AI Assistant                POST /api/chat
+
+{S} = 300|400, {T} = 1200|1500 (4 variants each = 20 prompt files total)
+
+PLACEHOLDER REFERENCE:
+  {INSERT_RAW_STL_CODE_HERE}               STL code (analyze, prompt_1, prompt_2)
+  {INSERT_RAW_STL_CODE}                    STL code (prompt_3, verifier, repair)
+  {INSERT_USER_FILLED_JSON_OR_CSV_HERE}    Symbol table (prompt_2)
+  {INSERT_USER_SYMBOL_JSON}                Symbol table (prompt_3, verifier, repair, summary)
+  {INSERT_USER_DB_STRUCTURES}              DB definitions text (prompt_3, verifier, repair, summary)
+  {OUTPUT_INSTRUCTIONS_BLOCK}              Comment policy instructions (all translation prompts, repair)
+  {ISSUES_JSON}                            Analyzer issues array (prompt_2, prompt_3)
+  {INSERT_DB_SYMBOL_NAME}                  DB symbolic name (db_translator)
+  {INSERT_OPTIMIZED_ACCESS_TRUE_OR_FALSE}  Optimized access flag (db_translator)
+  {INSERT_OLD_DB_SOURCE_CODE}              Old DB source (db_translator)
+  {INSERT_CONTEXT_META_JSON}               Context meta JSON (verifier, repair)
+  {INSERT_CURRENT_SCL_CODE}                Current SCL (verifier, repair, edit)
+  {INSERT_LLM_VERIFIER_JSON}               Verifier report (repair only)
+  {INSERT_USER_EDIT_REQUEST}               Edit request text (verifier, edit context)
+  {INSERT_EDIT_INTENT_BLOCK}               Edit intent block (repair only)
+  {ORIGINAL_STL}                           STL code (deterministic repair)
+  {DATA_STRUCTURE_JSON}                    Symbol table (deterministic repair)
+  {DB_SOURCES_JSON}                        DB sources (deterministic repair)
+  {BROKEN_SCL}                             Broken SCL (deterministic repair)
+  {DETERMINISTIC_REPORT_JSON}              Verifier report (deterministic repair)
+  {COMMENT_POLICY_JSON}                    Comment policy (deterministic repair)
+  {EDIT_INTENT_BLOCK}                      Edit intent (deterministic repair)
+  {INSERT_TARGET_CPU}                      Target CPU (summary, edit)
+  {INSERT_TRANSLATED_SCL_CODE}             SCL code (summary)
+  {INSERT_ORIGINAL_STL_CODE_OR_EMPTY}      STL code (summary)
+  {INSERT_ISSUES_JSON_OR_EMPTY}            Issues (summary)
+  {INSERT_USER_CHANGE_REQUEST}             Change request (edit)
+  {INSERT_PREVIOUS_SUMMARY_JSON}           Previous summary (incremental summary)
+  {INSERT_TRANSLATED_SCL_CODE_NEW}         New SCL (incremental summary)
+  {INSERT_TRANSLATED_SCL_CODE_OLD}         Old SCL (incremental summary)
+  {INSERT_USER_EDIT_NOTE_OR_EMPTY}         Edit note (incremental summary)
+
+
+============================================================
+15. UTILITY FILE INVENTORY
+============================================================
+
+File                                Purpose
+----------------------------------  --------------------------------------------------
+server/utils/anthropicClient.ts     Central LLM call wrapper with retry + concurrency
+server/utils/commentPrefs.ts        Comment preference types, parsing, defaults
+server/utils/outputInstructions.ts  Builds dynamic OUTPUT_INSTRUCTIONS_BLOCK for prompts
+server/utils/sclSanitizer.ts        Post-LLM sanitization (strip disallowed comments)
+server/utils/editFingerprint.ts     Edit diff fingerprinting + preservation checking
+server/utils/injectWarnAssume.ts    Post-pipeline WARN/ASSUME comment injection
+server/utils/renderPrompt.ts        Template renderer (placeholder → value substitution)
+server/utils/functionalitySummary.ts  Summary generation + incremental update
+server/utils/renameSclIdentifiers.ts  SCL identifier rename utility
+
+server/verify/sclDeterministicVerifier.ts   Rule-based SCL verifier (Gate 1)
+server/verify/sclDeterministicLoop.ts       Gate 1 verify→repair loop orchestrator
+server/verify/llmUniversalVerifier.ts       LLM semantic verifier (Gate 2)
+server/verify/llmUniversalRepair.ts         LLM semantic repair agent (Gate 2)
+server/verify/verifyRepairSemanticLoop.ts    Full pipeline orchestrator (Gate 1 + Gate 2)
+
+
+============================================================
+16. DATA FLOW DIAGRAM
+============================================================
+
+  User STL Input
+      │
+      ├── Select source CPU (S7-300 or S7-400)
+      ├── Select target CPU (S7-1200 or S7-1500)
+      │
+      ▼
+  ┌─────────────────────────────────────────────────────────┐
+  │ [STEP 2] POST /api/stl/analyze                          │
+  │   Prompt: {prefix}data_structure.prompt                  │
+  │   Model:  Claude Sonnet                                  │
+  │   Input:  STL code                                       │
+  │   Output: { inputs, outputs, memory, timers, counters,   │
+  │            symbols, dbs, issues[] }                      │
+  └───────────────────────┬─────────────────────────────────┘
+                          │
+                          ▼
+  ┌─────────────────────────────────────────────────────────┐
+  │ [STEP 3] Symbol Table Review & Edit (User Modal)         │
+  │   User edits: names, types, add/remove entries           │
+  │   Output: symbolTable + symbolTypes                      │
+  └───────────────────────┬─────────────────────────────────┘
+                          │
+          ┌───────────────┼───────────────────┐
+          │               │                   │
+          ▼               ▼                   ▼
+    No DB sources    DB sources +         DB sources +
+    OR unchanged     optimized/classic    unchanged mode
+          │               │                   │
+          │               ▼                   │
+          │  ┌─────────────────────────┐      │
+          │  │ [STEP 4] DB Translation │      │
+          │  │  Per DB: db_translator  │      │
+          │  │  Model: Claude Sonnet   │      │
+          │  └───────────┬─────────────┘      │
+          │              │                    │
+          ▼              ▼                    ▼
+  ┌──────────────┐ ┌──────────────┐   ┌──────────────┐
+  │ Flow 1: Raw  │ │ Flow 3: Full │   │ Flow 2: Mixed│
+  │ prompt_1     │ │ prompt_3     │   │ prompt_2     │
+  │ PRIMITIVE    │ │ STRUCTURED   │   │ SYMBOLS      │
+  │ Claude Opus  │ │ Claude Opus  │   │ Claude Opus  │
+  └──────┬───────┘ └──────┬───────┘   └──────┬───────┘
+         │                │                   │
+         └────────────────┼───────────────────┘
+                          │
+                          ▼
+  ┌─────────────────────────────────────────────────────────┐
+  │ [STEP 6] sanitizeSclOutput()                             │
+  │   Strip markdown fences, enforce comment policy           │
+  └───────────────────────┬─────────────────────────────────┘
+                          │
+                          ▼
+  ┌─────────────────────────────────────────────────────────┐
+  │ [STEP 7] Gate 1: Deterministic Verify + Repair           │
+  │   Verifier: verifySclDeterministic() (rule-based)        │
+  │   Repair:   Claude Opus (up to 3 attempts)               │
+  │   14 deterministic checks                                │
+  └───────────────────────┬─────────────────────────────────┘
+                          │
+                          ▼
+  ┌─────────────────────────────────────────────────────────┐
+  │ [STEP 8] Gate 2: Semantic (LLM) Verify + Repair          │
+  │   Verifier: Claude Opus (universalLlmVerifier.prompt)    │
+  │   Repair:   Claude Opus (universalRepairAgent.prompt)    │
+  │   20+ semantic checks, up to 2 repair attempts           │
+  │   Each repair re-runs Gate 1                             │
+  └───────────────────────┬─────────────────────────────────┘
+                          │
+                          ▼
+  ┌─────────────────────────────────────────────────────────┐
+  │ [STEP 9] Functionality Summary                           │
+  │   Prompt: functionality_summary.prompt                   │
+  │   Model:  Claude Sonnet                                  │
+  │   Output: JSON with 7+1+1 sections (overview, sequences, │
+  │           outputs, timers, data_blocks,                   │
+  │           safety_and_interlocks, assumptions,             │
+  │           warnings?, dependencies)                       │
+  └───────────────────────┬─────────────────────────────────┘
+                          │
+                          ▼
+  ┌─────────────────────────────────────────────────────────┐
+  │ [STEP 10] WARN/ASSUME Injection                          │
+  │   Source 1: Analyzer issues[] (from Step 2)              │
+  │   Source 2: Summary assumptions[]/warnings[] (Step 9)    │
+  │   Output: sclCodeWithWarnAssume                          │
+  └───────────────────────┬─────────────────────────────────┘
+                          │
+                          ▼
+  ┌─────────────────────────────────────────────────────────┐
+  │ [STEP 11] Final SCL Output                               │
+  │   Both versions returned:                                │
+  │     sclCode              (raw, no WARN/ASSUME)           │
+  │     sclCodeWithWarnAssume (with WARN/ASSUME)             │
+  │   + functionalitySummary                                 │
+  │   + translatedDBs (Flow 3 only)                          │
+  │   + deterministic_report                                 │
+  │   + llmVerifier (if issues remain)                       │
+  │   + balance, cost, attempts_used                         │
+  └───────────────────────┬─────────────────────────────────┘
+                          │
+      ┌───────────────────┼───────────────────┐
+      │                   │                   │
+      ▼                   ▼                   ▼
+  Toggle comments    View Summary        Copy output
+  (client-side,      (left panel)
+   no re-fetch)
+                          │
+                          ▼
+  ┌─────────────────────────────────────────────────────────┐
+  │ [EDIT FLOW] User types change request                    │
+  │   POST /api/scl/update                                   │
+  │   Model: Claude Opus (SCL edit)                          │
+  └───────────────────────┬─────────────────────────────────┘
+                          │
+                          ▼
+  ┌─────────────────────────────────────────────────────────┐
+  │ Sanitize → Gate 1 + Gate 2 (with Edit Intent Injection)  │
+  │ + Edit Fingerprint Check (>50% pattern preservation)     │
+  └───────────────────────┬─────────────────────────────────┘
+                          │
+                          ▼
+  ┌─────────────────────────────────────────────────────────┐
+  │ Incremental Summary Update                               │
+  │   Prompt: incremental_update_summary.prompt              │
+  │   Model:  Claude Sonnet                                  │
+  └───────────────────────┬─────────────────────────────────┘
+                          │
+                          ▼
+  ┌─────────────────────────────────────────────────────────┐
+  │ WARN/ASSUME Re-injection → Updated SCL Output            │
+  │ + editRevertedByRepair flag                              │
+  └─────────────────────────────────────────────────────────┘
+
+
+============================================================
+END OF COMPREHENSIVE SYSTEM REFERENCE
 ============================================================
