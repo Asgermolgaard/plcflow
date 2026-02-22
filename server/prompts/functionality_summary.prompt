@@ -138,38 +138,13 @@ JSON OUTPUT SCHEMA (MUST MATCH)
         { "kind": "scl_line_contains", "value": "" }
       ]
     }
-  ],
-  "cross_reference": {
-    "reads": [],
-    "writes": [],
-    "db_accesses": [
-      { "db": "", "offsets_or_members": [] }
-    ],
-    "uses_jumps": false,
-    "jump_labels": [],
-    "uses_indirect_addressing": false,
-    "indirect_details": "",
-    "called_blocks": [],
-    "tia_checklist": []
-  }
+  ]
 }
 
 NOTES ON "warnings" SECTION:
 - Use warnings for potential issues, behavioral differences between source and target CPU, or risky patterns.
 - Only include if genuinely warranted. An empty array [] is acceptable if there are no warnings.
 - Each warning follows the same anchor rules as assumptions.
-
-NOTES ON "cross_reference" SECTION:
-- "reads": Array of strings listing all input/memory/DB addresses the block READS from (e.g., "%I0.0", "%MW10", "DB5.DBW0", "MyMotor_Speed"). Use symbolic names if available from symbol_table_json, else raw addresses.
-- "writes": Array of strings listing all addresses the block WRITES to (e.g., "%Q0.1", "%MW20", "DB5.DBW4").
-- "db_accesses": Array of objects, one per DB touched. Each has "db" (DB name or number) and "offsets_or_members" (array of member names or offsets like "DBW0", "DBD4", ".Speed", ".Status").
-- "uses_jumps": Boolean — true if the original STL uses JU, JC, JCN, JCB, JNB, JBI, JNBI, JL, LOOP, or similar jump instructions.
-- "jump_labels": Array of label strings used in jumps (e.g., ["M001", "NEXT", "END"]).
-- "uses_indirect_addressing": Boolean — true if the code uses AR1, AR2, pointer registers, or indirect DB access patterns like DBW[AR1,P#0.0].
-- "indirect_details": Short description of how indirect addressing is used, or "" if not used.
-- "called_blocks": Array of strings listing any FC, FB, SFC, SFB blocks that are CALLed (e.g., ["FC10", "FB100", "SFC64"]).
-- "tia_checklist": Array of short action items for the user to verify after importing to TIA Portal (e.g., "Verify DB5 structure matches", "Check Timer T1 preset value", "Confirm FC10 is available in project").
-- This section must always be present. Use empty arrays / false / "" for fields that don't apply.
 
 OUTPUT
 Return the Functionality Summary JSON only.

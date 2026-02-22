@@ -61,11 +61,7 @@ Preferred communication style: Simple, everyday language.
 3. **API Request Pattern**: Centralized `apiRequest` function with error handling in `queryClient.ts`
 4. **Dynamic Prompt Architecture**: STL-to-SCL conversion uses source/target-specific prompts loaded dynamically based on conversion path (e.g., `stl300_scl1500_prompt_2.prompt`)
 5. **Comment Selection System**: Four configurable comment toggles (H=Section headers, ?=Logic explanations, !=Warnings & assumptions, S=Original STL) control SCL output. Preferences stored in localStorage with key "plcflow_comment_prefs_v3".
-6. **Converter Auto-Save**: Full converter state (STL input, SCL output, source/target selection, symbol table edits, functionality summary, DB handling choice, etc.) is automatically persisted to localStorage under key "plcflow_converter_state_v1". State restores on page revisit. Cleared on "Clear All".
-7. **DB Handling Option**: 3-choice radio in the Data Variables modal (localStorage key "plcflow_db_handling_v2"):
-   - "unchanged" → Keep Data Blocks unchanged (no DB conversion, SCL uses DBW/DBD/DBX offsets). Routes to translate-mixed (Path 2).
-   - "classic" → Generate DBs with Classic layout (optimized access = FALSE). Routes to translate-full (Path 3).
-   - "optimized" → Generate DBs with Optimized layout (optimized access = TRUE, recommended). Routes to translate-full (Path 3).
+6. **Converter Auto-Save**: Full converter state (STL input, SCL output, source/target selection, symbol table edits, functionality summary, etc.) is automatically persisted to localStorage under key "plcflow_converter_state_v1". State restores on page revisit. Cleared on "Clear All".
 
 ### Comment System Architecture
 - **UI Component**: `CommentSquares.tsx` - Four toggle buttons (H, ?, !, S) for selecting comment types
@@ -125,8 +121,7 @@ After LLM translation, all SCL output goes through a two-stage verification pipe
 After translation, the system generates a JSON-based "Functionality Summary" from the SCL output:
 - **Prompt**: `server/prompts/functionality_summary.prompt` - Generates structured summary with 7+1 sections
 - **Helper**: `server/utils/functionalitySummary.ts` - `generateFunctionalitySummary()` and `generateIncrementalSummary()`
-- **Summary JSON Schema**: `overview`, `sequences`, `outputs`, `timers`, `data_blocks`, `safety_and_interlocks`, `assumptions`, `warnings` (optional), `cross_reference` (optional)
-- **Cross-Reference Section**: `cross_reference` contains `reads[]`, `writes[]`, `db_accesses[]` (db + offsets_or_members), `uses_jumps`, `jump_labels[]`, `uses_indirect_addressing`, `indirect_details`, `called_blocks[]`, `tia_checklist[]`
+- **Summary JSON Schema**: `overview`, `sequences`, `outputs`, `timers`, `data_blocks`, `safety_and_interlocks`, `assumptions`, `warnings` (optional)
 - **Frontend Component**: `client/src/components/functionality-summary-view.tsx` - Collapsible sections with anchor chips
 - **Left Panel Toggle**: After translation completes, the left panel toggles between "STL Input" and "Summary" views
 - **Incremental SCL Update**: `POST /api/scl/update` accepts a natural-language change request + current SCL, returns updated SCL + updated summary
