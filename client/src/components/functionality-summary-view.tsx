@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ChevronDown, ChevronRight, Zap, ArrowRight, Timer, Database, Shield, AlertTriangle, Cpu, Copy, Check } from "lucide-react";
+import { ChevronDown, ChevronRight, Zap, ArrowRight, Timer, Database, Shield, AlertTriangle, Cpu, Copy, Check, GitBranch, CheckSquare } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 
@@ -83,6 +83,23 @@ interface WarningItem {
   anchors?: AnchorSpec[];
 }
 
+interface DbAccessItem {
+  db: string;
+  offsets_or_members: string[];
+}
+
+interface CrossReference {
+  reads: string[];
+  writes: string[];
+  db_accesses: DbAccessItem[];
+  uses_jumps: boolean;
+  jump_labels: string[];
+  uses_indirect_addressing: boolean;
+  indirect_details: string;
+  called_blocks: string[];
+  tia_checklist: string[];
+}
+
 export interface FunctionalitySummary {
   overview: Overview;
   sequences: Sequence[];
@@ -92,6 +109,7 @@ export interface FunctionalitySummary {
   safety_and_interlocks: SafetyItem[];
   assumptions: AssumptionItem[];
   warnings?: WarningItem[];
+  cross_reference?: CrossReference;
 }
 
 function CollapsibleSection({ title, icon, count, children, defaultOpen = false }: {
@@ -149,6 +167,120 @@ function SignalBadges({ label, items }: { label: string; items: string[] }) {
         ))}
       </div>
     </div>
+  );
+}
+
+function CrossReferenceSection({ xref }: { xref: CrossReference }) {
+  const hasContent = (xref.reads?.length || 0) > 0 ||
+    (xref.writes?.length || 0) > 0 ||
+    (xref.db_accesses?.length || 0) > 0 ||
+    xref.uses_jumps ||
+    xref.uses_indirect_addressing ||
+    (xref.called_blocks?.length || 0) > 0 ||
+    (xref.tia_checklist?.length || 0) > 0;
+
+  if (!hasContent) return null;
+
+  const itemCount = (xref.reads?.length || 0) + (xref.writes?.length || 0) +
+    (xref.db_accesses?.length || 0) + (xref.called_blocks?.length || 0) +
+    (xref.tia_checklist?.length || 0) +
+    (xref.uses_jumps ? 1 : 0) + (xref.uses_indirect_addressing ? 1 : 0);
+
+  return (
+    <>
+      <CollapsibleSection
+        title="Dependencies / Cross-Reference"
+        icon={<GitBranch className="w-3.5 h-3.5 text-cyan-500" />}
+        count={itemCount}
+        defaultOpen
+      >
+        <div className="space-y-3">
+          {(xref.reads?.length || 0) > 0 && (
+            <div>
+              <span className="text-[10px] text-muted-foreground font-medium uppercase tracking-wide">Reads</span>
+              <div className="flex flex-wrap gap-1 mt-1">
+                {xref.reads.map((r, i) => (
+                  <Badge key={i} variant="outline" className="text-[10px] font-mono py-0" data-testid={`badge-xref-read-${i}`}>{r}</Badge>
+                ))}
+              </div>
+            </div>
+          )}
+          {(xref.writes?.length || 0) > 0 && (
+            <div>
+              <span className="text-[10px] text-muted-foreground font-medium uppercase tracking-wide">Writes</span>
+              <div className="flex flex-wrap gap-1 mt-1">
+                {xref.writes.map((w, i) => (
+                  <Badge key={i} variant="outline" className="text-[10px] font-mono py-0" data-testid={`badge-xref-write-${i}`}>{w}</Badge>
+                ))}
+              </div>
+            </div>
+          )}
+          {(xref.db_accesses?.length || 0) > 0 && (
+            <div>
+              <span className="text-[10px] text-muted-foreground font-medium uppercase tracking-wide">DB Accesses</span>
+              <div className="space-y-1.5 mt-1">
+                {xref.db_accesses.map((dba, i) => (
+                  <div key={i} className="rounded-md border bg-card p-2">
+                    <span className="text-xs font-medium font-mono">{dba.db}</span>
+                    {(dba.offsets_or_members?.length || 0) > 0 && (
+                      <div className="flex flex-wrap gap-1 mt-1">
+                        {dba.offsets_or_members.map((m, j) => (
+                          <Badge key={j} variant="secondary" className="text-[10px] font-mono py-0">{m}</Badge>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+          {(xref.uses_jumps || (xref.jump_labels?.length || 0) > 0) && (
+            <div>
+              <span className="text-[10px] text-muted-foreground font-medium uppercase tracking-wide">Jumps</span>
+              <p className="text-[11px] text-muted-foreground mt-0.5">
+                {xref.uses_jumps ? "Uses jump instructions" : "No jumps"}
+                {(xref.jump_labels?.length || 0) > 0 && ` — Labels: ${xref.jump_labels.join(", ")}`}
+              </p>
+            </div>
+          )}
+          {xref.uses_indirect_addressing && (
+            <div>
+              <span className="text-[10px] text-muted-foreground font-medium uppercase tracking-wide">Indirect Addressing</span>
+              <p className="text-[11px] text-muted-foreground mt-0.5">
+                {xref.indirect_details || "Uses AR1/AR2 or pointer-based access"}
+              </p>
+            </div>
+          )}
+          {(xref.called_blocks?.length || 0) > 0 && (
+            <div>
+              <span className="text-[10px] text-muted-foreground font-medium uppercase tracking-wide">Called Blocks</span>
+              <div className="flex flex-wrap gap-1 mt-1">
+                {xref.called_blocks.map((b, i) => (
+                  <Badge key={i} variant="outline" className="text-[10px] font-mono py-0" data-testid={`badge-xref-called-${i}`}>{b}</Badge>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      </CollapsibleSection>
+      {(xref.tia_checklist?.length || 0) > 0 && (
+        <CollapsibleSection
+          title="TIA Portal Checklist"
+          icon={<CheckSquare className="w-3.5 h-3.5 text-emerald-500" />}
+          count={xref.tia_checklist.length}
+          defaultOpen
+        >
+          <ul className="space-y-1.5">
+            {xref.tia_checklist.map((item, i) => (
+              <li key={i} className="flex items-start gap-2 text-[11px] text-muted-foreground" data-testid={`checklist-item-${i}`}>
+                <CheckSquare className="w-3 h-3 mt-0.5 flex-shrink-0 text-emerald-500/60" />
+                <span>{item}</span>
+              </li>
+            ))}
+          </ul>
+        </CollapsibleSection>
+      )}
+    </>
   );
 }
 
@@ -336,6 +468,8 @@ export function FunctionalitySummaryView({ summary }: { summary: FunctionalitySu
             </div>
           ))}
         </CollapsibleSection>
+
+        {summary.cross_reference && <CrossReferenceSection xref={summary.cross_reference} />}
       </div>
     </div>
   );

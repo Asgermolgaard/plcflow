@@ -74,6 +74,7 @@ interface DataStructure {
 type StlSourceType = "s7-300" | "s7-400";
 type SclTargetType = "s7-1200" | "s7-1500";
 type ConversionMode = "legacy" | "wizard";
+type DbHandling = "unchanged" | "classic" | "optimized";
 
 const STL_SOURCE_LABELS: Record<StlSourceType, string> = {
   "s7-300": "Siemens S7-300 STL",
@@ -106,6 +107,7 @@ interface SavedConverterState {
   leftPanel: "stl" | "summary";
   outputTab: "scl" | "datablocks";
   translationContext: PromptContext;
+  dbHandling?: DbHandling;
 }
 
 function loadSavedState(): SavedConverterState | null {
@@ -162,12 +164,20 @@ export default function Converter() {
   const [commentPrefs, setCommentPrefs] = useState<CommentPrefs>(loadCommentPrefs);
   const [translationContext, setTranslationContext] = useState<PromptContext>(s?.translationContext ?? { isPrimitive: false, hasDataStructure: false });
 
+  const [dbHandling, setDbHandling] = useState<DbHandling>(() => {
+    if (s?.dbHandling) return s.dbHandling;
+    if (typeof window === "undefined") return "optimized";
+    const stored = window.localStorage.getItem("plcflow_db_handling_v2");
+    if (stored === "unchanged" || stored === "classic" || stored === "optimized") return stored;
+    return "optimized";
+  });
+
   useEffect(() => {
     const state: SavedConverterState = {
       stlInput, sclOutput, sclCodeWithWarnAssume, stlSource, sclTarget,
       translatedDBs, dataStructure, editedInputs, editedOutputs, editedMemory,
       editedTimers, editedCounters, editedDbs, editedSymbols,
-      functionalitySummary, leftPanel, outputTab, translationContext,
+      functionalitySummary, leftPanel, outputTab, translationContext, dbHandling,
     };
     try {
       window.localStorage.setItem(CONVERTER_STORAGE_KEY, JSON.stringify(state));
@@ -175,19 +185,11 @@ export default function Converter() {
   }, [stlInput, sclOutput, sclCodeWithWarnAssume, stlSource, sclTarget,
       translatedDBs, dataStructure, editedInputs, editedOutputs, editedMemory,
       editedTimers, editedCounters, editedDbs, editedSymbols,
-      functionalitySummary, leftPanel, outputTab, translationContext]);
-  
-  // Optimized Access preference for DB translation (localStorage persisted)
-  const [optimizedAccess, setOptimizedAccess] = useState<boolean>(() => {
-    if (typeof window === "undefined") return true;
-    const stored = window.localStorage.getItem("plcflow_db_optimized_access_default");
-    return stored === null ? true : stored === "true";
-  });
-  
-  // Save optimized access preference when it changes
+      functionalitySummary, leftPanel, outputTab, translationContext, dbHandling]);
+
   useEffect(() => {
-    window.localStorage.setItem("plcflow_db_optimized_access_default", String(optimizedAccess));
-  }, [optimizedAccess]);
+    window.localStorage.setItem("plcflow_db_handling_v2", dbHandling);
+  }, [dbHandling]);
   
   // Save comment preferences when they change
   const handleCommentPrefsChange = useCallback((newPrefs: CommentPrefs) => {
@@ -640,6 +642,12 @@ export default function Converter() {
     setIsEditMode(false);
     const symbolTable = buildSymbolTable();
     const symbolTypes = buildSymbolTypeMap();
+
+    if (dbHandling === "unchanged") {
+      translateMixedMutation.mutate({ stlCode: stlInput, symbolTable, symbolTypes });
+      return;
+    }
+
     const dbSources = [
       ...editedDbs
         .filter(db => db.db_source.trim().length > 0)
@@ -658,9 +666,9 @@ export default function Converter() {
     if (dbSources.length === 0) {
       translateMixedMutation.mutate({ stlCode: stlInput, symbolTable, symbolTypes });
     } else {
-      translateFullMutation.mutate({ stlCode: stlInput, symbolTable, symbolTypes, dbSources, optimizedAccessFlag: optimizedAccess });
+      translateFullMutation.mutate({ stlCode: stlInput, symbolTable, symbolTypes, dbSources, optimizedAccessFlag: dbHandling === "optimized" });
     }
-  }, [editedDbs, editedSymbols, stlInput, buildSymbolTable, buildSymbolTypeMap, translateMixedMutation, translateFullMutation, optimizedAccess]);
+  }, [editedDbs, editedSymbols, stlInput, buildSymbolTable, buildSymbolTypeMap, translateMixedMutation, translateFullMutation, dbHandling]);
 
   // Edit mode handlers (post-translation editing)
   const handleEditDataStructure = useCallback(() => {
@@ -1430,61 +1438,66 @@ export default function Converter() {
           </DialogHeader>
           
           <div className="py-4 space-y-4">
-            {/* Optimized Access Toggle */}
-            <div className="p-3 rounded-lg bg-muted/50 border border-border">
-              <div className="flex items-center justify-between gap-4">
-                <div className="flex-1">
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm font-medium">Optimized access</span>
-                    <span className="text-xs text-muted-foreground">(recommended)</span>
+            <div className="p-3 rounded-lg bg-muted/50 border border-border space-y-3">
+              <span className="text-sm font-medium">Data Block Handling</span>
+              <div className="space-y-2">
+                <label className="flex items-start gap-3 cursor-pointer rounded-md p-2 hover:bg-muted/60 transition-colors" data-testid="radio-db-unchanged">
+                  <input type="radio" name="dbHandling" checked={dbHandling === "unchanged"} onChange={() => setDbHandling("unchanged")} className="mt-0.5 accent-primary" />
+                  <div>
+                    <span className="text-sm font-medium">Keep Data Blocks unchanged</span>
+                    <p className="text-xs text-muted-foreground mt-0.5">No DB conversion. SCL will use DB offsets (DBW, DBD, DBX) directly.</p>
                   </div>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    {optimizedAccess 
-                      ? "Best for symbolic access in S7-1200/1500" 
-                      : "Classic layout for systems relying on fixed offsets"}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setOptimizedAccess(!optimizedAccess)}
-                  className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${optimizedAccess ? 'bg-primary' : 'bg-muted'}`}
-                  data-testid="toggle-optimized-access"
-                >
-                  <span
-                    className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-background shadow-lg ring-0 transition-transform ${optimizedAccess ? 'translate-x-5' : 'translate-x-0'}`}
-                  />
-                </button>
+                </label>
+                <label className="flex items-start gap-3 cursor-pointer rounded-md p-2 hover:bg-muted/60 transition-colors" data-testid="radio-db-classic">
+                  <input type="radio" name="dbHandling" checked={dbHandling === "classic"} onChange={() => setDbHandling("classic")} className="mt-0.5 accent-primary" />
+                  <div>
+                    <span className="text-sm font-medium">Generate DBs with Classic layout</span>
+                    <p className="text-xs text-muted-foreground mt-0.5">Optimized access = FALSE. For systems that rely on fixed offsets.</p>
+                  </div>
+                </label>
+                <label className="flex items-start gap-3 cursor-pointer rounded-md p-2 hover:bg-muted/60 transition-colors" data-testid="radio-db-optimized">
+                  <input type="radio" name="dbHandling" checked={dbHandling === "optimized"} onChange={() => setDbHandling("optimized")} className="mt-0.5 accent-primary" />
+                  <div>
+                    <span className="text-sm font-medium">Generate DBs with Optimized layout</span>
+                    <span className="text-xs text-muted-foreground ml-1">(recommended)</span>
+                    <p className="text-xs text-muted-foreground mt-0.5">Optimized access = TRUE. Best for symbolic access in S7-1200/1500.</p>
+                  </div>
+                </label>
               </div>
             </div>
             
-            {editedDbs.map((db, idx) => (
-              <div key={`db-source-${idx}`}>
-                <label className="text-sm font-medium mb-2 block">
-                  {db.symbol_name || db.suggested_name || `DB ${db.db_number}`}
-                </label>
-                <Textarea
-                  value={db.db_source}
-                  onChange={(e) => updateDb(idx, "db_source", e.target.value)}
-                  placeholder={`Paste STRUCT...END_STRUCT code for DB ${db.db_number}...`}
-                  className="font-mono text-xs min-h-[150px]"
-                  data-testid={`input-db-source-${idx}`}
-                />
-              </div>
-            ))}
-            {editedSymbols.map((sym, actualIdx) => sym.suggested_type === "DB" ? (
-              <div key={`symbol-db-source-${actualIdx}`}>
-                <label className="text-sm font-medium mb-2 block">
-                  "{sym.name}" (Symbol)
-                </label>
-                <Textarea
-                  value={sym.db_source}
-                  onChange={(e) => updateSymbol(actualIdx, "db_source", e.target.value)}
-                  placeholder={`Paste STRUCT...END_STRUCT code for "${sym.name}"...`}
-                  className="font-mono text-xs min-h-[150px]"
-                  data-testid={`input-symbol-db-source-${actualIdx}`}
-                />
-              </div>
-            ) : null)}
+            {dbHandling !== "unchanged" && (
+              <>
+                {editedDbs.map((db, idx) => (
+                  <div key={`db-source-${idx}`}>
+                    <label className="text-sm font-medium mb-2 block">
+                      {db.symbol_name || db.suggested_name || `DB ${db.db_number}`}
+                    </label>
+                    <Textarea
+                      value={db.db_source}
+                      onChange={(e) => updateDb(idx, "db_source", e.target.value)}
+                      placeholder={`Paste STRUCT...END_STRUCT code for DB ${db.db_number}...`}
+                      className="font-mono text-xs min-h-[150px]"
+                      data-testid={`input-db-source-${idx}`}
+                    />
+                  </div>
+                ))}
+                {editedSymbols.map((sym, actualIdx) => sym.suggested_type === "DB" ? (
+                  <div key={`symbol-db-source-${actualIdx}`}>
+                    <label className="text-sm font-medium mb-2 block">
+                      "{sym.name}" (Symbol)
+                    </label>
+                    <Textarea
+                      value={sym.db_source}
+                      onChange={(e) => updateSymbol(actualIdx, "db_source", e.target.value)}
+                      placeholder={`Paste STRUCT...END_STRUCT code for "${sym.name}"...`}
+                      className="font-mono text-xs min-h-[150px]"
+                      data-testid={`input-symbol-db-source-${actualIdx}`}
+                    />
+                  </div>
+                ) : null)}
+              </>
+            )}
           </div>
 
           <DialogFooter className="gap-2 sm:gap-0">
@@ -1502,7 +1515,7 @@ export default function Converter() {
                 </>
               ) : (
                 <>
-                  Translate Full
+                  {dbHandling === "unchanged" ? "Translate (Keep DBs)" : "Translate Full"}
                   <ChevronRight className="w-4 h-4 ml-2" />
                 </>
               )}
