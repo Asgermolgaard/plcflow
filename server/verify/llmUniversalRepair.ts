@@ -1,6 +1,6 @@
 import { UNIVERSAL_REPAIR_PROMPT } from "../prompts/universalRepairAgent.prompt";
 import { renderPrompt } from "../utils/renderPrompt";
-import { callAnthropicWithBackoff, getAnthropicTextContent } from "../utils/anthropicClient";
+import { callLLMWithBackoff } from "../utils/openaiClient";
 
 export async function llmRepairUniversal(args: {
   contextMetaJson: string;
@@ -29,10 +29,10 @@ export async function llmRepairUniversal(args: {
     INSERT_EDIT_INTENT_BLOCK: editIntentBlock,
   });
 
-  const model = args.model ?? "claude-opus-4-20250514";
+  const model = args.model ?? "gpt-5.2";
   const maxTokens = args.maxTokens ?? 8192;
 
-  const { message } = await callAnthropicWithBackoff({
+  const { text: rawText } = await callLLMWithBackoff({
     model,
     max_tokens: maxTokens,
     temperature: 0,
@@ -41,8 +41,6 @@ export async function llmRepairUniversal(args: {
       { role: "user", content: "Fix the SCL code according to the errors in the LLM verifier report." },
     ],
   });
-
-  const rawText = getAnthropicTextContent(message);
 
   if (rawText.includes("```")) {
     const debugFlag = process.env.DEBUG_LLM === "true";

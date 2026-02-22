@@ -1,6 +1,6 @@
 import { UNIVERSAL_LLM_VERIFIER_PROMPT } from "../prompts/universalLlmVerifier.prompt";
 import { renderPrompt } from "../utils/renderPrompt";
-import { callAnthropicWithBackoff, getAnthropicTextContent } from "../utils/anthropicClient";
+import { callLLMWithBackoff } from "../utils/openaiClient";
 
 export type Severity = "ERROR" | "WARN";
 
@@ -69,10 +69,10 @@ export async function llmVerifyUniversal(args: {
     INSERT_USER_EDIT_REQUEST: args.userEditRequest || "",
   });
 
-  const model = args.model ?? "claude-opus-4-20250514";
+  const model = args.model ?? "gpt-5.2";
   const maxTokens = args.maxTokens ?? 4096;
 
-  const { message } = await callAnthropicWithBackoff({
+  const { text: rawText } = await callLLMWithBackoff({
     model,
     max_tokens: maxTokens,
     temperature: 0,
@@ -81,8 +81,6 @@ export async function llmVerifyUniversal(args: {
       { role: "user", content: "Verify the CURRENT_SCL against SOURCE_STL and return the JSON report." },
     ],
   });
-
-  const rawText = getAnthropicTextContent(message);
 
   let jsonText = rawText.trim();
   if (jsonText.startsWith("```json")) jsonText = jsonText.slice(7);

@@ -1,6 +1,6 @@
 import { verifySclDeterministic, VerifyResult } from "./sclDeterministicVerifier";
 import { SCL_DETERMINISTIC_REPAIR_SYSTEM_PROMPT } from "../prompts/sclDeterministicRepair";
-import { callAnthropicWithBackoff, getAnthropicTextContent } from "../utils/anthropicClient";
+import { callLLMWithBackoff } from "../utils/openaiClient";
 
 async function callLLM(systemPrompt: string, vars: Record<string, string>): Promise<string> {
   let final = systemPrompt;
@@ -8,8 +8,8 @@ async function callLLM(systemPrompt: string, vars: Record<string, string>): Prom
     final = final.replaceAll(`{${k}}`, v);
   }
 
-  const { message } = await callAnthropicWithBackoff({
-    model: "claude-opus-4-20250514",
+  const { text } = await callLLMWithBackoff({
+    model: "gpt-5.2",
     max_tokens: 8192,
     temperature: 0,
     system: final,
@@ -18,7 +18,6 @@ async function callLLM(systemPrompt: string, vars: Record<string, string>): Prom
     ]
   });
 
-  const text = getAnthropicTextContent(message);
   if (!text) throw new Error("Unexpected response type from LLM");
   return text;
 }

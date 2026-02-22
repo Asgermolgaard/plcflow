@@ -1,7 +1,7 @@
 import { readFileSync, existsSync } from "fs";
 import { join, dirname } from "path";
 import { fileURLToPath } from "url";
-import { callAnthropicWithBackoff, getAnthropicTextContent } from "./anthropicClient";
+import { callLLMWithBackoff } from "./openaiClient";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -59,15 +59,14 @@ export async function generateFunctionalitySummary(args: {
       .replace("{INSERT_ORIGINAL_STL_CODE_OR_EMPTY}", args.originalStl || "")
       .replace("{INSERT_ISSUES_JSON_OR_EMPTY}", args.issuesJson || "[]");
 
-    const { message } = await callAnthropicWithBackoff({
-      model: "claude-sonnet-4-20250514",
+    const { text: rawText } = await callLLMWithBackoff({
+      model: "gpt-5-mini",
       max_tokens: 8192,
       temperature: 0,
       system: prompt,
       messages: [{ role: "user", content: "Generate the Functionality Summary JSON now." }],
     });
 
-    const rawText = getAnthropicTextContent(message);
     if (!rawText) return null;
 
     const parsed = JSON.parse(stripMarkdownFences(rawText));
@@ -101,15 +100,14 @@ export async function generateIncrementalSummary(args: {
       .replace("{INSERT_TRANSLATED_SCL_CODE_OLD}", args.oldSclCode)
       .replace("{INSERT_USER_EDIT_NOTE_OR_EMPTY}", args.userEditNote || "");
 
-    const { message } = await callAnthropicWithBackoff({
-      model: "claude-sonnet-4-20250514",
+    const { text: rawText } = await callLLMWithBackoff({
+      model: "gpt-5-mini",
       max_tokens: 8192,
       temperature: 0,
       system: prompt,
       messages: [{ role: "user", content: "Return the updated Functionality Summary JSON now." }],
     });
 
-    const rawText = getAnthropicTextContent(message);
     if (!rawText) return null;
 
     const parsed = JSON.parse(stripMarkdownFences(rawText));

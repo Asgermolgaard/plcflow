@@ -2,7 +2,7 @@
 
 ## Overview
 
-plcflow is a web-based tool that converts Siemens STL (Statement List) PLC code to SCL (Structured Control Language) using AI-powered conversion via the Anthropic Claude API. The application supports all 4 conversion paths: S7-300/S7-400 STL to S7-1200/S7-1500 SCL. It provides a clean, developer-tool-inspired interface optimized for automation engineers who need to migrate legacy PLC code to modern formats.
+plcflow is a web-based tool that converts Siemens STL (Statement List) PLC code to SCL (Structured Control Language) using AI-powered conversion via the OpenAI API. The application supports all 4 conversion paths: S7-300/S7-400 STL to S7-1200/S7-1500 SCL. It provides a clean, developer-tool-inspired interface optimized for automation engineers who need to migrate legacy PLC code to modern formats.
 
 ## User Preferences
 
@@ -48,7 +48,7 @@ Preferred communication style: Simple, everyday language.
 ```
 
 ### Retry & Concurrency Infrastructure
-- **Central Wrapper**: `server/utils/anthropicClient.ts` - All Anthropic API calls route through `callAnthropicWithBackoff()`
+- **Central Wrapper**: `server/utils/openaiClient.ts` - All OpenAI API calls route through `callLLMWithBackoff()`
 - **Retry Policy**: Exponential backoff with jitter on HTTP 429/503/529/5xx and `overloaded_error`
 - **Config (env vars)**: `LLM_MAX_ATTEMPTS` (default 6), `LLM_BASE_DELAY_MS` (default 250), `LLM_MAX_DELAY_MS` (default 8000), `LLM_CONCURRENCY` (default 4)
 - **Concurrency Limiter**: Global semaphore caps parallel model calls to `LLM_CONCURRENCY`
@@ -129,7 +129,7 @@ After translation, the system generates a JSON-based "Functionality Summary" fro
 - **Incremental SCL Update**: `POST /api/scl/update` accepts a natural-language change request + current SCL, returns updated SCL + updated summary
   - Prompt: `server/prompts/incremental_update_scl.prompt`
   - Summary update: `server/prompts/incremental_update_summary.prompt`
-  - Uses Claude Sonnet for summaries, Claude Opus for SCL edits
+  - Uses gpt-5-mini for summaries, gpt-5.2 for SCL edits
   - Charges 1 credit per update, same as translation
 - **Edit Input**: Chat-like input bar below the converter grid for describing small SCL changes
 
@@ -156,7 +156,7 @@ Post-translation injection of WARN/ASSUME comments from two sources:
 ## External Dependencies
 
 ### AI/ML Services
-- **Anthropic Claude API** (`@anthropic-ai/sdk`): Powers the STL to SCL code conversion. Requires `ANTHROPIC_API_KEY` environment variable.
+- **OpenAI API** (`openai`): Powers the STL to SCL code conversion. Requires `OPENAI_API_KEY` environment variable. Models: gpt-5.2 (translation/repair), gpt-5-mini (analysis/summaries/chat).
 
 ### Database
 - **PostgreSQL**: Primary database via Drizzle ORM. Requires `DATABASE_URL` environment variable for connection.

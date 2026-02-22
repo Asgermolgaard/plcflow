@@ -2,7 +2,7 @@ import type { Express, Request } from "express";
 import express from "express";
 import { createServer, type Server } from "http";
 import { readFileSync, existsSync } from "fs";
-import { callAnthropicWithBackoff, getAnthropicTextContent } from "./utils/anthropicClient";
+import { callLLMWithBackoff } from "./utils/openaiClient";
 import { join, dirname } from "path";
 import { fileURLToPath } from "url";
 import { sclRenameRequestSchema, chatRequestSchema, contactRequestSchema } from "@shared/schema";
@@ -672,8 +672,8 @@ export async function registerRoutes(
         const sourceLabel = stlSource.toUpperCase();
         const targetLabel = sclTarget.toUpperCase();
 
-        const { message } = await callAnthropicWithBackoff({
-          model: "claude-sonnet-4-20250514",
+        const { text: sclText } = await callLLMWithBackoff({
+          model: "gpt-5-mini",
           max_tokens: 8192,
           temperature: 0,
           system: systemPrompt,
@@ -683,7 +683,6 @@ export async function registerRoutes(
           }],
         });
 
-        const sclText = getAnthropicTextContent(message);
         if (!sclText) {
           throw new Error("Invalid AI response");
         }
@@ -1353,8 +1352,8 @@ export async function registerRoutes(
       const sourceLabel = stlSource.toUpperCase().replace("-", "-");
       const targetLabel = sclTarget.toUpperCase().replace("-", "-");
 
-      const { message } = await callAnthropicWithBackoff({
-        model: "claude-sonnet-4-20250514",
+      const { text: textContent } = await callLLMWithBackoff({
+        model: "gpt-5-mini",
         max_tokens: 8192,
         temperature: 0,
         system: systemPrompt,
@@ -1366,7 +1365,6 @@ export async function registerRoutes(
         ],
       });
 
-      const textContent = getAnthropicTextContent(message);
       if (!textContent) {
         return res.status(500).json({
           error: "Conversion error",
@@ -1376,10 +1374,6 @@ export async function registerRoutes(
 
       return res.json({
         sclCode: textContent,
-        usage: {
-          inputTokens: message.usage.input_tokens,
-          outputTokens: message.usage.output_tokens,
-        },
       });
     } catch (error: unknown) {
       console.error("Conversion error:", error);
@@ -1536,15 +1530,14 @@ export async function registerRoutes(
         return res.status(500).json({ error: "Failed to load analysis prompt" });
       }
 
-      const { message } = await callAnthropicWithBackoff({
-        model: "claude-sonnet-4-20250514",
+      const { text: textContent } = await callLLMWithBackoff({
+        model: "gpt-5-mini",
         max_tokens: 4096,
         temperature: 0,
         system: systemPrompt.replace("{INSERT_RAW_STL_CODE_HERE}", stlCode),
         messages: [{ role: "user", content: stlCode }],
       });
 
-      const textContent = getAnthropicTextContent(message);
       if (!textContent) {
         return res.status(500).json({ error: "Failed to analyze code" });
       }
@@ -1616,15 +1609,14 @@ export async function registerRoutes(
         .replace("{INSERT_RAW_STL_CODE_HERE}", stlCode)
         .replace("{OUTPUT_INSTRUCTIONS_BLOCK}", outputInstructions);
 
-      const { message } = await callAnthropicWithBackoff({
-        model: "claude-opus-4-20250514",
+      const { text: textContent } = await callLLMWithBackoff({
+        model: "gpt-5.2",
         max_tokens: 8192,
         temperature: 0,
         system: systemPrompt,
         messages: [{ role: "user", content: stlCode }],
       });
 
-      const textContent = getAnthropicTextContent(message);
       if (!textContent) {
         throw new Error("Failed to translate code");
       }
@@ -1774,15 +1766,14 @@ export async function registerRoutes(
         .replace("{OUTPUT_INSTRUCTIONS_BLOCK}", outputInstructions)
         .replace("{ISSUES_JSON}", issuesJson);
 
-      const { message } = await callAnthropicWithBackoff({
-        model: "claude-opus-4-20250514",
+      const { text: textContent } = await callLLMWithBackoff({
+        model: "gpt-5.2",
         max_tokens: 8192,
         temperature: 0,
         system: systemPrompt,
         messages: [{ role: "user", content: stlCode }],
       });
 
-      const textContent = getAnthropicTextContent(message);
       if (!textContent) {
         throw new Error("Failed to translate code");
       }
@@ -1947,15 +1938,14 @@ export async function registerRoutes(
         .replace("{OUTPUT_INSTRUCTIONS_BLOCK}", outputInstructions)
         .replace("{ISSUES_JSON}", issuesJson);
 
-      const { message: mainTranslation } = await callAnthropicWithBackoff({
-        model: "claude-opus-4-20250514",
+      const { text: mainText } = await callLLMWithBackoff({
+        model: "gpt-5.2",
         max_tokens: 8192,
         temperature: 0,
         system: systemPrompt3,
         messages: [{ role: "user", content: stlCode }],
       });
 
-      const mainText = getAnthropicTextContent(mainTranslation);
       if (!mainText) {
         throw new Error("Failed to translate main code");
       }
@@ -1991,15 +1981,14 @@ export async function registerRoutes(
           throw new Error(`DB conversion failed: placeholder injection incomplete for ${db.dbName}`);
         }
 
-        const { message: dbTranslation } = await callAnthropicWithBackoff({
-          model: "claude-sonnet-4-20250514",
+        const { text: dbText } = await callLLMWithBackoff({
+          model: "gpt-5-mini",
           max_tokens: 4096,
           temperature: 0,
           system: dbPrompt,
           messages: [{ role: "user", content: db.dbSource }],
         });
 
-        const dbText = getAnthropicTextContent(dbTranslation);
         if (dbText) {
           const validation = validateDbConversion(dbText, db.dbName);
           if (!validation.valid) {
@@ -2158,15 +2147,14 @@ export async function registerRoutes(
         .replace("{INSERT_RAW_STL_CODE_OR_EMPTY}", originalStl || "")
         .replace(/{OUTPUT_INSTRUCTIONS_BLOCK}/g, outputInstructions);
 
-      const { message } = await callAnthropicWithBackoff({
-        model: "claude-opus-4-20250514",
+      const { text: textContent } = await callLLMWithBackoff({
+        model: "gpt-5.2",
         max_tokens: 8192,
         temperature: 0,
         system: filledPrompt,
         messages: [{ role: "user", content: changeRequest }],
       });
 
-      const textContent = getAnthropicTextContent(message);
       if (!textContent) {
         throw new Error("Failed to generate update");
       }
@@ -2335,21 +2323,20 @@ export async function registerRoutes(
         });
       }
 
-      // Convert messages to Anthropic format
-      const anthropicMessages = messages.map((msg) => ({
+      // Convert messages to LLM format
+      const llmMessages = messages.map((msg) => ({
         role: msg.role as "user" | "assistant",
         content: msg.content,
       }));
 
-      const { message } = await callAnthropicWithBackoff({
-        model: "claude-sonnet-4-20250514",
+      const { text: textContent } = await callLLMWithBackoff({
+        model: "gpt-5-mini",
         max_tokens: 4096,
         temperature: 0,
         system: systemPrompt,
-        messages: anthropicMessages,
+        messages: llmMessages,
       });
 
-      const textContent = getAnthropicTextContent(message);
       if (!textContent) {
         return res.status(500).json({
           error: "Chat error",
