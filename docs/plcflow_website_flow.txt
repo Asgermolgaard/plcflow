@@ -64,7 +64,7 @@ same verify+repair pipeline with edit intent preservation.
 Tech stack:
   Frontend:  React 18 + TypeScript + Tailwind CSS + shadcn/ui
   Backend:   Node.js + Express + TypeScript
-  AI:        Anthropic Claude API (Opus for translation/repair, Sonnet for analysis/summaries)
+  AI:        OpenAI API (gpt-5.2 for translation/repair, gpt-5-mini for analysis/summaries)
   Auth:      Supabase (Google OAuth + email)
   Payments:  Stripe (LIVE, USD)
   Database:  Supabase PostgreSQL (credit_ledger, profiles, anonymous_users, usage_events)
@@ -101,22 +101,22 @@ loads the correct prompt file based on the selection using:
 3. LLM MODELS USED (by function)
 ============================================================
 
-Function                          Model                       Max Tokens  Temp
---------------------------------  --------------------------  ----------  ----
-Data Structure Analysis           claude-sonnet-4-20250514    4,096       0
-Raw Translation (prompt_1)        claude-opus-4-20250514      8,192       0
-Symbol Translation (prompt_2)     claude-opus-4-20250514      8,192       0
-Full Translation (prompt_3)       claude-opus-4-20250514      8,192       0
-DB Source Translation             claude-sonnet-4-20250514    4,096       0
-Deterministic Repair              claude-opus-4-20250514      8,192       0
-Semantic (LLM) Verifier           claude-opus-4-20250514      4,096       0
-Semantic (LLM) Repair             claude-opus-4-20250514      8,192       0
-Functionality Summary             claude-sonnet-4-20250514    8,192       0
-Incremental Summary Update        claude-sonnet-4-20250514    8,192       0
-Incremental SCL Edit              claude-opus-4-20250514      8,192       0
-PLCflow Assistant (Chat)          claude-sonnet-4-20250514    4,096       0
+Function                          Model          Max Tokens
+--------------------------------  -------------  ----------
+Data Structure Analysis           gpt-5-mini      4,096
+Raw Translation (prompt_1)        gpt-5.2         8,192
+Symbol Translation (prompt_2)     gpt-5.2         8,192
+Full Translation (prompt_3)       gpt-5.2         8,192
+DB Source Translation             gpt-5-mini      4,096
+Deterministic Repair              gpt-5.2         8,192
+Semantic (LLM) Verifier           gpt-5.2         4,096
+Semantic (LLM) Repair             gpt-5.2         8,192
+Functionality Summary             gpt-5-mini      8,192
+Incremental Summary Update        gpt-5-mini      8,192
+Incremental SCL Edit              gpt-5.2         8,192
+PLCflow Assistant (Chat)          gpt-5-mini      4,096
 
-All calls route through callAnthropicWithBackoff() which handles
+All calls route through callLLMWithBackoff() which handles
 retries, concurrency limits, and error classification.
 
 
@@ -275,7 +275,7 @@ CONTEXT META JSON:
 ---------- 7.2 STEP 2: ANALYZE (Data Structure Analysis) ----------
 
   Endpoint:  POST /api/stl/analyze
-  Model:     Claude Sonnet
+  Model:     gpt-5-mini
   Prompt:    {prefix}data_structure.prompt
 
   REQUEST BODY:
@@ -368,7 +368,7 @@ CONTEXT META JSON:
     Each DB source is converted separately within the translate-full endpoint:
 
     Prompt:  {prefix}db_translator.prompt
-    Model:   Claude Sonnet
+    Model:   gpt-5-mini
 
     PROMPT INPUTS:
       {INSERT_DB_SYMBOL_NAME}                       → DB symbolic name (e.g., "Motor_Data")
@@ -403,7 +403,7 @@ CONTEXT META JSON:
   ═══ FLOW 1 — Raw/Primitive Translation (no symbol table) ═══
 
     Endpoint:  POST /api/stl/translate-raw
-    Model:     Claude Opus
+    Model:     gpt-5.2
     Prompt:    {prefix}prompt_1.prompt
     Context:   contextMode = "PRIMITIVE"
 
@@ -436,7 +436,7 @@ CONTEXT META JSON:
   ═══ FLOW 2 — Symbol Table Translation (STL + symbols, no DB sources) ═══
 
     Endpoint:  POST /api/stl/translate-mixed
-    Model:     Claude Opus
+    Model:     gpt-5.2
     Prompt:    {prefix}prompt_2.prompt
     Context:   contextMode = "SYMBOLS"
 
@@ -477,7 +477,7 @@ CONTEXT META JSON:
   ═══ FLOW 3 — Full Translation (STL + symbols + DB sources) ═══
 
     Endpoint:  POST /api/stl/translate-full
-    Model:     Claude Opus (main) + Claude Sonnet (DB conversion)
+    Model:     gpt-5.2 (main) + gpt-5-mini (DB conversion)
     Prompt:    {prefix}prompt_3.prompt (main) + {prefix}db_translator.prompt (per DB)
     Context:   contextMode = "STRUCTURED"
 
@@ -565,7 +565,7 @@ CONTEXT META JSON:
   Verifier:     verifySclDeterministic() in sclDeterministicVerifier.ts
   Repair:       SCL_DETERMINISTIC_REPAIR_SYSTEM_PROMPT in sclDeterministicRepair.ts
   Max attempts: 3 (configurable via maxAttempts arg)
-  Repair model: Claude Opus
+  Repair model: gpt-5.2
 
   LOOP BEHAVIOR:
     for attempt = 1 to 3:
@@ -624,7 +624,7 @@ CONTEXT META JSON:
   Verifier:     llmVerifyUniversal() in llmUniversalVerifier.ts
   Repair:       llmRepairUniversal() in llmUniversalRepair.ts
   Max attempts: 2 semantic repair cycles
-  Both use:     Claude Opus
+  Both use:     gpt-5.2
 
   OVERALL ORCHESTRATION:
     1. Run Gate 1 (deterministic loop, up to 3 attempts)
@@ -737,7 +737,7 @@ CONTEXT META JSON:
 
   Function: generateFunctionalitySummary() in functionalitySummary.ts
   Prompt:   functionality_summary.prompt
-  Model:    Claude Sonnet
+  Model:    gpt-5-mini
   Runs:     After verify+repair pipeline completes successfully
 
   PROMPT INPUTS:
@@ -946,7 +946,7 @@ After translation, users can make small changes using natural language:
   User types: "Add a 2-second delay before the interlock check"
 
   Endpoint:  POST /api/scl/update
-  Model:     Claude Opus (for SCL edit), Claude Sonnet (for summary update)
+  Model:     gpt-5.2 (for SCL edit), gpt-5-mini (for summary update)
   Prompt:    incremental_update_scl.prompt
   Cost:      1 credit (1,000) per edit
 
@@ -1042,7 +1042,7 @@ After translation, users can make small changes using natural language:
 
   INCREMENTAL SUMMARY UPDATE:
     Prompt:   incremental_update_summary.prompt
-    Model:    Claude Sonnet
+    Model:    gpt-5-mini
     Function: generateIncrementalSummary()
 
     PROMPT INPUTS:
@@ -1108,13 +1108,13 @@ wraps both Gate 1 and Gate 2 with edit intent support:
 
   TOTAL POSSIBLE LLM CALLS PER TRANSLATION:
     - 1 translation call (prompt_1/2/3)
-    - N DB translation calls (Sonnet, one per DB) [Flow 3 only]
-    - Up to 3 deterministic repair calls (Opus) per Gate 1 run
-    - Up to 2 semantic verify calls (Opus)
-    - Up to 2 semantic repair calls (Opus)
-    - 1 functionality summary call (Sonnet)
+    - N DB translation calls (gpt-5-mini, one per DB) [Flow 3 only]
+    - Up to 3 deterministic repair calls (gpt-5.2) per Gate 1 run
+    - Up to 2 semantic verify calls (gpt-5.2)
+    - Up to 2 semantic repair calls (gpt-5.2)
+    - 1 functionality summary call (gpt-5-mini)
     - Each Gate 1 re-run within semantic loop: up to 3 more deterministic repairs
-    - Plus retries on 429/503/overload (handled by anthropicClient, don't consume loop counters)
+    - Plus retries on 429/503/overload (handled by openaiClient, don't consume loop counters)
 
   IMPORTANT: Overload retries (429/503/529/5xx) are SEPARATE from the
   repair loop counters. A single LLM call may be retried up to 6 times
@@ -1125,23 +1125,23 @@ wraps both Gate 1 and Gate 2 with edit intent support:
 10. RETRY & CONCURRENCY INFRASTRUCTURE
 ============================================================
 
-File: server/utils/anthropicClient.ts
+File: server/utils/openaiClient.ts
 
-ALL Anthropic API calls route through:
-  callAnthropicWithBackoff(params: AnthropicCallParams): Promise<AnthropicCallResult>
+ALL OpenAI API calls route through:
+  callLLMWithBackoff(params: LLMCallParams): Promise<LLMCallResult>
 
 PARAMS:
   {
     model: string,
-    max_tokens: number,
-    temperature: number,
+    max_completion_tokens: number,
+    
     system: string,
     messages: [{ role: "user"|"assistant", content: string }]
   }
 
 RETRY POLICY:
   - Exponential backoff with jitter
-  - Retries on: HTTP 429, 503, 529, 5xx, and overloaded_error
+  - Retries on: HTTP 429, 503, 529, 5xx, rate_limit_exceeded, and server_error
   - Non-retryable errors (4xx except 429) throw immediately
   - Uses Retry-After header when available (takes max of header vs computed delay)
 
@@ -1161,8 +1161,8 @@ FAILURE:
   - Routes return HTTP 503 with request_id to frontend
 
 HELPER:
-  getAnthropicTextContent(message): string
-  - Extracts text from first text content block in Anthropic response
+  Response text extracted from choices[0].message.content
+  - OpenAI response text extraction (built into callLLMWithBackoff)
 
 
 ============================================================
@@ -1208,7 +1208,7 @@ WEBHOOK PROCESSING:
 
   Endpoint:  POST /api/chat
   Prompt:    plcflow_assistant.prompt
-  Model:     Claude Sonnet
+  Model:     gpt-5-mini
   Cost:      1 credit (1,000) per message
 
   REQUEST BODY:
@@ -1337,7 +1337,7 @@ PLACEHOLDER REFERENCE:
 
 File                                Purpose
 ----------------------------------  --------------------------------------------------
-server/utils/anthropicClient.ts     Central LLM call wrapper with retry + concurrency
+server/utils/openaiClient.ts     Central OpenAI call wrapper with retry + concurrency
 server/utils/commentPrefs.ts        Comment preference types, parsing, defaults
 server/utils/outputInstructions.ts  Builds dynamic OUTPUT_INSTRUCTIONS_BLOCK for prompts
 server/utils/sclSanitizer.ts        Post-LLM sanitization (strip disallowed comments)
@@ -1367,7 +1367,7 @@ server/verify/verifyRepairSemanticLoop.ts    Full pipeline orchestrator (Gate 1 
   ┌─────────────────────────────────────────────────────────┐
   │ [STEP 2] POST /api/stl/analyze                          │
   │   Prompt: {prefix}data_structure.prompt                  │
-  │   Model:  Claude Sonnet                                  │
+  │   Model:  gpt-5-mini                                  │
   │   Input:  STL code                                       │
   │   Output: { inputs, outputs, memory, timers, counters,   │
   │            symbols, dbs, issues[] }                      │
@@ -1390,7 +1390,7 @@ server/verify/verifyRepairSemanticLoop.ts    Full pipeline orchestrator (Gate 1 
           │  ┌─────────────────────────┐      │
           │  │ [STEP 4] DB Translation │      │
           │  │  Per DB: db_translator  │      │
-          │  │  Model: Claude Sonnet   │      │
+          │  │  Model: gpt-5-mini   │      │
           │  └───────────┬─────────────┘      │
           │              │                    │
           ▼              ▼                    ▼
@@ -1398,7 +1398,7 @@ server/verify/verifyRepairSemanticLoop.ts    Full pipeline orchestrator (Gate 1 
   │ Flow 1: Raw  │ │ Flow 3: Full │   │ Flow 2: Mixed│
   │ prompt_1     │ │ prompt_3     │   │ prompt_2     │
   │ PRIMITIVE    │ │ STRUCTURED   │   │ SYMBOLS      │
-  │ Claude Opus  │ │ Claude Opus  │   │ Claude Opus  │
+  │ gpt-5.2  │ │ gpt-5.2  │   │ gpt-5.2  │
   └──────┬───────┘ └──────┬───────┘   └──────┬───────┘
          │                │                   │
          └────────────────┼───────────────────┘
@@ -1413,15 +1413,15 @@ server/verify/verifyRepairSemanticLoop.ts    Full pipeline orchestrator (Gate 1 
   ┌─────────────────────────────────────────────────────────┐
   │ [STEP 7] Gate 1: Deterministic Verify + Repair           │
   │   Verifier: verifySclDeterministic() (rule-based)        │
-  │   Repair:   Claude Opus (up to 3 attempts)               │
+  │   Repair:   gpt-5.2 (up to 3 attempts)               │
   │   14 deterministic checks                                │
   └───────────────────────┬─────────────────────────────────┘
                           │
                           ▼
   ┌─────────────────────────────────────────────────────────┐
   │ [STEP 8] Gate 2: Semantic (LLM) Verify + Repair          │
-  │   Verifier: Claude Opus (universalLlmVerifier.prompt)    │
-  │   Repair:   Claude Opus (universalRepairAgent.prompt)    │
+  │   Verifier: gpt-5.2 (universalLlmVerifier.prompt)    │
+  │   Repair:   gpt-5.2 (universalRepairAgent.prompt)    │
   │   20+ semantic checks, up to 2 repair attempts           │
   │   Each repair re-runs Gate 1                             │
   └───────────────────────┬─────────────────────────────────┘
@@ -1430,7 +1430,7 @@ server/verify/verifyRepairSemanticLoop.ts    Full pipeline orchestrator (Gate 1 
   ┌─────────────────────────────────────────────────────────┐
   │ [STEP 9] Functionality Summary                           │
   │   Prompt: functionality_summary.prompt                   │
-  │   Model:  Claude Sonnet                                  │
+  │   Model:  gpt-5-mini                                  │
   │   Output: JSON with 7+1+1 sections (overview, sequences, │
   │           outputs, timers, data_blocks,                   │
   │           safety_and_interlocks, assumptions,             │
@@ -1469,7 +1469,7 @@ server/verify/verifyRepairSemanticLoop.ts    Full pipeline orchestrator (Gate 1 
   ┌─────────────────────────────────────────────────────────┐
   │ [EDIT FLOW] User types change request                    │
   │   POST /api/scl/update                                   │
-  │   Model: Claude Opus (SCL edit)                          │
+  │   Model: gpt-5.2 (SCL edit)                          │
   └───────────────────────┬─────────────────────────────────┘
                           │
                           ▼
@@ -1482,7 +1482,7 @@ server/verify/verifyRepairSemanticLoop.ts    Full pipeline orchestrator (Gate 1 
   ┌─────────────────────────────────────────────────────────┐
   │ Incremental Summary Update                               │
   │   Prompt: incremental_update_summary.prompt              │
-  │   Model:  Claude Sonnet                                  │
+  │   Model:  gpt-5-mini                                  │
   └───────────────────────┬─────────────────────────────────┘
                           │
                           ▼

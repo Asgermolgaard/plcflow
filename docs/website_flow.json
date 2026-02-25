@@ -110,8 +110,8 @@
     "fingerprint_error_code": "EDIT_REVERTED_BY_REPAIR"
   },
   "retry_infrastructure": {
-    "wrapper_file": "server/utils/anthropicClient.ts",
-    "function": "callAnthropicWithBackoff",
+    "wrapper_file": "server/utils/openaiClient.ts",
+    "function": "callLLMWithBackoff",
     "env_vars": {
       "LLM_MAX_ATTEMPTS": {"default": 6},
       "LLM_BASE_DELAY_MS": {"default": 250},

@@ -2,7 +2,7 @@
 
 ## Overview
 
-PLCFlow is a web-based tool that converts Siemens STL (Statement List) PLC code to SCL (Structured Control Language) using AI-powered conversion via the Anthropic Claude API. The application supports all 4 conversion paths: S7-300/S7-400 STL to S7-1200/S7-1500 SCL.
+PLCFlow is a web-based tool that converts Siemens STL (Statement List) PLC code to SCL (Structured Control Language) using AI-powered conversion via the OpenAI API. The application supports all 4 conversion paths: S7-300/S7-400 STL to S7-1200/S7-1500 SCL.
 
 ---
 
@@ -133,8 +133,8 @@ When user submits an edit/update request:
 
 ## Retry & Concurrency Infrastructure
 
-- **Central Wrapper**: `server/utils/anthropicClient.ts`
-- All Anthropic API calls route through `callAnthropicWithBackoff()`
+- **Central Wrapper**: `server/utils/openaiClient.ts`
+- All OpenAI API calls route through `callLLMWithBackoff()`
 - **Retry Policy**: Exponential backoff with jitter on HTTP 429/503/529/5xx
 - **Config (env vars)**: `LLM_MAX_ATTEMPTS` (default 6), `LLM_BASE_DELAY_MS` (default 250), `LLM_MAX_DELAY_MS` (default 8000), `LLM_CONCURRENCY` (default 4)
 - Overload retries do NOT consume repair loop attempt counters

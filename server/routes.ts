@@ -663,7 +663,7 @@ export async function registerRoutes(
 
       let translationResult;
       try {
-        const apiKey = process.env.ANTHROPIC_API_KEY;
+        const apiKey = process.env.OPENAI_API_KEY;
         if (!apiKey) {
           throw new Error("API key not configured");
         }
@@ -1291,7 +1291,7 @@ export async function registerRoutes(
     }
   });
 
-  // POST /api/convert - Convert STL to SCL using Claude
+  // POST /api/convert - Convert STL to SCL using OpenAI
   app.post("/api/convert", async (req, res) => {
     try {
       const { stlCode, stlSource = "s7-300", sclTarget = "s7-1500" } = req.body;
@@ -1328,7 +1328,7 @@ export async function registerRoutes(
         });
       }
 
-      const apiKey = process.env.ANTHROPIC_API_KEY;
+      const apiKey = process.env.OPENAI_API_KEY;
       if (!apiKey) {
         return res.status(500).json({
           error: "Configuration error",
