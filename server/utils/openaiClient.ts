@@ -108,15 +108,16 @@ export async function callLLMWithBackoff(
   for (let attempt = 1; attempt <= LLM_MAX_ATTEMPTS; attempt++) {
     await globalSemaphore.acquire();
     try {
-      const completion = await client.chat.completions.create({
+      const requestBody: Record<string, unknown> = {
         model: params.model,
         max_completion_tokens: params.max_completion_tokens,
-        temperature: params.temperature,
         messages: [
           { role: "system", content: params.system },
           ...params.messages,
         ],
-      });
+      };
+      
+      const completion = await client.chat.completions.create(requestBody as any);
       const text = completion.choices?.[0]?.message?.content ?? "";
       return { text, request_id: completion.id };
     } catch (err) {
