@@ -61,7 +61,7 @@ export async function generateFunctionalitySummary(args: {
 
     const { text: rawText } = await callLLMWithBackoff({
       model: "gpt-5-mini",
-      max_tokens: 8192,
+      max_completion_tokens: 8192,
       temperature: 0,
       system: prompt,
       messages: [{ role: "user", content: "Generate the Functionality Summary JSON now." }],
@@ -102,7 +102,7 @@ export async function generateIncrementalSummary(args: {
 
     const { text: rawText } = await callLLMWithBackoff({
       model: "gpt-5-mini",
-      max_tokens: 8192,
+      max_completion_tokens: 8192,
       temperature: 0,
       system: prompt,
       messages: [{ role: "user", content: "Return the updated Functionality Summary JSON now." }],

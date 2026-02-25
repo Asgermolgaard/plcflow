@@ -10,7 +10,7 @@ async function callLLM(systemPrompt: string, vars: Record<string, string>): Prom
 
   const { text } = await callLLMWithBackoff({
     model: "gpt-5.2",
-    max_tokens: 8192,
+    max_completion_tokens: 8192,
     temperature: 0,
     system: final,
     messages: [

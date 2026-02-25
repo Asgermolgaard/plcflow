@@ -74,7 +74,7 @@ export async function llmVerifyUniversal(args: {
 
   const { text: rawText } = await callLLMWithBackoff({
     model,
-    max_tokens: maxTokens,
+    max_completion_tokens: maxTokens,
     temperature: 0,
     system: systemPrompt,
     messages: [

@@ -83,7 +83,7 @@ function jitter(base: number): number {
 
 export type LLMCallParams = {
   model: string;
-  max_tokens: number;
+  max_completion_tokens: number;
   temperature: number;
   system: string;
   messages: Array<{ role: "user" | "assistant"; content: string }>;
@@ -110,7 +110,7 @@ export async function callLLMWithBackoff(
     try {
       const completion = await client.chat.completions.create({
         model: params.model,
-        max_tokens: params.max_tokens,
+        max_completion_tokens: params.max_completion_tokens,
         temperature: params.temperature,
         messages: [
           { role: "system", content: params.system },
