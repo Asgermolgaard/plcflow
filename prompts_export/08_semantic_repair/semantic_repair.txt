@@ -1,11 +1,8 @@
-============================================================
-UNIVERSAL REPAIR AGENT (Gate 2: Semantic repair)
-============================================================
+Source:     server/prompts/universalRepairAgent.prompt.ts
 Model:      gpt-5.2
 Max Tokens: 8,192
-Purpose:    Minimal-patch repair of semantic verifier issues in SCL output
-Source:      server/prompts/universalRepairAgent.prompt.ts (TypeScript template literal)
-============================================================
+Purpose:    Minimal-patch repair of semantic verifier issues
+------------------------------------------------------------
 
 export const UNIVERSAL_REPAIR_PROMPT = `YOU ARE: PLCFlow Universal Repair Agent v1 (Minimal Patch Engine)
 DOMAIN: Siemens S7-300/400 STL → Siemens S7-1200/1500 SCL
@@ -268,4 +265,3 @@ POLICY / FORMAT
 FINAL OUTPUT
 Return ONLY the patched SCL code. Nothing else.
 `;
-

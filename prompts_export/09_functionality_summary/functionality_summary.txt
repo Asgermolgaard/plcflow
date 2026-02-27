@@ -1,13 +1,7 @@
-============================================================
-FUNCTIONALITY SUMMARY (Step 9: Generate JSON summary)
-============================================================
+Source:     server/prompts/functionality_summary.prompt
 Model:      gpt-5-mini
 Max Tokens: 8,192
-Purpose:    Generate structured JSON summary of SCL functionality (overview, sequences, outputs, timers, data_blocks, safety, assumptions, warnings, dependencies)
-============================================================
-
-------------------------------------------------------------
-FILE: server/prompts/functionality_summary.prompt
+Purpose:    Generate structured JSON summary of SCL functionality
 ------------------------------------------------------------
 
 You are a Siemens PLC Functionality Summarizer.
@@ -206,5 +200,3 @@ NOTES ON "dependencies" SECTION (CROSS-REFERENCE / DEPENDENCY REPORT):
 
 OUTPUT
 Return the Functionality Summary JSON only.
-
-

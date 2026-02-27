@@ -1,13 +1,7 @@
-============================================================
-INCREMENTAL SUMMARY UPDATE (Edit flow: Update summary)
-============================================================
+Source:     server/prompts/incremental_update_summary.prompt
 Model:      gpt-5-mini
 Max Tokens: 8,192
 Purpose:    Update the functionality summary JSON after an SCL edit
-============================================================
-
-------------------------------------------------------------
-FILE: server/prompts/incremental_update_summary.prompt
 ------------------------------------------------------------
 
 You are a Siemens PLC Functionality Summarizer in INCREMENTAL UPDATE MODE.
@@ -67,5 +61,3 @@ RULES (CRITICAL)
 
 OUTPUT
 Return the UPDATED summary JSON only (same schema).
-
-

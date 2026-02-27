@@ -1,11 +1,8 @@
-============================================================
-UNIVERSAL LLM VERIFIER (Gate 2: Semantic verification)
-============================================================
+Source:     server/prompts/universalLlmVerifier.prompt.ts
 Model:      gpt-5.2
 Max Tokens: 4,096
 Purpose:    Semantically verify SCL translation correctness against original STL
-Source:      server/prompts/universalLlmVerifier.prompt.ts (TypeScript template literal)
-============================================================
+------------------------------------------------------------
 
 export const UNIVERSAL_LLM_VERIFIER_PROMPT = `YOU ARE: PLCFlow Universal LLM Verifier v1 (Semantic Gate)
 DOMAIN: Siemens S7-300/400 STL → Siemens S7-1200/1500 SCL
@@ -292,4 +289,3 @@ If USER_EDIT_REQUEST is non-empty, this SCL was produced by applying the user's 
 - Focus on unintentional drift OUTSIDE the edited region.
 - The user's change should be preserved unless it violates hard rules.
 `;
-

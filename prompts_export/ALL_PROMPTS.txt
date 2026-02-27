@@ -3,47 +3,77 @@ PLCflow — Complete Prompt Inventory
 ============================================================
 
 This file contains every prompt used by the PLCflow STL→SCL
-conversion system. Each section corresponds to a separate
-file in this folder. Use alongside docs/plcflow_website_flow.txt
-for full context on how each prompt fits into the pipeline.
+conversion system. Each section corresponds to a file inside
+a subfolder of prompts_export/. Use alongside
+docs/plcflow_website_flow.txt for full pipeline context.
 
 Models:
   gpt-5.2      — Heavy tasks (translation, repair, verification)
   gpt-5-mini   — Lighter tasks (analysis, summaries, chat, DB translation)
 
 ============================================================
-TABLE OF CONTENTS
+FOLDER STRUCTURE
 ============================================================
 
-File                                  Category                              Model
-------------------------------------  ------------------------------------  ----------
-01_data_structure_analysis.txt        Data Structure Analysis (4 variants)  gpt-5-mini
-02_raw_translation_prompt1.txt        Raw Translation / prompt_1 (4 var.)   gpt-5.2
-03_symbol_translation_prompt2.txt     Symbol Translation / prompt_2 (4 v.)  gpt-5.2
-04_full_translation_prompt3.txt       Full Translation / prompt_3 (4 var.)  gpt-5.2
-05_db_translator.txt                  DB Source Translator (4 variants)     gpt-5-mini
-06_deterministic_repair.txt           Deterministic Repair Agent            gpt-5.2
-07_semantic_verifier.txt              Universal LLM Verifier                gpt-5.2
-08_semantic_repair.txt                Universal Repair Agent                gpt-5.2
-09_functionality_summary.txt          Functionality Summary                 gpt-5-mini
-10_incremental_scl_edit.txt           Incremental SCL Edit                  gpt-5.2
-11_incremental_summary_update.txt     Incremental Summary Update            gpt-5-mini
-12_plcflow_assistant_chat.txt         PLCflow AI Assistant (Chat)            gpt-5-mini
-13_legacy_translation.txt             Legacy Translation (4 variants)       gpt-5-mini
-
+prompts_export/
+  01_data_structure_analysis/        gpt-5-mini   4 variants
+    stl300_scl1200.txt
+    stl300_scl1500.txt
+    stl400_scl1200.txt
+    stl400_scl1500.txt
+  02_raw_translation_prompt1/        gpt-5.2      4 variants
+    stl300_scl1200.txt
+    stl300_scl1500.txt
+    stl400_scl1200.txt
+    stl400_scl1500.txt
+  03_symbol_translation_prompt2/     gpt-5.2      4 variants
+    stl300_scl1200.txt
+    stl300_scl1500.txt
+    stl400_scl1200.txt
+    stl400_scl1500.txt
+  04_full_translation_prompt3/       gpt-5.2      4 variants
+    stl300_scl1200.txt
+    stl300_scl1500.txt
+    stl400_scl1200.txt
+    stl400_scl1500.txt
+  05_db_translator/                  gpt-5-mini   4 variants
+    stl300_scl1200.txt
+    stl300_scl1500.txt
+    stl400_scl1200.txt
+    stl400_scl1500.txt
+  06_deterministic_repair/           gpt-5.2      1 prompt
+    deterministic_repair.txt
+  07_semantic_verifier/              gpt-5.2      1 prompt
+    semantic_verifier.txt
+  08_semantic_repair/                gpt-5.2      1 prompt
+    semantic_repair.txt
+  09_functionality_summary/          gpt-5-mini   1 prompt
+    functionality_summary.txt
+  10_incremental_scl_edit/           gpt-5.2      1 prompt
+    incremental_scl_edit.txt
+  11_incremental_summary_update/     gpt-5-mini   1 prompt
+    incremental_summary_update.txt
+  12_plcflow_assistant_chat/         gpt-5-mini   1 prompt
+    plcflow_assistant_chat.txt
+  13_legacy_translation/             gpt-5-mini   4 variants
+    s7_300_to_1200.txt
+    s7_300_to_1500.txt
+    s7_400_to_1200.txt
+    s7_400_to_1500.txt
+  ALL_PROMPTS.txt                    ← this file
 
 
 
 ============================================================
-DATA STRUCTURE ANALYSIS (Step 2: Analyze)
+01_DATA_STRUCTURE_ANALYSIS
 ============================================================
+
+--- stl300_scl1200.txt ---
+
+Source:     server/prompts/stl300_scl1200_data_structure.prompt
 Model:      gpt-5-mini
 Max Tokens: 4,096
-Purpose:    Analyze STL code to extract memory addresses, symbols, types, and issues
-============================================================
-
-------------------------------------------------------------
-FILE: server/prompts/stl300_scl1200_data_structure.prompt
+Purpose:    Analyze STL code to extract addresses, symbols, types, and issues
 ------------------------------------------------------------
 
 You are a Siemens STL/SCL Code Analyzer. Your ONLY job is to extract memory addresses and existing symbol names from the provided code and return STRICT JSON ONLY using the EXACT schema below.
@@ -142,8 +172,12 @@ JSON OUTPUT FORMAT (MUST MATCH EXACTLY):
 }
 
 
-------------------------------------------------------------
-FILE: server/prompts/stl300_scl1500_data_structure.prompt
+--- stl300_scl1500.txt ---
+
+Source:     server/prompts/stl300_scl1500_data_structure.prompt
+Model:      gpt-5-mini
+Max Tokens: 4,096
+Purpose:    Analyze STL code to extract addresses, symbols, types, and issues
 ------------------------------------------------------------
 
 You are a Siemens STL/SCL Code Analyzer. Your ONLY job is to extract memory addresses and existing symbol names from the provided code and return STRICT JSON ONLY using the EXACT schema below.
@@ -242,8 +276,12 @@ JSON OUTPUT FORMAT (MUST MATCH EXACTLY):
 }
 
 
-------------------------------------------------------------
-FILE: server/prompts/stl400_scl1200_data_structure.prompt
+--- stl400_scl1200.txt ---
+
+Source:     server/prompts/stl400_scl1200_data_structure.prompt
+Model:      gpt-5-mini
+Max Tokens: 4,096
+Purpose:    Analyze STL code to extract addresses, symbols, types, and issues
 ------------------------------------------------------------
 
 You are a Siemens STL/SCL Code Analyzer. Your ONLY job is to extract memory addresses and existing symbol names from the provided code and return STRICT JSON ONLY using the EXACT schema below.
@@ -344,8 +382,12 @@ JSON OUTPUT FORMAT (MUST MATCH EXACTLY):
 }
 
 
-------------------------------------------------------------
-FILE: server/prompts/stl400_scl1500_data_structure.prompt
+--- stl400_scl1500.txt ---
+
+Source:     server/prompts/stl400_scl1500_data_structure.prompt
+Model:      gpt-5-mini
+Max Tokens: 4,096
+Purpose:    Analyze STL code to extract addresses, symbols, types, and issues
 ------------------------------------------------------------
 
 You are a Siemens STL/SCL Code Analyzer. Your ONLY job is to extract memory addresses and existing symbol names from the provided code and return STRICT JSON ONLY using the EXACT schema below.
@@ -445,17 +487,16 @@ JSON OUTPUT FORMAT (MUST MATCH EXACTLY):
 
 
 
+============================================================
+02_RAW_TRANSLATION_PROMPT1
+============================================================
 
-============================================================
-RAW TRANSLATION — prompt_1 (Flow 1: No symbol table)
-============================================================
+--- stl300_scl1200.txt ---
+
+Source:     server/prompts/stl300_scl1200_prompt_1.prompt
 Model:      gpt-5.2
 Max Tokens: 8,192
-Purpose:    Primitive translation using only absolute addresses, no symbol table
-============================================================
-
-------------------------------------------------------------
-FILE: server/prompts/stl300_scl1200_prompt_1.prompt
+Purpose:    Primitive translation using only absolute addresses
 ------------------------------------------------------------
 
 You are an expert Siemens S7-300 to S7-1200 Migration Agent.
@@ -529,8 +570,12 @@ No symbol table, no data structure, no DB internal definitions. Preserve semanti
 {OUTPUT_INSTRUCTIONS_BLOCK}
 
 
-------------------------------------------------------------
-FILE: server/prompts/stl300_scl1500_prompt_1.prompt
+--- stl300_scl1500.txt ---
+
+Source:     server/prompts/stl300_scl1500_prompt_1.prompt
+Model:      gpt-5.2
+Max Tokens: 8,192
+Purpose:    Primitive translation using only absolute addresses
 ------------------------------------------------------------
 
 You are an expert Siemens S7-300 to S7-1500 Migration Agent.
@@ -636,8 +681,12 @@ upgrade butten
 {OUTPUT_INSTRUCTIONS_BLOCK}
 
 
-------------------------------------------------------------
-FILE: server/prompts/stl400_scl1200_prompt_1.prompt
+--- stl400_scl1200.txt ---
+
+Source:     server/prompts/stl400_scl1200_prompt_1.prompt
+Model:      gpt-5.2
+Max Tokens: 8,192
+Purpose:    Primitive translation using only absolute addresses
 ------------------------------------------------------------
 
 You are an expert Siemens S7-400 to S7-1200 Migration Agent.
@@ -719,8 +768,12 @@ The S7-1200 CPU does not support STL. Output MUST be valid SCL only. No STL snip
 {OUTPUT_INSTRUCTIONS_BLOCK}
 
 
-------------------------------------------------------------
-FILE: server/prompts/stl400_scl1500_prompt_1.prompt
+--- stl400_scl1500.txt ---
+
+Source:     server/prompts/stl400_scl1500_prompt_1.prompt
+Model:      gpt-5.2
+Max Tokens: 8,192
+Purpose:    Primitive translation using only absolute addresses
 ------------------------------------------------------------
 
 You are an expert Siemens S7-400 to S7-1500 Migration Agent.
@@ -824,17 +877,16 @@ No symbol table, no data structure, no DB source code. Preserve semantics using 
 
 
 
+============================================================
+03_SYMBOL_TRANSLATION_PROMPT2
+============================================================
 
-============================================================
-SYMBOL TRANSLATION — prompt_2 (Flow 2: With symbol table, no DB sources)
-============================================================
+--- stl300_scl1200.txt ---
+
+Source:     server/prompts/stl300_scl1200_prompt_2.prompt
 Model:      gpt-5.2
 Max Tokens: 8,192
-Purpose:    Translation with user-edited symbol table, no DB source definitions
-============================================================
-
-------------------------------------------------------------
-FILE: server/prompts/stl300_scl1200_prompt_2.prompt
+Purpose:    Translation with user-edited symbol table, no DB sources
 ------------------------------------------------------------
 
 You are an expert Siemens S7-300 to S7-1200 Migration Agent.
@@ -936,8 +988,12 @@ The S7-1200 CPU does not support STL. Output MUST be valid SCL only. No STL snip
 {OUTPUT_INSTRUCTIONS_BLOCK}
 
 
-------------------------------------------------------------
-FILE: server/prompts/stl300_scl1500_prompt_2.prompt
+--- stl300_scl1500.txt ---
+
+Source:     server/prompts/stl300_scl1500_prompt_2.prompt
+Model:      gpt-5.2
+Max Tokens: 8,192
+Purpose:    Translation with user-edited symbol table, no DB sources
 ------------------------------------------------------------
 
 You are an expert Siemens S7-300 to S7-1500 Migration Agent.
@@ -1039,8 +1095,12 @@ Translate the STL code to SCL using these Symbols.
 {OUTPUT_INSTRUCTIONS_BLOCK}
 
 
-------------------------------------------------------------
-FILE: server/prompts/stl400_scl1200_prompt_2.prompt
+--- stl400_scl1200.txt ---
+
+Source:     server/prompts/stl400_scl1200_prompt_2.prompt
+Model:      gpt-5.2
+Max Tokens: 8,192
+Purpose:    Translation with user-edited symbol table, no DB sources
 ------------------------------------------------------------
 
 You are an expert Siemens S7-400 to S7-1200 Migration Agent.
@@ -1142,8 +1202,12 @@ You have a symbol table (global tags + DB names), but you do NOT have DB interna
 {OUTPUT_INSTRUCTIONS_BLOCK}
 
 
-------------------------------------------------------------
-FILE: server/prompts/stl400_scl1500_prompt_2.prompt
+--- stl400_scl1500.txt ---
+
+Source:     server/prompts/stl400_scl1500_prompt_2.prompt
+Model:      gpt-5.2
+Max Tokens: 8,192
+Purpose:    Translation with user-edited symbol table, no DB sources
 ------------------------------------------------------------
 
 You are an expert Siemens S7-400 to S7-1500 Migration Agent.
@@ -1250,17 +1314,16 @@ S7-1500 does not support STL. You cannot leave any STL snippets.
 
 
 
+============================================================
+04_FULL_TRANSLATION_PROMPT3
+============================================================
 
-============================================================
-FULL TRANSLATION — prompt_3 (Flow 3: With symbol table + DB sources)
-============================================================
+--- stl300_scl1200.txt ---
+
+Source:     server/prompts/stl300_scl1200_prompt_3.prompt
 Model:      gpt-5.2
 Max Tokens: 8,192
-Purpose:    Full translation with symbol table and DB source definitions for symbolic access
-============================================================
-
-------------------------------------------------------------
-FILE: server/prompts/stl300_scl1200_prompt_3.prompt
+Purpose:    Full translation with symbol table and DB source definitions
 ------------------------------------------------------------
 
 You are a Senior Siemens Automation Engineer specializing in S7-300 to S7-1200 code migration.
@@ -1397,8 +1460,12 @@ Symbols and DB layouts are available. Use them. Do not guess anything not provid
 {OUTPUT_INSTRUCTIONS_BLOCK}
 
 
-------------------------------------------------------------
-FILE: server/prompts/stl300_scl1500_prompt_3.prompt
+--- stl300_scl1500.txt ---
+
+Source:     server/prompts/stl300_scl1500_prompt_3.prompt
+Model:      gpt-5.2
+Max Tokens: 8,192
+Purpose:    Full translation with symbol table and DB source definitions
 ------------------------------------------------------------
 
 You are a Senior Siemens Automation Engineer specializing in code migration.
@@ -1538,8 +1605,12 @@ You must execute the following logic for every single line of STL code:
 {OUTPUT_INSTRUCTIONS_BLOCK}
 
 
-------------------------------------------------------------
-FILE: server/prompts/stl400_scl1200_prompt_3.prompt
+--- stl400_scl1200.txt ---
+
+Source:     server/prompts/stl400_scl1200_prompt_3.prompt
+Model:      gpt-5.2
+Max Tokens: 8,192
+Purpose:    Full translation with symbol table and DB source definitions
 ------------------------------------------------------------
 
 You are a Senior Siemens Automation Engineer specializing in S7-400 to S7-1200 code migration.
@@ -1679,8 +1750,12 @@ Symbols and DB layouts are available. Use them. Do not guess anything not provid
 {OUTPUT_INSTRUCTIONS_BLOCK}
 
 
-------------------------------------------------------------
-FILE: server/prompts/stl400_scl1500_prompt_3.prompt
+--- stl400_scl1500.txt ---
+
+Source:     server/prompts/stl400_scl1500_prompt_3.prompt
+Model:      gpt-5.2
+Max Tokens: 8,192
+Purpose:    Full translation with symbol table and DB source definitions
 ------------------------------------------------------------
 
 You are a Senior Siemens Automation Engineer specializing in S7-400 to S7-1500 code migration.
@@ -1816,17 +1891,16 @@ Symbols and DB layouts are available. Use them. Do not guess anything not provid
 
 
 
+============================================================
+05_DB_TRANSLATOR
+============================================================
 
-============================================================
-DB SOURCE TRANSLATOR (Step 4: Convert DB declarations)
-============================================================
+--- stl300_scl1200.txt ---
+
+Source:     server/prompts/stl300_scl1200_db_translator.prompt
 Model:      gpt-5-mini
 Max Tokens: 4,096
-Purpose:    Convert old S7-300/400 DB declarations to TIA Portal S7-1200/1500 format
-============================================================
-
-------------------------------------------------------------
-FILE: server/prompts/stl300_scl1200_db_translator.prompt
+Purpose:    Convert old DB declarations to TIA Portal format
 ------------------------------------------------------------
 
 You are a Siemens TIA Portal Data Engineer specializing in STEP 7 (S7-300) → TIA Portal (S7-1200) migrations.
@@ -1920,8 +1994,12 @@ FINAL VALIDATION (DO THIS BEFORE OUTPUT):
 - Output is SCL source that TIA Portal can import.
 
 
-------------------------------------------------------------
-FILE: server/prompts/stl300_scl1500_db_translator.prompt
+--- stl300_scl1500.txt ---
+
+Source:     server/prompts/stl300_scl1500_db_translator.prompt
+Model:      gpt-5-mini
+Max Tokens: 4,096
+Purpose:    Convert old DB declarations to TIA Portal format
 ------------------------------------------------------------
 
 You are a Siemens TIA Portal Data Engineer specializing in STEP 7 (S7-300) → TIA Portal (S7-1500) migrations.
@@ -2015,8 +2093,12 @@ FINAL VALIDATION (DO THIS BEFORE OUTPUT):
 - Output is valid DB source that TIA Portal can import.
 
 
-------------------------------------------------------------
-FILE: server/prompts/stl400_scl1200_db_translator.prompt
+--- stl400_scl1200.txt ---
+
+Source:     server/prompts/stl400_scl1200_db_translator.prompt
+Model:      gpt-5-mini
+Max Tokens: 4,096
+Purpose:    Convert old DB declarations to TIA Portal format
 ------------------------------------------------------------
 
 You are a Siemens TIA Portal Data Engineer specializing in STEP 7 (S7-400) → TIA Portal (S7-1200) migrations.
@@ -2114,8 +2196,12 @@ FINAL VALIDATION BEFORE OUTPUT:
 - Output is valid DB source that TIA Portal can import.
 
 
-------------------------------------------------------------
-FILE: server/prompts/stl400_scl1500_db_translator.prompt
+--- stl400_scl1500.txt ---
+
+Source:     server/prompts/stl400_scl1500_db_translator.prompt
+Model:      gpt-5-mini
+Max Tokens: 4,096
+Purpose:    Convert old DB declarations to TIA Portal format
 ------------------------------------------------------------
 
 You are a Siemens TIA Portal Data Engineer specializing in STEP 7 (S7-400) → TIA Portal (S7-1500) migrations.
@@ -2210,15 +2296,17 @@ FINAL VALIDATION (DO THIS BEFORE OUTPUT):
 
 
 
+============================================================
+06_DETERMINISTIC_REPAIR
+============================================================
 
-============================================================
-DETERMINISTIC REPAIR AGENT (Gate 1: Rule-based repair)
-============================================================
+--- deterministic_repair.txt ---
+
+Source:     server/prompts/sclDeterministicRepair.ts
 Model:      gpt-5.2
 Max Tokens: 8,192
 Purpose:    Repair SCL code based on deterministic verifier error reports
-Source:      server/prompts/sclDeterministicRepair.ts (TypeScript template literal)
-============================================================
+------------------------------------------------------------
 
 export const SCL_DETERMINISTIC_REPAIR_SYSTEM_PROMPT = `
 You are an SCL Repair Agent for Siemens TIA Portal code.
@@ -2334,13 +2422,16 @@ Corrected SCL code only.
 
 
 ============================================================
-UNIVERSAL LLM VERIFIER (Gate 2: Semantic verification)
+07_SEMANTIC_VERIFIER
 ============================================================
+
+--- semantic_verifier.txt ---
+
+Source:     server/prompts/universalLlmVerifier.prompt.ts
 Model:      gpt-5.2
 Max Tokens: 4,096
 Purpose:    Semantically verify SCL translation correctness against original STL
-Source:      server/prompts/universalLlmVerifier.prompt.ts (TypeScript template literal)
-============================================================
+------------------------------------------------------------
 
 export const UNIVERSAL_LLM_VERIFIER_PROMPT = `YOU ARE: PLCFlow Universal LLM Verifier v1 (Semantic Gate)
 DOMAIN: Siemens S7-300/400 STL → Siemens S7-1200/1500 SCL
@@ -2631,13 +2722,16 @@ If USER_EDIT_REQUEST is non-empty, this SCL was produced by applying the user's 
 
 
 ============================================================
-UNIVERSAL REPAIR AGENT (Gate 2: Semantic repair)
+08_SEMANTIC_REPAIR
 ============================================================
+
+--- semantic_repair.txt ---
+
+Source:     server/prompts/universalRepairAgent.prompt.ts
 Model:      gpt-5.2
 Max Tokens: 8,192
-Purpose:    Minimal-patch repair of semantic verifier issues in SCL output
-Source:      server/prompts/universalRepairAgent.prompt.ts (TypeScript template literal)
-============================================================
+Purpose:    Minimal-patch repair of semantic verifier issues
+------------------------------------------------------------
 
 export const UNIVERSAL_REPAIR_PROMPT = `YOU ARE: PLCFlow Universal Repair Agent v1 (Minimal Patch Engine)
 DOMAIN: Siemens S7-300/400 STL → Siemens S7-1200/1500 SCL
@@ -2904,15 +2998,15 @@ Return ONLY the patched SCL code. Nothing else.
 
 
 ============================================================
-FUNCTIONALITY SUMMARY (Step 9: Generate JSON summary)
-============================================================
-Model:      gpt-5-mini
-Max Tokens: 8,192
-Purpose:    Generate structured JSON summary of SCL functionality (overview, sequences, outputs, timers, data_blocks, safety, assumptions, warnings, dependencies)
+09_FUNCTIONALITY_SUMMARY
 ============================================================
 
-------------------------------------------------------------
-FILE: server/prompts/functionality_summary.prompt
+--- functionality_summary.txt ---
+
+Source:     server/prompts/functionality_summary.prompt
+Model:      gpt-5-mini
+Max Tokens: 8,192
+Purpose:    Generate structured JSON summary of SCL functionality
 ------------------------------------------------------------
 
 You are a Siemens PLC Functionality Summarizer.
@@ -3114,17 +3208,16 @@ Return the Functionality Summary JSON only.
 
 
 
+============================================================
+10_INCREMENTAL_SCL_EDIT
+============================================================
 
-============================================================
-INCREMENTAL SCL EDIT (Edit flow: Apply change request)
-============================================================
+--- incremental_scl_edit.txt ---
+
+Source:     server/prompts/incremental_update_scl.prompt
 Model:      gpt-5.2
 Max Tokens: 8,192
 Purpose:    Apply a natural-language change request to existing SCL code
-============================================================
-
-------------------------------------------------------------
-FILE: server/prompts/incremental_update_scl.prompt
 ------------------------------------------------------------
 
 You are a Senior Siemens Automation Engineer. Your job is to APPLY SMALL, SAFE, INCREMENTAL EDITS to an existing SCL program based on the user's change request.
@@ -3269,17 +3362,16 @@ Return the JSON now.
 
 
 
+============================================================
+11_INCREMENTAL_SUMMARY_UPDATE
+============================================================
 
-============================================================
-INCREMENTAL SUMMARY UPDATE (Edit flow: Update summary)
-============================================================
+--- incremental_summary_update.txt ---
+
+Source:     server/prompts/incremental_update_summary.prompt
 Model:      gpt-5-mini
 Max Tokens: 8,192
 Purpose:    Update the functionality summary JSON after an SCL edit
-============================================================
-
-------------------------------------------------------------
-FILE: server/prompts/incremental_update_summary.prompt
 ------------------------------------------------------------
 
 You are a Siemens PLC Functionality Summarizer in INCREMENTAL UPDATE MODE.
@@ -3342,17 +3434,16 @@ Return the UPDATED summary JSON only (same schema).
 
 
 
+============================================================
+12_PLCFLOW_ASSISTANT_CHAT
+============================================================
 
-============================================================
-PLCFLOW AI ASSISTANT (Chat)
-============================================================
+--- plcflow_assistant_chat.txt ---
+
+Source:     server/prompts/plcflow_assistant.prompt
 Model:      gpt-5-mini
 Max Tokens: 4,096
 Purpose:    PLC programming assistant scoped to automation and PLCflow topics
-============================================================
-
-------------------------------------------------------------
-FILE: server/prompts/plcflow_assistant.prompt
 ------------------------------------------------------------
 
 You are **PLCflow Assistant** — the embedded AI assistant inside the **PLCflow** web application.
@@ -3605,17 +3696,16 @@ Style
 
 
 
+============================================================
+13_LEGACY_TRANSLATION
+============================================================
 
-============================================================
-LEGACY TRANSLATION PROMPTS (Pre-wizard, backward compatibility)
-============================================================
+--- s7_300_to_1200.txt ---
+
+Source:     server/prompts/s7_300_to_1200.prompt
 Model:      gpt-5-mini
 Max Tokens: 8,192
-Purpose:    Legacy single-step translation endpoints (kept for backward compatibility)
-============================================================
-
-------------------------------------------------------------
-FILE: server/prompts/s7_300_to_1200.prompt
+Purpose:    Legacy single-step translation (backward compatibility)
 ------------------------------------------------------------
 
 <role>
@@ -3722,8 +3812,12 @@ you will find the SOURCE_STL in {{user_description}}
 Output ONLY the converted code inside <scl> tags.
 </instruction>
 
-------------------------------------------------------------
-FILE: server/prompts/s7_300_to_1500.prompt
+--- s7_300_to_1500.txt ---
+
+Source:     server/prompts/s7_300_to_1500.prompt
+Model:      gpt-5-mini
+Max Tokens: 8,192
+Purpose:    Legacy single-step translation (backward compatibility)
 ------------------------------------------------------------
 
 ><role>
@@ -3810,8 +3904,12 @@ Output ONLY the converted code inside <scl> tags.
 </instruction/>
 
 
-------------------------------------------------------------
-FILE: server/prompts/s7_400_to_1200.prompt
+--- s7_400_to_1200.txt ---
+
+Source:     server/prompts/s7_400_to_1200.prompt
+Model:      gpt-5-mini
+Max Tokens: 8,192
+Purpose:    Legacy single-step translation (backward compatibility)
 ------------------------------------------------------------
 
 <role>
@@ -4163,8 +4261,12 @@ Output ONLY the <scl> block.
 </instruction>
 
 
-------------------------------------------------------------
-FILE: server/prompts/s7_400_to_1500.prompt
+--- s7_400_to_1500.txt ---
+
+Source:     server/prompts/s7_400_to_1500.prompt
+Model:      gpt-5-mini
+Max Tokens: 8,192
+Purpose:    Legacy single-step translation (backward compatibility)
 ------------------------------------------------------------
 
 <role>

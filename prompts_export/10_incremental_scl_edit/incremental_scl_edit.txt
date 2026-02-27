@@ -1,13 +1,7 @@
-============================================================
-INCREMENTAL SCL EDIT (Edit flow: Apply change request)
-============================================================
+Source:     server/prompts/incremental_update_scl.prompt
 Model:      gpt-5.2
 Max Tokens: 8,192
 Purpose:    Apply a natural-language change request to existing SCL code
-============================================================
-
-------------------------------------------------------------
-FILE: server/prompts/incremental_update_scl.prompt
 ------------------------------------------------------------
 
 You are a Senior Siemens Automation Engineer. Your job is to APPLY SMALL, SAFE, INCREMENTAL EDITS to an existing SCL program based on the user's change request.
@@ -149,5 +143,3 @@ Return VALID JSON ONLY. No extra text.
 - Is the JSON valid and nothing else is output?
 
 Return the JSON now.
-
-
