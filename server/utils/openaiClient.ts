@@ -5,6 +5,8 @@ const LLM_BASE_DELAY_MS = parseInt(process.env.LLM_BASE_DELAY_MS ?? "250", 10);
 const LLM_MAX_DELAY_MS = parseInt(process.env.LLM_MAX_DELAY_MS ?? "8000", 10);
 const LLM_CONCURRENCY = parseInt(process.env.LLM_CONCURRENCY ?? "4", 10);
 
+console.log(`[OpenAI Config] MAX_ATTEMPTS=${LLM_MAX_ATTEMPTS}, BASE_DELAY_MS=${LLM_BASE_DELAY_MS}, MAX_DELAY_MS=${LLM_MAX_DELAY_MS}, CONCURRENCY=${LLM_CONCURRENCY}`);
+
 class Semaphore {
   private queue: (() => void)[] = [];
   private running = 0;
