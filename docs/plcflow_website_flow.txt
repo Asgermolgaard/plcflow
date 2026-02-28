@@ -1134,7 +1134,7 @@ PARAMS:
   {
     model: string,
     max_completion_tokens: number,
-    
+
     system: string,
     messages: [{ role: "user"|"assistant", content: string }]
   }
