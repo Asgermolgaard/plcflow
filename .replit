@@ -44,3 +44,6 @@ integrations = ["javascript_anthropic:1.0.0", "resend:1.0.0", "javascript_stripe
 [userenv]
 
 [userenv.shared]
+LLM_CONCURRENCY = "1"
+LLM_BASE_DELAY_MS = "750"
+LLM_MAX_DELAY_MS = "20000"
