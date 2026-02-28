@@ -1,0 +1,123 @@
+I need you to fix a parsing bug in my Siemens STL analyzer.
+
+## Bug
+
+The analyzer is incorrectly extracting a new DB number from DB offset accesses.
+
+Example STL:
+
+```stl
+OPN   DB 10
+A     DBX 4.0
+O     DBX 4.1
+L     DBW 0
+T     DBW 2
+```
+
+Current wrong behavior:
+
+* Detects `DB 10`
+* Also incorrectly detects `DB 4`
+
+Why this is wrong:
+
+* `DBX 4.0` means **bit access at byte offset 4, bit 0 inside the currently opened DB**
+* `DBW 0` means **word access at byte offset 0 inside the currently opened DB**
+* The `4` in `DBX 4.0` is an **offset**, not a DB number
+* The only DB number in this example is `DB 10`, introduced by `OPN DB 10`
+
+## What I want
+
+Please update the STL analyzer so that:
+
+1. It extracts DB numbers **only** from real DB declarations/openings/references such as:
+
+   * `OPN DB 10`
+   * `AUF DB 10`
+   * `CALL FB ..., DB10`
+   * `DB 10` when it is explicitly a DB identifier
+
+2. It does **not** create DB entries from offset-based accesses such as:
+
+   * `DBX 4.0`
+   * `DBW 0`
+   * `DBD 12`
+   * `DIX 0.0`
+   * `DIW 2`
+   * `DID 4`
+
+3. It keeps DB offset accesses available for issue anchors or access tracking, but not as DB-number records.
+
+## Expected behavior for this example
+
+Detected DBs:
+
+* `DB 10`
+
+Not detected as DBs:
+
+* `DB 4`
+* `DB 0`
+* `DB 12`
+
+## Implementation guidance
+
+Please inspect the regex / parsing logic for DB detection and separate these two concepts:
+
+* **DB number tokens**
+
+  * examples: `DB 10`, `DB10`
+* **DB area offset tokens**
+
+  * examples: `DBX 4.0`, `DBW 0`, `DBD 12`
+
+Likely fix:
+
+* tighten the DB-number regex so it only matches `DB` followed by a number boundary intended as a DB identifier
+* add a separate parser/regex for DB area accesses (`DBX`, `DBB`, `DBW`, `DBD`) so those are classified as offsets, not DB numbers
+
+## Acceptance tests
+
+Please add or verify these test cases:
+
+### Should detect DB 10 only
+
+```stl
+OPN DB 10
+A DBX 4.0
+O DBX 4.1
+L DBW 0
+T DBW 2
+```
+
+Expected:
+
+* dbs = [`10`]
+
+### Should detect DB 20 only
+
+```stl
+AUF DB 20
+L DBD 4
+T MD 10
+```
+
+Expected:
+
+* dbs = [`20`]
+
+### Should detect no DB from pure offset tokens
+
+```stl
+A DBX 4.0
+L DBW 2
+L DBD 8
+```
+
+Expected:
+
+* no DB numbers detected unless an explicit DB identifier/open exists
+
+## Important
+
+Do not change the UI format or response schema. Only fix the analyzer so DB offset tokens are no longer misclassified as separate DB numbers.

@@ -23,9 +23,15 @@ A) Absolute addresses:
    - Timers: T n
    - Counters: C n
    - Data Blocks:
-     - DB number references: DB n (from OPN/AUF DB n OR any DBn.xxx usage)
-     - You MAY detect DB direct offsets (DBn.DBX/DBB/DBW/DBD) for issue anchoring,
-       but you MUST NOT output DB offsets in any JSON list.
+     - DB number references: ONLY from explicit DB identifiers such as:
+       OPN DB 10, AUF DB 10, CALL FB ..., DB10, L DB10.DBW0, A DB10.DBX0.0
+       The number after "DB" in these patterns is the DB number.
+     - CRITICAL: Do NOT extract DB numbers from bare offset tokens like DBX, DBW, DBD, DBB, DIX, DIW, DID.
+       "DBX 4.0" means bit 0 at byte offset 4 inside the currently open DB — the 4 is an OFFSET, not a DB number.
+       "DBW 0" means word at byte offset 0 — the 0 is an OFFSET, not a DB number.
+       Only "DB" followed by a number (DB 10, DB10) is a DB identifier.
+     - You MAY detect DB direct offsets (DBX/DBB/DBW/DBD) for issue anchoring,
+       but you MUST NOT output DB offsets in any JSON list or treat their offsets as DB numbers.
 
 B) Existing quoted symbols:
    - Any token inside double quotes "..." (store WITHOUT the quotes) in "symbols".
