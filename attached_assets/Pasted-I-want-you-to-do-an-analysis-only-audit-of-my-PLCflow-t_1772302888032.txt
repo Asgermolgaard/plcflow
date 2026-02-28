@@ -1,0 +1,426 @@
+I want you to do an **analysis-only audit** of my PLCflow translator and return a **report in chat only**.
+
+**Do not modify files. Do not patch prompts. Do not refactor code. Do not create commits. Do not apply fixes.**
+This is a **read-only inspection task**.
+
+## Goal
+
+Inspect my existing codebase and determine whether it correctly models the **important differentiators** between these 4 translation paths:
+
+* STL300 → SCL1200
+* STL300 → SCL1500
+* STL400 → SCL1200
+* STL400 → SCL1500
+
+I do **not** want generic differences.
+I want only the differences that materially matter for an **STL → SCL migration translator**.
+
+## Very important
+
+For every differentiator below, I want you to report one of these statuses:
+
+* **Explicitly handled**
+* **Partially handled**
+* **Not found**
+* **Handled inconsistently**
+* **High risk of correlated LLM failure**
+
+For each status, explain:
+
+1. **where** in the codebase/prompts you found it
+2. **which paths** it affects
+3. **why it matters**
+4. whether it is enforced by:
+
+   * translation prompts
+   * deterministic verifier
+   * semantic verifier
+   * repair logic
+   * edit flow
+   * summary/reporting
+
+---
+
+# Differentiators you must explicitly audit
+
+## A. Shared STL base vs source-specific risk
+
+Check whether the system correctly treats **S7-300 and S7-400 as largely sharing the same core STL language**, while still allowing for **source-specific migration risk**.
+
+What to look for:
+
+* Are STL300 and STL400 prompt families mostly similar in core STL semantics?
+* Are differences mainly focused on migration/system complexity rather than pretending 300 and 400 are different languages?
+* Does the codebase over-differentiate source syntax where it probably should not?
+* Does it under-differentiate source-specific risk areas like project/system/hardware complexity?
+
+Report whether the system currently treats:
+
+* **300→x** as lower migration risk
+* **400→x** as higher migration risk
+
+---
+
+## B. Target strictness: SCL1200 vs SCL1500
+
+Check whether the system correctly treats **S7-1200 as the stricter target** and **S7-1500 as the more permissive target**.
+
+What to look for:
+
+* Does any prompt explicitly recognize that **1200 has no STL target language fallback**?
+* Do 1200 prompts push harder toward valid, modern SCL?
+* Do 1500 prompts allow more conservative preservation of low-level intent when needed?
+* Are verifier/repair rules stricter for 1200 than for 1500 where appropriate?
+
+Expected audit question:
+
+* Does the codebase act as if **1200 paths require stronger modernization discipline** than **1500 paths**?
+
+---
+
+## C. Optimized vs classic DB access
+
+Check whether the system correctly models the difference between:
+
+* **optimized / symbolic DB access**
+* **classic / offset-preserving DB access**
+* **unchanged/raw offset preservation**
+
+What to look for:
+
+* Does “optimized” clearly imply **symbolic access only**?
+* Does “classic” preserve offset semantics rather than over-structuring?
+* Does “unchanged” avoid inventing DB members?
+* Are DB member names only used when provable from DB definitions?
+* Are offset tokens preserved when symbolic mapping is not justified?
+
+Audit whether this is enforced consistently in:
+
+* translation prompts
+* DB translator
+* semantic verifier
+* repair logic
+* summary/warning output
+
+---
+
+## D. Symbol fidelity vs invented structure
+
+Check whether the system clearly distinguishes:
+
+* **known symbols**
+* **known DB members**
+* **raw offsets**
+* **unprovable inferred structure**
+
+What to look for:
+
+* Does the system prohibit invented DB member names unless backed by DB source?
+* Does it prohibit “helpful” fake symbolic reconstruction?
+* Does the verifier truly enforce this, or just mention it?
+* Are structured translations clearly separated from mixed/unchanged flows?
+
+---
+
+## E. Pointer / indirect addressing / AR1 / AR2
+
+This is a high-priority audit area.
+
+Check whether the system handles low-level access patterns conservatively enough, especially for:
+
+* AR1 / AR2
+* indirect DB access
+* pointer-like offset walking
+* PEEK/POKE-style preservation
+* offset-based byte/bit semantics
+
+What to look for:
+
+* Are these patterns preserved rather than over-cleaned?
+* Does any path incorrectly force them into arrays or symbolic members without proof?
+* Are 1200 paths more careful about modernizing them?
+* Are 1500 paths more tolerant of conservative preservation?
+* Does the verifier actually detect pointer-semantics loss?
+
+---
+
+## F. ANY / POINTER / generic interface migration pressure
+
+Check whether the system accounts for the fact that generic pointer-style designs are harder to carry forward cleanly, especially toward 1200-style programming.
+
+What to look for:
+
+* Are prompts more conservative on 1200 when ANY/pointer-like behavior appears?
+* Do prompts suggest or imply arrays/indexing/VARIANT-like/interface-based modernization only when safe?
+* Is there any hidden assumption that all old pointer logic can be prettified?
+
+I want you to report whether this area is:
+
+* truly modeled
+* weakly implied
+* or mostly missing
+
+---
+
+## G. Timer migration rules
+
+Check whether the system correctly treats old timer semantics as requiring modernization into IEC-style timer behavior.
+
+What to look for:
+
+* Does the translator forbid legacy timer leftovers?
+* Does it preserve each-scan calling semantics?
+* Does it avoid timer FB calls inside IF blocks?
+* Does it correctly handle timer instance usage and ET typing?
+* Are timer rules equally strict across all 4 paths, or should some be stricter?
+
+Also report whether the timer handling is:
+
+* mostly policy-level
+* genuinely semantic
+* or fragile under repair/edit flows
+
+---
+
+## H. Counter migration rules
+
+Same audit for counters:
+
+* legacy counter behavior
+* IEC-style replacement
+* property assignment safety
+* edge behavior preservation
+* any path-specific risk
+
+---
+
+## I. Absolute addresses vs modernization
+
+Check whether the system uses the right level of modernization for:
+
+* %I / %Q / %M / timer/counter areas
+* raw DB offsets
+* symbolic tag replacement
+* when absolute addresses should remain
+* when symbolic naming is required
+
+I want you to identify whether:
+
+* raw mode is truly raw
+* symbol mode is truly symbol-bound
+* structured mode is truly DB-structure-bound
+
+---
+
+## J. Array provability
+
+Check whether the system properly distinguishes:
+
+* **provable array layout**
+* **non-provable offset patterns**
+* **unsafe array invention**
+
+What to look for:
+
+* Does the prompt require explicit ARRAY evidence?
+* Does the verifier truly check stride/base/offset proof?
+* Can repair accidentally turn safe offset code into unjustified array indexing?
+
+---
+
+## K. TEMP / initialization / optimized block semantics
+
+Check whether prompts/verifiers/repairs account for the fact that temp behavior may differ depending on optimized vs non-optimized assumptions.
+
+What to look for:
+
+* Any direct mention of temp initialization semantics
+* Any safeguards against translating code that accidentally relies on legacy temp behavior
+* Any summary/reporting that flags this as review-needed
+
+This is likely an edge-case area, so report whether it is:
+
+* ignored
+* weakly covered
+* strongly covered
+
+---
+
+## L. Control-flow fidelity
+
+Audit whether path differences are reflected in control-flow handling for:
+
+* RLO grouping
+* jump polarity
+* JC / JCN / JU
+* TAK / accumulator ordering
+* branch restructuring
+* preserving ugly but semantically important low-level flow
+
+What to look for:
+
+* Do 1200 paths over-clean control flow?
+* Do 1500 paths allow more conservative structure?
+* Do verifiers actually check this robustly, or only at a high level?
+
+---
+
+## M. Edit-feature implications by path
+
+I think editing is a bigger product priority than proving perfect translation correctness.
+
+Please audit whether the 4 paths imply different edit requirements.
+
+Look for whether:
+
+* 1200 paths need stricter minimal-diff edits
+* 400-origin paths need more conservative repair
+* structured DB paths need stronger “do not invent members” protection
+* classic/unchanged paths need stronger “do not modernize offsets” protection
+* high-risk paths need better edit preservation than low-risk ones
+
+If the current edit flow is path-agnostic where it should be path-aware, call that out.
+
+---
+
+## N. Summary/reporting implications by path
+
+Audit whether summary generation should be path-aware but currently is not.
+
+Look for missing or weak reporting around:
+
+* “DB member inferred vs explicit”
+* “conservative translation used”
+* “indirect access preserved”
+* “optimized access assumption made”
+* “timer/counter modernization performed”
+* “manual review recommended”
+* “high-risk source path”
+
+Report whether the current summary system seems:
+
+* path-aware
+* partially path-aware
+* mostly generic
+
+---
+
+# Files / areas to inspect
+
+Please inspect at minimum:
+
+## Prompt families
+
+* `stl300_scl1200_*`
+* `stl300_scl1500_*`
+* `stl400_scl1200_*`
+* `stl400_scl1500_*`
+
+## Translation path selection
+
+* path routing logic
+* context mode logic
+* DB handling mode logic
+
+## Verifier / repair pipeline
+
+* deterministic verifier
+* deterministic repair
+* semantic verifier
+* semantic repair
+
+## Edit flow
+
+* incremental update prompt
+* edit fingerprint logic
+* edit intent threading
+* repair interaction after edits
+
+## Summary / reporting
+
+* functionality summary prompt
+* incremental summary update
+* WARN / ASSUME injection
+* any risk labeling or explanation logic
+
+---
+
+# Required report structure
+
+## 1. Executive summary
+
+Give me:
+
+* easiest path
+* hardest path
+* where my system seems strongest
+* where it seems weakest
+
+## 2. Differentiator audit table
+
+For **each differentiator A–N above**, provide:
+
+* Status
+* Affected path(s)
+* Evidence found
+* Missing evidence
+* Risk if wrong
+
+## 3. Path-by-path audit
+
+For each of the 4 paths:
+
+* what should be unique
+* what the current code seems to do
+* what looks under-specified
+* what looks over-generalized
+
+## 4. Prompt reality check
+
+Tell me:
+
+* what is truly path-specific
+* what is mostly duplicated
+* where duplication is okay
+* where duplication is probably hiding missing path logic
+
+## 5. Verifier reality check
+
+Tell me:
+
+* where the verifier genuinely enforces path differences
+* where it only checks generic policy
+* where repair could reintroduce risk
+* where the same-model pipeline likely has correlated blind spots
+
+## 6. Edit-feature implications
+
+Tell me specifically how the current edit flow may fail differently across the 4 paths.
+
+## 7. Summary-feature implications
+
+Tell me specifically what path-aware review information is missing.
+
+## 8. Top 10 findings
+
+Give me the 10 most important findings from the audit.
+
+## 9. No-code recommendations
+
+Give me only **analysis recommendations**, not patches.
+
+---
+
+# Critical instructions
+
+* **Do not modify any files**
+* **Do not propose code diffs unless I ask later**
+* **Do not rewrite prompts**
+* **Do not give generic advice**
+* Tie every finding to:
+
+  * a specific differentiator,
+  * a specific path,
+  * and a specific part of the codebase/prompts
+
+Return the full report in chat only.
