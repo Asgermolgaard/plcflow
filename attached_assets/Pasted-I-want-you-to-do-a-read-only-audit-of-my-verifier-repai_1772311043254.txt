@@ -1,0 +1,302 @@
+I want you to do a **read-only audit** of my **verifier, repair, and edit/update prompts**.
+
+**Do not modify any files. Do not patch anything. Do not commit changes.**
+This is an **analysis-only task**. I only want a report back in chat.
+
+## Goal
+
+I want to know whether the prompts and logic used for:
+
+* deterministic verify
+* deterministic repair
+* semantic/LLM verify
+* semantic/LLM repair
+* edit/update
+* edit repair / edit intent preservation
+
+actually know **what kind of translation they are working on**.
+
+By “what kind of translation,” I mean things like:
+
+* STL300 → SCL1200
+* STL300 → SCL1500
+* STL400 → SCL1200
+* STL400 → SCL1500
+
+and also:
+
+* Flow 2 = symbol table only / no DB internals
+* Flow 3 = symbol table + DB definitions
+* DB handling mode if relevant:
+
+  * optimized
+  * classic
+  * unchanged
+
+I want to know:
+
+1. **Do these prompts/functions receive that information at all?**
+2. **If they do receive it, do they actually use it?**
+3. **If they use it, do they contain different path-specific text/rules depending on the exact translation path?**
+4. **If they do not, where is the gap?**
+
+---
+
+## What to inspect
+
+Please inspect all code and prompts involved in:
+
+### Verification
+
+* deterministic verifier
+* deterministic verify loop
+* semantic / LLM verifier
+* universal verifier prompt
+
+### Repair
+
+* deterministic repair
+* deterministic repair prompt
+* semantic / universal repair
+* universal repair prompt
+
+### Edit / Update
+
+* incremental update SCL prompt
+* edit fingerprint logic
+* edit intent injection
+* edit-related repair flow
+* any route/controller code that builds inputs for these prompts
+
+### Context / routing / metadata
+
+Please inspect where these values are created and passed:
+
+* source dialect / source CPU
+* target CPU
+* context mode
+* DB handling mode
+* comment policy
+* symbol table / DB structure presence
+* any path metadata or translation mode metadata
+
+Examples of likely files:
+
+* route handlers
+* prompt renderers
+* context meta builders
+* verifier/repair orchestrators
+* prompt templates
+* edit/update route and prompt files
+
+---
+
+## What I want answered
+
+## 1. Do verifier prompts know the exact translation path?
+
+For each verifier layer, tell me whether it knows:
+
+* 300 vs 400 source
+* 1200 vs 1500 target
+* Flow 2 vs Flow 3
+* DB handling mode
+* whether DB internals are known or unknown
+
+And tell me whether that knowledge is:
+
+* **not passed**
+* **passed but unused**
+* **used weakly**
+* **used strongly**
+
+---
+
+## 2. Do repair prompts know the exact translation path?
+
+For each repair layer, tell me whether it knows:
+
+* 300 vs 400
+* 1200 vs 1500
+* Flow 2 vs Flow 3
+* DB handling mode
+* whether DB internals are known or unknown
+
+And again classify:
+
+* **not passed**
+* **passed but unused**
+* **used weakly**
+* **used strongly**
+
+I especially want to know whether repair is using:
+
+* generic text
+* or truly path-aware repair rules
+
+---
+
+## 3. Does the edit/update prompt know the exact translation context?
+
+For the edit/update flow, tell me whether it knows:
+
+* source dialect
+* target CPU
+* Flow 2 vs Flow 3
+* DB handling mode
+* whether DB members are explicit or only offsets
+* whether the code came from structured DB translation or hybrid offset translation
+
+I want to know if the edit flow can actually distinguish:
+
+* “do not invent DB members”
+* “do not modernize raw offsets”
+* “keep classic offset behavior”
+* “this is 400-origin logic with higher control-flow risk”
+* “this is 1200 target and must stay stricter”
+
+---
+
+## 4. If the information is present, is there different prompt text for different translations?
+
+This is the main question.
+
+I do **not** just want to know whether a variable like `targetCpu` exists.
+
+I want to know whether the actual prompts used in:
+
+* verify
+* repair
+* edit/update
+
+contain **different text/rules** depending on the exact translation type.
+
+Examples:
+
+* does 1200 have stricter wording than 1500?
+* does 400 have different stack/jump handling than 300?
+* does Flow 2 explicitly forbid DB member invention while Flow 3 allows DB members from definitions?
+* does classic/unchanged DB handling change edit/repair instructions?
+
+If not, say clearly that the prompt is effectively generic.
+
+---
+
+## 5. Check for mismatches between translation prompts and downstream prompts
+
+I want you to compare the downstream prompts against the translation-path logic.
+
+Examples of the kind of mismatch I want you to find:
+
+* translation prompt is path-specific, but verifier is generic
+* translation prompt knows Flow 2 vs Flow 3, but edit prompt does not
+* translation prompt knows 300 vs 400 accumulator differences, but repair does not
+* translation prompt knows 1200 vs 1500 target constraint, but deterministic verifier does not
+* translation prompt knows DB layout availability, but repair does not reflect it
+
+---
+
+## 6. Check whether the information is only metadata or actually enforced
+
+If something like `contextMetaJson` is passed, I want you to inspect:
+
+* what fields are inside it
+* where it is built
+* where it is rendered into prompts
+* whether the prompt text actually uses it in a path-specific way
+* whether the logic meaningfully changes because of it
+
+I want you to distinguish:
+
+* **metadata exists**
+* **metadata is used**
+* **metadata changes behavior**
+* **metadata is basically decorative**
+
+---
+
+## Required output format
+
+## 1. Executive summary
+
+In 8–12 bullets:
+
+* whether verify/repair/edit prompts truly know the translation type
+* whether they are mostly generic or path-aware
+* biggest gaps
+* biggest surprises
+
+## 2. Verification audit
+
+For:
+
+* deterministic verifier
+* semantic verifier
+
+tell me:
+
+* what translation-path info they receive
+* whether they use it
+* whether the prompt text changes by path
+* verdict: generic / weakly path-aware / strongly path-aware
+
+## 3. Repair audit
+
+For:
+
+* deterministic repair
+* semantic repair
+
+tell me:
+
+* what translation-path info they receive
+* whether they use it
+* whether the prompt text changes by path
+* verdict: generic / weakly path-aware / strongly path-aware
+
+## 4. Edit/update audit
+
+For:
+
+* update prompt
+* edit intent injection
+* edit fingerprint system
+* edit repair flow
+
+tell me:
+
+* what translation-path info they receive
+* whether they use it
+* whether the prompt text changes by path
+* verdict: generic / weakly path-aware / strongly path-aware
+
+## 5. Mismatch list
+
+Give me a concrete list of mismatches like:
+
+* “translation prompt knows X, but verifier does not”
+* “repair receives Y, but does not use it”
+* “edit flow lacks Z entirely”
+
+## 6. Strongest evidence
+
+Show the exact files / functions / prompt templates that support your conclusions.
+
+## 7. Final verdict
+
+Answer directly:
+
+* Do these prompts know what kind of translation they are doing?
+* If yes, where?
+* If not, where is the missing information?
+* Do they contain different text for different translation types, or are they mostly generic?
+
+---
+
+## Critical instructions
+
+* **Read-only only**
+* **Do not modify anything**
+* **Do not propose patches yet**
+* Be concrete and cite actual files/functions/prompts
+* I want the report back in chat only

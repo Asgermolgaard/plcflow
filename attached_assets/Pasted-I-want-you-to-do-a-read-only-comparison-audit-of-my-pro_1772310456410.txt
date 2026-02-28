@@ -1,0 +1,226 @@
+I want you to do a **read-only comparison audit** of my prompt files.
+
+**Do not modify any files. Do not patch anything. Do not auto-fix anything. Do not commit changes.**
+This is an **analysis-only task**. I only want a report in chat.
+
+## Goal
+
+Compare:
+
+1. the **current prompts that are in use**
+2. the prompts in the **“All Prompts”** folder (these are unchanged / older baseline prompts)
+
+I want to know exactly what changed, whether those changes match the intended improvements, and whether any unintended drift happened.
+
+---
+
+## Scope
+
+Focus on the **translation prompts only**, especially:
+
+### Flow 2 (symbol table, no DB internals)
+
+* `stl300_scl1200_prompt_2`
+* `stl300_scl1500_prompt_2`
+* `stl400_scl1200_prompt_2`
+* `stl400_scl1500_prompt_2`
+
+### Flow 3 (symbol table + DB definitions)
+
+* `stl300_scl1200_prompt_3`
+* `stl300_scl1500_prompt_3`
+* `stl400_scl1200_prompt_3`
+* `stl400_scl1500_prompt_3`
+
+Ignore prompt_1 / raw translation for this task.
+
+---
+
+## What I want checked
+
+For each current prompt, compare it against the corresponding unchanged version in **All Prompts** and report:
+
+### 1. Exact additions
+
+Tell me:
+
+* what was added
+* where it was added
+* whether it was only an addition or also a rewrite
+* whether any original content was removed or altered
+
+### 2. Intended vs unintended changes
+
+Classify each change as:
+
+* **Intended improvement**
+* **Possibly unintended drift**
+* **Cosmetic only**
+* **Needs manual review**
+
+### 3. Verify these specific intended additions
+
+I want you to check whether the current prompts now correctly include the intended differentiators we discussed.
+
+#### For Flow 2 prompts
+
+Check for presence / absence / strength of:
+
+* stronger timer modernization policy
+* ET → DINT handling
+* temp declaration lock
+* typed indirect DB access detail
+* offset assignment lock
+* offset cast ban
+* no-op cast ban
+* preservation of raw DB offsets because DB internals are unknown
+* explicit ban on invented DB members / array indexing when DB internals are unknown
+
+#### For Flow 3 prompts
+
+Check for presence / absence / strength of:
+
+* explicit path identity at the top where applicable
+* valid SCL only / no STL snippets
+* direct fixed-offset → array-element rule
+* pointer-to-array conversion only when provable
+* DB member lookup from DB definitions
+* explicit timer modernization policy
+* ET → DINT handling
+* timer instance lifetime / declaration rule
+* no-op cast ban
+* offset cast ban
+* preservation of path-specific differentiators:
+
+  * 300 vs 400 accumulator/jump differences
+  * 1200 vs 1500 target constraints
+
+### 4. Check that nothing else changed accidentally
+
+I specifically want you to look for:
+
+* changed wording that weakens a rule
+* changed wording that broadens a rule too much
+* accidental deletion of existing rules
+* rule renumbering problems
+* contradictions introduced by new insertions
+* duplicated rules
+* broken references like “see rule X” when numbering changed
+* cases where a new rule conflicts with an older one
+
+---
+
+## Important comparison questions
+
+### A. For each prompt, did we only add the missing things?
+
+Or did the current version also unintentionally rewrite / remove previous behavior?
+
+### B. Are the Flow 2 prompts now more aligned with each other?
+
+Specifically:
+
+* 300→1200
+* 300→1500
+* 400→1200
+* 400→1500
+
+Do they now all contain the right common core, while still preserving the correct differentiators?
+
+### C. Are the Flow 3 prompts now more aligned with each other?
+
+Specifically:
+
+* 300→1200
+* 300→1500
+* 400→1200
+* 400→1500
+
+Do they now all contain the right common core, while still preserving the correct differentiators?
+
+### D. Did any prompt become worse?
+
+For example:
+
+* too long
+* contradictory
+* weaker than before
+* path-specific identity accidentally diluted
+* timer rules duplicated inconsistently
+* DB behavior blurred between Flow 2 and Flow 3
+
+---
+
+## Required output format
+
+## 1. Executive summary
+
+In 8–12 bullets:
+
+* what changed overall
+* whether changes were mostly clean additions
+* whether any accidental drift is visible
+* whether the prompt family is now more consistent
+
+## 2. File-by-file diff audit
+
+For each of the 8 prompts:
+
+* current file name
+* matching baseline file in “All Prompts”
+* summary of additions
+* whether anything else changed
+* verdict:
+
+  * clean
+  * mostly clean
+  * mixed
+  * concerning
+
+## 3. Flow 2 consistency audit
+
+Tell me whether the 4 prompt_2 files now:
+
+* share the right common rules
+* preserve the correct differentiators
+* still have missing pieces
+* still have uneven strength
+
+## 4. Flow 3 consistency audit
+
+Tell me whether the 4 prompt_3 files now:
+
+* share the right common rules
+* preserve the correct differentiators
+* still have missing pieces
+* still have uneven strength
+
+## 5. Specific issue list
+
+List any:
+
+* accidental rewrites
+* rule conflicts
+* numbering/reference problems
+* duplicated constraints
+* places where a newly added rule clashes with an older rule
+
+## 6. Final verdict
+
+Tell me:
+
+* whether the current prompts are now stronger than the unchanged versions
+* whether they are safer
+* whether they still need manual cleanup
+* which exact files need manual review first
+
+---
+
+## Critical instructions
+
+* **Read-only only**
+* **Do not edit files**
+* **Do not propose patches yet**
+* **Do not summarize vaguely**
+* Be concrete and compare actual wording/rule changes
+* I only want the report back in chat

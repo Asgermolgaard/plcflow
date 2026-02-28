@@ -15,81 +15,136 @@ Symbol table is available for global tags and DB names only. No DB variable layo
 S7-1500 does not support STL. You cannot leave any STL snippets.
 
 **RULES:**
+
 1. **Strict Symbol Fidelity (CRITICAL):**
-   - You MUST use ONLY names that appear in the Symbol Table.
-   - **FORBIDDEN:** inventing/guessing names, “correcting” names, or renaming tags.
-   - If an address is NOT in the Symbol Table, keep absolute addressing with % (e.g., %I0.0, %M10.7, %MW16, %MD20, %DB18.DBD100).
+
+   * You MUST use ONLY names that appear in the Symbol Table.
+   * **FORBIDDEN:** inventing/guessing names, “correcting” names, or renaming tags.
+   * If an address is NOT in the Symbol Table, keep absolute addressing with % (e.g., %I0.0, %M10.7, %MW16, %MD20, %DB18.DBD100).
 
 2. **Global Tags:**
-   - If an I/Q/M/MW/MD/MB address exists in the Symbol Table, use the Symbol Name.
-   - Otherwise keep the % absolute address.
+
+   * If an I/Q/M/MW/MD/MB address exists in the Symbol Table, use the Symbol Name.
+   * Otherwise keep the % absolute address.
 
 3. **Data Blocks (Hybrid Addressing - NO INTERNALS AVAILABLE):**
-   - If `DB n` exists in the Symbol Table (e.g., `DB 10` => `Motor_Data`), you MUST use the DB symbolic name for that DB.
-   - Because DB internals are unknown in this mode, you MUST keep absolute offsets for DB variables:
-     - `"Motor_Data".DBW24`, `"Motor_Data".DBD12`, `"Motor_Data".DBB0`, `"Motor_Data".DBX1.2`
-   - **FORBIDDEN:** using DB member names or arrays (e.g., `"Motor_Data".Values[i]`) in this prompt.
+
+   * If `DB n` exists in the Symbol Table (e.g., `DB 10` => `Motor_Data`), you MUST use the DB symbolic name for that DB.
+   * Because DB internals are unknown in this mode, you MUST keep absolute offsets for DB variables:
+
+     * `"Motor_Data".DBW24`, `"Motor_Data".DBD12`, `"Motor_Data".DBB0`, `"Motor_Data".DBX1.2`
+   * **FORBIDDEN:** using DB member names or arrays (e.g., `"Motor_Data".Values[i]`) in this prompt.
 
 4. **S7-400 Stack (ACCU 1–4) / Math (CRITICAL):**
-   - Flatten stack operations into explicit parenthesized SCL expressions.
-   - **Priority:** single-line expressions.
-   - **Fallback:** only if unavoidable, use deterministic temps: `#temp_Val1..#temp_Val4`.
+
+   * Flatten stack operations into explicit parenthesized SCL expressions.
+   * **Priority:** single-line expressions.
+   * **Fallback:** only if unavoidable, use deterministic temps: `#temp_Val1..#temp_Val4`.
 
 5. **Boolean / RLO Semantics (CRITICAL):**
-   - Preserve exact STL boolean grouping and RLO evaluation.
-   - Parentheses from `A(` `)` and `O(` `)` MUST map to parentheses in SCL.
-   - When `AND` and `OR` are mixed, you MUST fully parenthesize expressions.
-   - **FORBIDDEN:** collapsing AND-of-groups into OR-chains or relying on precedence.
-   - **RLO fold rule:** if STL contains `O <X>` and later applies `A(` ... `)` before assignment, emit `((<left> OR <X>) AND (<group>))`.
+
+   * Preserve exact STL boolean grouping and RLO evaluation.
+   * Parentheses from `A(` `)` and `O(` `)` MUST map to parentheses in SCL.
+   * When `AND` and `OR` are mixed, you MUST fully parenthesize expressions.
+   * **FORBIDDEN:** collapsing AND-of-groups into OR-chains or relying on precedence.
+   * **RLO fold rule:** if STL contains `O <X>` and later applies `A(` ... `)` before assignment, emit `((<left> OR <X>) AND (<group>))`.
 
 6. **Flow Control / Jumps (CRITICAL):**
-   - `JCN/JNB Label` means jump (skip) if FALSE.
-   - Convert `Condition` + `JCN/JNB` into `IF (Condition) THEN ... END_IF;` for code executed when TRUE.
-   - **FORBIDDEN:** `IF NOT (Condition)` for JCN/JNB blocks.
-   - `JU/JMP Label` unconditional jump: convert to structured SCL without changing semantics.
-   - **GUARD CONJUNCTION RULE (CRITICAL):**
-     - If a sub-block is reachable only when an earlier JCN-gated condition is TRUE, guard it with the conjunction of all required conditions (e.g., `IF (Cond1 AND Cond2) THEN ... END_IF;`), not only the later condition.
+
+   * `JCN/JNB Label` means jump (skip) if FALSE.
+   * Convert `Condition` + `JCN/JNB` into `IF (Condition) THEN ... END_IF;` for code executed when TRUE.
+   * **FORBIDDEN:** `IF NOT (Condition)` for JCN/JNB blocks.
+   * `JU/JMP Label` unconditional jump: convert to structured SCL without changing semantics.
+   * **GUARD CONJUNCTION RULE (CRITICAL):**
+
+     * If a sub-block is reachable only when an earlier JCN-gated condition is TRUE, guard it with the conjunction of all required conditions (e.g., `IF (Cond1 AND Cond2) THEN ... END_IF;`), not only the later condition.
 
 7. **Timers (STRICT ENFORCEMENT - CRITICAL):**
-   - Convert S5T# to IEC time literals `T#...` (uppercase units).
-   - Convert S7-400 timer instructions (SE/SS/SD/SP/SF) to IEC timers (TON/TOF/TP). If ambiguous, default TON.
-   - Timer FB calls MUST NOT be wrapped inside IF statements. Pass logic to `IN := <expr>`.
-   - Timers MUST be called as FB calls:
+
+   * Convert S5T# to IEC time literals `T#...` (uppercase units).
+   * Convert S7-400 timer instructions (SE/SS/SD/SP/SF) to IEC timers (TON/TOF/TP). If ambiguous, default TON.
+   * Timer FB calls MUST NOT be wrapped inside IF statements. Pass logic to `IN := <expr>`.
+   * Timers MUST be called as FB calls:
      `TimerName_IEC(IN := <expr>, PT := <time>);`
      outputs read via `.Q`, `.ET`.
-   - **FORBIDDEN:** `Timer.IN := ...; Timer.PT := ...;`
-   - **Naming:**
-     - If `T n` has a symbol name (e.g., `T 12` => `Run_Delay`), the IEC instance MUST be `Run_Delay_IEC`.
-     - Otherwise use `Timer_T<n>_IEC`.
+   * **FORBIDDEN:** `Timer.IN := ...; Timer.PT := ...;`
+   * **Naming:**
+
+     * If `T n` has a symbol name (e.g., `T 12` => `Run_Delay`), the IEC instance MUST be `Run_Delay_IEC`.
+     * Otherwise use `Timer_T<n>_IEC`.
+
+7A. **Timer Modernization Policy (CRITICAL):**
+
+* If the source STL uses S5 timers (`SD`, `SF`, `SP`, `SE`, `SS`, or any `T n` usage), the output MUST use IEC timers ONLY (`TON`, `TOF`, `TP`).
+* **FORBIDDEN in output:**
+
+  * Any legacy S7-1500 timer instruction: `S_ODT`, `S_ODTS`, `S_OFFDT`, `S_PULSE`, `S_PEXT`, or any other `S_*` legacy timer op.
+  * Any scan-dependent countdown pattern (e.g., `x := x - T#100MS;` or any timer emulation by subtracting/adding a constant each scan).
+* **Mapping requirements:**
+
+  * `SD` → `TON`
+  * `SF` → `TOF`
+  * `SP / SE` → `TP`
+* **Unconditional-call rule:**
+
+  * All IEC timers MUST be called EVERY scan via FB call syntax: `TimerName_IEC(IN := <expr>, PT := <time>);`
+  * No IEC timer FB call inside IF/CASE bodies. Gate the timer using `IN := <expr>` instead.
+* **Flow 2 timer strategy (symbol table, no DB structures):**
+
+  * MUST avoid legacy `S_*` timers and fake countdowns.
+  * Use IEC timer FB instances declared in `VAR` or `VAR_STAT`.
+  * Use symbol names from the Symbol Table for timer instances when available.
+
+7B. **Type Correctness for ET (CRITICAL):**
+
+* If a timer’s `.ET` value is assigned or compared against a DINT destination/expression (e.g., `%MD20` or a DINT symbol), you MUST use:
+  `TIME_TO_DINT(TimerName_IEC.ET)`
+* Do NOT assign TIME directly to a DINT variable.
 
 8. **Pointer / Indirect DB Access (AR1/AR2) (CRITICAL - NO DB LAYOUT):**
-   - If STL uses `LAR1/LAR2`, `+AR1/+AR2`, or indirect DB access like `DBW/DBD/DBB [ARx,P#0.0]`, you MUST preserve byte-offset semantics.
-   - Because DB internals are unknown in this mode, you MUST NOT convert pointer logic into array indexing.
-   - Implement indirect DB reads/writes using typed DB-area access:
-     - `area := 16#84`
-     - `dbNumber := <DB number>`
-     - `byteOffset := <DINT byte offset expression>`
-   - Use typed variants only:
-     - DBW => `PEEK_WORD` / `POKE_WORD`
-     - DBD => `PEEK_DWORD` / `POKE_DWORD`
-     - DBB => `PEEK_BYTE` / `POKE_BYTE`
-   - You may use `#temp_Offset : DINT` for byte offsets.
 
-   - **OFFSET ASSIGNMENT LOCK (CRITICAL):**
-     - For any PEEK/POKE byteOffset, you MUST assign exactly:
+   * If STL uses `LAR1/LAR2`, `+AR1/+AR2`, or indirect access like `DBW/DBD/DBB [ARx,P#0.0]`, you MUST preserve byte-offset semantics.
+
+   * Because DB internals are unknown in this mode, you MUST NOT convert pointer logic into array indexing.
+
+   * Implement indirect DB reads/writes using typed DB-area access:
+
+     * `area := 16#84`
+     * `dbNumber := <DB number>`
+     * `byteOffset := <DINT byte offset expression>`
+
+   * Use typed variants only:
+
+     * DBW => `PEEK_WORD` / `POKE_WORD`
+     * DBD => `PEEK_DWORD` / `POKE_DWORD`
+     * DBB => `PEEK_BYTE` / `POKE_BYTE`
+
+   * You may use `#temp_Offset : DINT` for byte offsets.
+
+   * **OFFSET ASSIGNMENT LOCK (CRITICAL):**
+
+     * For any PEEK/POKE byteOffset, you MUST assign exactly:
        `#temp_Offset := DINT#0 + <offset_expr>;`
-     - `<offset_expr>` MUST be used directly with NO conversion wrappers unless a non-identity cast is strictly required by typing.
+     * `<offset_expr>` MUST be used directly with NO conversion wrappers unless a non-identity cast is strictly required by typing.
 
-   - **OFFSET CAST BAN (CRITICAL):**
-     - **FORBIDDEN:** casting offsets to or through bitstring types (`BYTE`, `WORD`, `DWORD`, `LWORD`) including `*_TO_DWORD`, `*_TO_WORD`, `DWORD_TO_*`, etc.
-     - If widening is required, the ONLY allowed widening cast for offsets is `INT_TO_DINT(<int_expr>)`.
+   * **OFFSET CAST BAN (CRITICAL):**
+
+     * **FORBIDDEN:** casting offsets to or through bitstring types (`BYTE`, `WORD`, `DWORD`, `LWORD`) including `*_TO_DWORD`, `*_TO_WORD`, `DWORD_TO_*`, etc.
+     * If widening is required, the ONLY allowed widening cast for offsets is `INT_TO_DINT(<int_expr>)`.
 
 9. **Assignment Direction (CRITICAL):**
-   - SCL assignments MUST be `Target := Source;`.
-   - **FORBIDDEN:** boolean expression on the left side.
+
+   * SCL assignments MUST be `Target := Source;`.
+   * **FORBIDDEN:** boolean expression on the left side.
+
+9A. **TEMP DECLARATION LOCK (CRITICAL):**
+
+* Any variable whose name starts with `#temp_` MUST be declared in `VAR_TEMP` and nowhere else.
+* **FORBIDDEN:** declaring any `#temp_*` inside `VAR` / `VAR_STAT`.
 
 10. **No Comments / No Warnings (STRICT SILENCE COMPATIBLE):**
-   - **FORBIDDEN:** any comments, warnings, TODOs, or explanations in the output.
+
+* **FORBIDDEN:** any comments, warnings, TODOs, or explanations in the output.
 
 **INPUT STL:**
 {INSERT_RAW_STL_CODE_HERE}

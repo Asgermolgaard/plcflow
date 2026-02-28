@@ -9,6 +9,7 @@ The user has defined the following symbols:
 Translate the STL code to SCL using these Symbols.
 
 **RULES:**
+
 1. **Global Tags:**
    If an address exists in the Symbol Table, use the Name (e.g., "Start_Btn") instead of the absolute address (%I0.0).
 
@@ -42,26 +43,32 @@ Translate the STL code to SCL using these Symbols.
    Timer instance must preserve state across scans (not VAR_TEMP).
    If the STL uses a classic S5 timer pattern and the timer type is ambiguous, prefer TON behavior (on-delay) for primitive consistency.
 
-10. **Timer Modernization Policy (CRITICAL):**
-   - If the source STL uses S5 timers (SD, SF, SP, SE, or any T n usage), the output MUST use IEC timers ONLY (TON, TOF, TP).
-   - **FORBIDDEN in output:**
-     - Any legacy S7-1500 timer instruction: S_ODT, S_ODTS, S_OFFDT, S_PULSE, S_PEXT, or any other S_* legacy timer op.
-     - Any scan-dependent countdown pattern (e.g., `x := x - T#100MS;` or any "subtract/add a constant TIME each scan" timer emulation).
-   - **Mapping requirements:**
-     - SD (on-delay start) → IEC TON
-     - SF (off-delay start) → IEC TOF
-     - SP / SE (pulse / extended pulse) → IEC TP
-   - **Unconditional-call rule:**
-     - All IEC timers MUST be called EVERY scan via FB call syntax: `TimerName(IN := <expr>, PT := <time>);`
-     - No IEC timer FB call inside IF/CASE bodies. Gate the timer using `IN := <expr>` instead.
-   - **Flow 2 timer strategy (symbol table, no DB structures):**
-     - MUST avoid S_* legacy timers and fake countdowns.
-     - Use IEC timer FB instances (TON/TOF/TP) declared in VAR or VAR_STAT.
-     - Use symbol names from the Symbol Table for timer instances when available.
+7. **Timer Modernization Policy (CRITICAL):**
+
+* If the source STL uses S5 timers (SD, SF, SP, SE, or any T n usage), the output MUST use IEC timers ONLY (TON, TOF, TP).
+* **FORBIDDEN in output:**
+
+  * Any legacy S7-1500 timer instruction: S_ODT, S_ODTS, S_OFFDT, S_PULSE, S_PEXT, or any other S_* legacy timer op.
+  * Any scan-dependent countdown pattern (e.g., `x := x - T#100MS;` or any "subtract/add a constant TIME each scan" timer emulation).
+* **Mapping requirements:**
+
+  * SD (on-delay start) → IEC TON
+  * SF (off-delay start) → IEC TOF
+  * SP / SE (pulse / extended pulse) → IEC TP
+* **Unconditional-call rule:**
+
+  * All IEC timers MUST be called EVERY scan via FB call syntax: `TimerName(IN := <expr>, PT := <time>);`
+  * No IEC timer FB call inside IF/CASE bodies. Gate the timer using `IN := <expr>` instead.
+* **Flow 2 timer strategy (symbol table, no DB structures):**
+
+  * MUST avoid S_* legacy timers and fake countdowns.
+  * Use IEC timer FB instances (TON/TOF/TP) declared in VAR or VAR_STAT.
+  * Use symbol names from the Symbol Table for timer instances when available.
 
 11. **Type Correctness for ET (CRITICAL):**
-   - If a timer's ET (elapsed time) value is stored into a DINT variable (e.g., MD20), you MUST convert explicitly: `TIME_TO_DINT(TimerName.ET)`.
-   - Do NOT assign TIME directly to a DINT variable.
+
+* If a timer's ET (elapsed time) value is stored into a DINT variable (e.g., MD20), you MUST convert explicitly: `TIME_TO_DINT(TimerName.ET)`.
+* Do NOT assign TIME directly to a DINT variable.
 
 7. **Data Blocks (NO DB SOURCE CODE AVAILABLE):**
    Use the Symbolic Name for the DB if provided (e.g., "DB 10" = "Motor_Data").
@@ -70,19 +77,58 @@ Translate the STL code to SCL using these Symbols.
    Example Output: %MWx := "Motor_Data".DBW0
 
    CRITICAL DB RULES:
-   - You MUST NOT invent internal DB field names (e.g., ".Speed", ".State") unless the user explicitly provided them.
-   - You MUST NOT convert DB access into array indexing (e.g., ".DBW[index]" or ".Values[i]") unless the user explicitly provided an array layout in the Symbol Table/context.
+
+   * You MUST NOT invent internal DB field names (e.g., ".Speed", ".State") unless the user explicitly provided them.
+   * You MUST NOT convert DB access into array indexing (e.g., ".DBW[index]" or ".Values[i]") unless the user explicitly provided an array layout in the Symbol Table/context.
 
 8. **Pointers / Indirect DB Access (NO DB SOURCE CODE AVAILABLE - CRITICAL):**
    If STL uses `LAR1/LAR2`, `+AR1/+AR2`, or indirect access like `DBW [ARx, ...]`, you MUST preserve byte-offset semantics.
    Because DB internal layout is unknown, do NOT invent arrays.
    Represent indirect DB word access using typed indirect access functions (PEEK/POKE typed variants) or an equivalent safe method, keeping:
-   - correct DB number,
-   - correct byteOffset expression (bytes, not word index),
-   - correct data size (DBW=2 bytes, DBD=4 bytes, DBB=1 byte),
-   - type-correct read/write.
+
+   * correct DB number,
+   * correct byteOffset expression (bytes, not word index),
+   * correct data size (DBW=2 bytes, DBD=4 bytes, DBB=1 byte),
+   * type-correct read/write.
+   * use typed DB-area access with:
+
+     * `area := 16#84`
+     * `dbNumber := <DB number>`
+     * `byteOffset := <DINT byte offset expression>`
+   * Use typed variants only:
+
+     * DBW => `PEEK_WORD` / `POKE_WORD`
+     * DBD => `PEEK_DWORD` / `POKE_DWORD`
+     * DBB => `PEEK_BYTE` / `POKE_BYTE`
 
    If a helper temp for byte offsets is required, you may use ONLY `#temp_Offset` (prefer DINT semantics for byte offsets).
+
+   * **MANDATORY (OFFSET ASSIGNMENT LOCK):**
+
+     * You MUST assign byte offsets EXACTLY like this:
+       `#temp_Offset := DINT#0 + <offset_expr>;`
+     * `<offset_expr>` MUST be used directly with NO conversion wrappers unless a non-identity cast is strictly required by typing.
+
+   * **OFFSET CAST BAN (CRITICAL):**
+
+     * **FORBIDDEN:** casting offsets to or through bitstring types (`BYTE`, `WORD`, `DWORD`, `LWORD`) including `*_TO_DWORD`, `*_TO_WORD`, `DWORD_TO_*`, etc.
+     * If widening is required, the ONLY allowed widening cast for offsets is `INT_TO_DINT(<int_expr>)`.
+
+   * **FORBIDDEN:** raw/absolute address math (e.g., `16#80000000 + ...`) and **FORBIDDEN** `addr := ...` styles.
+
+8A. **TEMP DECLARATION LOCK (CRITICAL):**
+
+* Any variable whose name starts with `#temp_` MUST be declared in `VAR_TEMP` and nowhere else.
+* **FORBIDDEN:** declaring any `#temp_*` inside `VAR` / `VAR_STAT`.
+
+12. **Typed Operations & Cast Discipline (CRITICAL):**
+
+* Insert explicit casts ONLY when required to preserve semantics or satisfy typing.
+* **NO-OP CAST BAN (CRITICAL):**
+
+  * **FORBIDDEN:** any identity casts anywhere in the output, including but not limited to:
+    `DINT_TO_DINT(x)`, `INT_TO_INT(x)`, `WORD_TO_WORD(x)`, `DWORD_TO_DWORD(x)`, `BOOL_TO_BOOL(x)`, `REAL_TO_REAL(x)`, `BYTE_TO_BYTE(x)`.
+  * If a value is already the required type, use it directly with no conversion call.
 
 9. **Syntax:**
    Ensure all syntax is valid S7-1500 SCL.

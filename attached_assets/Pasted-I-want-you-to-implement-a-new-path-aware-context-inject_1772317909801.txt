@@ -1,0 +1,290 @@
+I want you to **implement** a new path-aware context injection for my downstream prompts.
+
+This is a **code change task**, not a read-only audit.
+
+## Goal
+
+Make the downstream prompts more aware of the exact translation context by injecting an **authoritative translation context block** derived from:
+
+* `sourceDialect`
+* `targetCpu`
+* `dbHandlingMode`
+
+Also add a short **migration framing block** so the downstream prompts understand that they are working on **SCL translated from STL**, not native handwritten SCL.
+
+Do **not** redesign the whole system.
+Do this as a **minimal, surgical implementation** that reuses existing metadata flow where possible.
+
+---
+
+# What to implement
+
+## 1. Add a new rendered prompt block
+
+Create a reusable block named something like:
+
+* `TRANSLATION_CONTEXT_BLOCK`
+
+This block should be generated from:
+
+* `sourceDialect`
+* `targetCpu`
+* `dbHandlingMode`
+
+and rendered as:
+
+```text
+MIGRATION CONTEXT:
+- This SCL is not greenfield code. It originates from translated Siemens STL.
+- Preserve original control-flow, stack, timer, counter, pointer, and DB-access semantics unless an explicit safe modernization is allowed by the translation context below.
+- When uncertain, prefer semantic preservation over stylistic cleanup.
+- Do not "improve" low-level logic if that could change behavior.
+
+TRANSLATION CONTEXT (AUTHORITATIVE)
+
+<SOURCE DIALECT PROFILE>
+
+<TARGET CPU PROFILE>
+
+<DB HANDLING PROFILE>
+```
+
+---
+
+## 2. Use this exact wording
+
+### MIGRATION CONTEXT
+
+```text
+MIGRATION CONTEXT:
+- This SCL is not greenfield code. It originates from translated Siemens STL.
+- Preserve original control-flow, stack, timer, counter, pointer, and DB-access semantics unless an explicit safe modernization is allowed by the translation context below.
+- When uncertain, prefer semantic preservation over stylistic cleanup.
+- Do not "improve" low-level logic if that could change behavior.
+```
+
+---
+
+### SOURCE DIALECT PROFILE
+
+#### If `sourceDialect = STL300`
+
+```text
+SOURCE DIALECT PROFILE:
+- Source is S7-300 STL.
+- Assume ACCU1 / ACCU2 stack behavior only.
+- Assume simpler jump and control-flow patterns than S7-400.
+- Do not introduce S7-400-specific stack assumptions.
+- Be careful with boolean grouping and JCN/JU reconstruction, but do not overcomplicate the control flow as if ACCU3/ACCU4 were involved.
+```
+
+#### If `sourceDialect = STL400`
+
+```text
+SOURCE DIALECT PROFILE:
+- Source is S7-400 STL.
+- Assume ACCU1..4 stack behavior may be relevant.
+- Assume richer jump and control-flow patterns may appear.
+- Be more conservative with stack-sensitive math, jump reconstruction, and control-flow rewrites.
+- Do not simplify logic in ways that could erase 4-accumulator or multi-branch behavior.
+```
+
+---
+
+### TARGET CPU PROFILE
+
+#### If `targetCpu = S7-1200`
+
+```text
+TARGET CPU PROFILE:
+- Target is S7-1200 SCL.
+- Output must be valid SCL only.
+- Treat S7-1200 as the stricter target.
+- Prefer conservative, safe, compile-oriented repairs when uncertain.
+- IEC timers and counters only.
+```
+
+#### If `targetCpu = S7-1500`
+
+```text
+TARGET CPU PROFILE:
+- Target is S7-1500 SCL.
+- Output must be valid SCL only.
+- IEC timers and counters only.
+- Conservative low-level preservation is acceptable when needed to keep semantics.
+- Do not introduce legacy STL or S5 timer constructs in the final output.
+```
+
+---
+
+### DB HANDLING PROFILE
+
+#### If `dbHandlingMode = optimized`
+
+```text
+DB HANDLING PROFILE:
+- DB handling mode is optimized.
+- Prefer symbolic DB access when the current prompt has enough DB knowledge to prove it.
+- Do not preserve raw DB offsets unnecessarily when a correct symbolic mapping is explicitly available.
+- Do not invent DB members or arrays.
+- If symbolic restructuring is not provable in the current prompt context, keep the safer representation.
+```
+
+#### If `dbHandlingMode = classic`
+
+```text
+DB HANDLING PROFILE:
+- DB handling mode is classic.
+- Be conservative about DB layout changes.
+- Preserve stable offset and layout semantics unless a symbolic conversion is explicitly justified by the current prompt context.
+- Do not invent DB members or arrays.
+- Prefer correctness and layout safety over cosmetic modernization.
+```
+
+#### If `dbHandlingMode = unchanged`
+
+```text
+DB HANDLING PROFILE:
+- DB handling mode is unchanged.
+- Preserve raw DB offset semantics.
+- Do not modernize DB offsets into symbolic DB members unless the current prompt explicitly allows that and the mapping is fully proven.
+- Do not invent DB members or arrays.
+- Prefer offset-preserving output over cleaner-looking restructuring.
+```
+
+---
+
+# Important design constraints
+
+## A. Keep this minimal
+
+Do **not** redesign all prompts from scratch.
+Do **not** change existing translation prompts for this task.
+Only implement the new downstream context injection.
+
+## B. Do not duplicate flow knowledge unnecessarily
+
+Do **not** add `flowType` or `operationType` as new profile fields.
+
+Reason:
+
+* the prompt already knows whether it is verify / repair / edit
+* Flow 2 vs Flow 3 is already implied by the prompt and the presence/absence of DB definitions
+
+## C. Reuse existing metadata flow where possible
+
+If `sourceDialect` and `targetCpu` already exist in `contextMetaJson`, reuse them.
+
+For `dbHandlingMode`:
+
+* thread it through the relevant routes / orchestrators / prompt renderers as needed
+* do this minimally
+* if some flows do not use DB handling meaningfully, still pass it consistently if practical
+
+---
+
+# Where to implement it
+
+## 1. Add a utility / builder
+
+Create a helper like:
+
+* `buildTranslationContextBlock(...)`
+
+This should take:
+
+* `sourceDialect`
+* `targetCpu`
+* `dbHandlingMode`
+
+and return the final text block.
+
+Put it in an appropriate utility location.
+
+## 2. Thread it into downstream prompt rendering
+
+Add this block to the prompts used for:
+
+### Verification
+
+* semantic / LLM verifier prompt
+
+### Repair
+
+* deterministic repair prompt
+* semantic / universal repair prompt
+
+### Edit / Update
+
+* incremental update SCL prompt
+
+If appropriate and low-risk, also thread it into any edit-related repair path that already renders prompt input separately.
+
+---
+
+# What NOT to do
+
+* Do not change translation prompt_2 or prompt_3 files in this task
+* Do not add more metadata fields than these 3
+* Do not rewrite unrelated prompt wording
+* Do not refactor the entire routing system
+* Do not change business logic unless required to pass the 3 fields through
+* Do not add speculative profiles beyond the exact wording above
+
+---
+
+# Required implementation behavior
+
+## Deterministic repair prompt
+
+Make sure it receives the new translation context block, not just generic STL / report info.
+
+## Semantic verifier prompt
+
+Make sure it receives the block in addition to existing metadata, so the LLM gets explicit path meaning rather than only raw metadata labels.
+
+## Semantic repair prompt
+
+Make sure it receives the block too.
+
+## Edit/update prompt
+
+Make sure it receives:
+
+* `sourceDialect`
+* `targetCpu`
+* `dbHandlingMode`
+  through the rendered translation context block.
+
+This is especially important because the edit prompt currently knows too little about the original translation path.
+
+---
+
+# If dbHandlingMode is missing
+
+If a route/call site currently does not supply `dbHandlingMode`, choose a safe fallback and keep it consistent.
+
+Use a simple fallback strategy, such as:
+
+* `"unchanged"` when DB conversion context is absent or unknown
+
+But:
+
+* do not invent complicated inference logic
+* keep fallback logic explicit and easy to review
+
+---
+
+# Deliverable
+
+Implement the change and then report back in chat with:
+
+## 1. Files changed
+
+List all modified files.
+
+## 2. What was added
+
+Briefly explain:
+
+* where the new builde
