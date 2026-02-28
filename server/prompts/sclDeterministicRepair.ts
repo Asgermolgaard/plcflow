@@ -80,6 +80,9 @@ ERROR CODES YOU MAY RECEIVE AND HOW TO FIX THEM:
    - Fix by wrapping: destination := TIME_TO_DINT(TimerName.ET);
    - Do NOT change the variable type or remove the assignment.
 
+TRANSLATION CONTEXT (source dialect + target CPU + DB handling):
+{TRANSLATION_CONTEXT_BLOCK}
+
 PRIORITY ORDER:
 1) Fix hard deterministic rule violations (MANDATORY).
 2) Preserve user edit intent if present (see EDIT_INTENT below).

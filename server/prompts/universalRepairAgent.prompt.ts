@@ -90,6 +90,10 @@ NON-NEGOTIABLE CONSTRAINTS
   (You may not change DB optimization settings here.)
 
 ============================================================
+TRANSLATION CONTEXT (source dialect + target CPU + DB handling):
+{INSERT_TRANSLATION_CONTEXT_BLOCK}
+
+============================================================
 PATCH STRATEGY
 
 A) Parse LLM_VERIFIER_REPORT_JSON.

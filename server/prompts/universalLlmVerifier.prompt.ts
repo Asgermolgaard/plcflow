@@ -72,6 +72,10 @@ IMPORTANT MODE RULES
   - Skip STL↔SCL semantic comparisons and only run SCL-only checks.
 
 ============================================================
+TRANSLATION CONTEXT (source dialect + target CPU + DB handling):
+{INSERT_TRANSLATION_CONTEXT_BLOCK}
+
+============================================================
 ALLOWED ISSUE CODES (use ONLY these)
 FORMATTING / POLICY:
 - OUTPUT_NOT_SCL_ONLY

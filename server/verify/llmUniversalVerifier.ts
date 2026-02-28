@@ -51,6 +51,7 @@ function validateResult(parsed: unknown): LlmVerifyResult | null {
 
 export async function llmVerifyUniversal(args: {
   contextMetaJson: string;
+  translationContextBlock: string;
   outputInstructionsBlock: string;
   userSymbolJson: string;
   userDbStructures: string;
@@ -62,6 +63,7 @@ export async function llmVerifyUniversal(args: {
 }): Promise<{ result: LlmVerifyResult; rawText: string }> {
   const systemPrompt = renderPrompt(UNIVERSAL_LLM_VERIFIER_PROMPT, {
     INSERT_CONTEXT_META_JSON: args.contextMetaJson,
+    INSERT_TRANSLATION_CONTEXT_BLOCK: args.translationContextBlock,
     INSERT_USER_SYMBOL_JSON: args.userSymbolJson,
     INSERT_USER_DB_STRUCTURES: args.userDbStructures,
     INSERT_RAW_STL_CODE: args.rawStl,

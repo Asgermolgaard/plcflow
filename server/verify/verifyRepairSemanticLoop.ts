@@ -27,6 +27,7 @@ export async function verifyRepairSemanticLoop(args: {
   preEditScl?: string;
 
   contextMetaJson: string;
+  translationContextBlock: string;
   outputInstructionsBlock: string;
   userSymbolJson: string;
   userDbStructures: string;
@@ -55,6 +56,7 @@ export async function verifyRepairSemanticLoop(args: {
     maxAttempts: args.maxAttempts,
     symbolTypes: args.symbolTypes,
     userEditRequest: args.userEditRequest,
+    translationContextBlock: args.translationContextBlock,
   });
 
   if (!det.ok) {
@@ -75,6 +77,7 @@ export async function verifyRepairSemanticLoop(args: {
 
       const editRevertRepair = await llmRepairUniversal({
         contextMetaJson: args.contextMetaJson,
+        translationContextBlock: args.translationContextBlock,
         outputInstructionsBlock: args.outputInstructionsBlock,
         userSymbolJson: args.userSymbolJson,
         userDbStructures: args.userDbStructures,
@@ -113,6 +116,7 @@ export async function verifyRepairSemanticLoop(args: {
           maxAttempts: 2,
           symbolTypes: args.symbolTypes,
           userEditRequest: args.userEditRequest,
+          translationContextBlock: args.translationContextBlock,
         });
         if (detRestore.ok) {
           currentScl = detRestore.scl_final;
@@ -125,6 +129,7 @@ export async function verifyRepairSemanticLoop(args: {
 
   const v1 = await llmVerifyUniversal({
     contextMetaJson: args.contextMetaJson,
+    translationContextBlock: args.translationContextBlock,
     outputInstructionsBlock: args.outputInstructionsBlock,
     userSymbolJson: args.userSymbolJson,
     userDbStructures: args.userDbStructures,
@@ -152,6 +157,7 @@ export async function verifyRepairSemanticLoop(args: {
 
     const repair = await llmRepairUniversal({
       contextMetaJson: args.contextMetaJson,
+      translationContextBlock: args.translationContextBlock,
       outputInstructionsBlock: args.outputInstructionsBlock,
       userSymbolJson: args.userSymbolJson,
       userDbStructures: args.userDbStructures,
@@ -192,6 +198,7 @@ export async function verifyRepairSemanticLoop(args: {
       maxAttempts: args.maxAttempts,
       symbolTypes: args.symbolTypes,
       userEditRequest: args.userEditRequest,
+      translationContextBlock: args.translationContextBlock,
     });
 
     if (!det2.ok) {
@@ -229,6 +236,7 @@ export async function verifyRepairSemanticLoop(args: {
 
     const vNext = await llmVerifyUniversal({
       contextMetaJson: args.contextMetaJson,
+      translationContextBlock: args.translationContextBlock,
       outputInstructionsBlock: args.outputInstructionsBlock,
       userSymbolJson: args.userSymbolJson,
       userDbStructures: args.userDbStructures,

@@ -17,6 +17,7 @@ import { sanitizeSclOutput } from "./utils/sclSanitizer";
 import { verifyRepairSemanticLoop } from "./verify/verifyRepairSemanticLoop";
 import { generateFunctionalitySummary, generateIncrementalSummary } from "./utils/functionalitySummary";
 import { injectWarnAssumeComments } from "./utils/injectWarnAssume";
+import { buildTranslationContextBlock, type DbHandlingMode } from "./utils/translationContextBlock";
 
 // Credit system constants
 const TRANSLATION_COST_CREDITS = 1000;
@@ -525,6 +526,7 @@ export async function registerRoutes(
     source: string;
     target: string;
     commentPrefs: CommentPrefs;
+    dbHandlingMode?: DbHandlingMode;
   }): string {
     const allowComments = areCommentsAllowed(opts.commentPrefs);
     const allowedPrefixes: string[] = [];
@@ -548,6 +550,7 @@ export async function registerRoutes(
       contextMode: opts.contextMode,
       sourceDialect: opts.source === "s7-300" ? "STL300" : "STL400",
       targetCpu: opts.target === "s7-1200" ? "S7-1200" : "S7-1500",
+      dbHandlingMode: opts.dbHandlingMode ?? "unchanged",
       commentPolicy: {
         allowComments,
         allowedPrefixes,
@@ -1628,6 +1631,9 @@ export async function registerRoutes(
       const allowComments = areCommentsAllowed(commentPrefs);
       const commentPolicy = { mode: allowComments ? "comments_allowed" : "no_comments" };
       const contextMetaJson = buildContextMetaJson({ contextMode: "PRIMITIVE", source: params.source!, target: params.target!, commentPrefs });
+      const sourceDialect = params.source === "s7-300" ? "STL300" : "STL400" as const;
+      const targetCpuLabel = params.target === "s7-1200" ? "S7-1200" : "S7-1500" as const;
+      const translationContextBlock = buildTranslationContextBlock(sourceDialect, targetCpuLabel, "unchanged");
       
       const verifyResult = await verifyRepairSemanticLoop({
         originalStl: stlCode,
@@ -1640,6 +1646,7 @@ export async function registerRoutes(
         inputAddresses: [],
         maxAttempts: 3,
         contextMetaJson,
+        translationContextBlock,
         outputInstructionsBlock: outputInstructions,
         userSymbolJson: "[]",
         userDbStructures: "",
@@ -1786,6 +1793,9 @@ export async function registerRoutes(
       const commentPolicy = { mode: allowComments ? "comments_allowed" : "no_comments" };
       const { inputAddresses, inputNames } = extractInputInfo(symbolTable);
       const contextMetaJson = buildContextMetaJson({ contextMode: "SYMBOLS", source: params.source!, target: params.target!, commentPrefs });
+      const sourceDialect2 = params.source === "s7-300" ? "STL300" : "STL400" as const;
+      const targetCpuLabel2 = params.target === "s7-1200" ? "S7-1200" : "S7-1500" as const;
+      const translationContextBlock = buildTranslationContextBlock(sourceDialect2, targetCpuLabel2, "unchanged");
       
       const verifyResult = await verifyRepairSemanticLoop({
         originalStl: stlCode,
@@ -1799,6 +1809,7 @@ export async function registerRoutes(
         maxAttempts: 3,
         symbolTypes,
         contextMetaJson,
+        translationContextBlock,
         outputInstructionsBlock: outputInstructions,
         userSymbolJson: symbolTableStr,
         userDbStructures: "",
@@ -1867,7 +1878,7 @@ export async function registerRoutes(
     let chargeResult: Awaited<ReturnType<typeof chargeCredits>> | null = null;
 
     try {
-      const { stlCode, symbolTable, symbolTypes: rawSymbolTypes2, dbSources, source, target, commentPrefs: rawCommentPrefs, issues: rawIssues, optimizedAccess } = req.body;
+      const { stlCode, symbolTable, symbolTypes: rawSymbolTypes2, dbSources, source, target, commentPrefs: rawCommentPrefs, issues: rawIssues, optimizedAccess, dbHandling: rawDbHandling } = req.body;
 
       if (!stlCode || typeof stlCode !== "string" || stlCode.trim().length === 0) {
         return res.status(400).json({ error: "STL code is required" });
@@ -2009,7 +2020,11 @@ export async function registerRoutes(
       const allowComments = areCommentsAllowed(commentPrefs);
       const commentPolicy = { mode: allowComments ? "comments_allowed" : "no_comments" };
       const { inputAddresses, inputNames } = extractInputInfo(symbolTable);
-      const contextMetaJson = buildContextMetaJson({ contextMode: "STRUCTURED", source: params.source!, target: params.target!, commentPrefs });
+      const dbHandlingMode3: DbHandlingMode = (rawDbHandling === "optimized" || rawDbHandling === "classic" || rawDbHandling === "unchanged") ? rawDbHandling : "unchanged";
+      const contextMetaJson = buildContextMetaJson({ contextMode: "STRUCTURED", source: params.source!, target: params.target!, commentPrefs, dbHandlingMode: dbHandlingMode3 });
+      const sourceDialect3 = params.source === "s7-300" ? "STL300" : "STL400" as const;
+      const targetCpuLabel3 = params.target === "s7-1200" ? "S7-1200" : "S7-1500" as const;
+      const translationContextBlock = buildTranslationContextBlock(sourceDialect3, targetCpuLabel3, dbHandlingMode3);
       
       const verifyResult = await verifyRepairSemanticLoop({
         originalStl: stlCode,
@@ -2023,6 +2038,7 @@ export async function registerRoutes(
         maxAttempts: 3,
         symbolTypes,
         contextMetaJson,
+        translationContextBlock,
         outputInstructionsBlock: outputInstructions,
         userSymbolJson: symbolTableStr,
         userDbStructures: dbStructuresStr,
@@ -2104,6 +2120,7 @@ export async function registerRoutes(
         target,
         commentPrefs: rawCommentPrefs,
         previousSummaryJson,
+        dbHandling: rawDbHandlingUpdate,
       } = req.body;
       const symbolTypes: Record<string, string> = (rawSymbolTypes3 && typeof rawSymbolTypes3 === "object") ? rawSymbolTypes3 : {};
 
@@ -2137,6 +2154,10 @@ export async function registerRoutes(
       const promptTemplate = readFileSync(resolvePromptPath("incremental_update_scl.prompt"), "utf-8");
       const targetCpu = params.target === "s7-1200" ? "S7-1200" : "S7-1500";
       const outputInstructions = buildOutputInstructionsBlock(commentPrefs, ctx);
+      const dbHandlingModeUpdate: DbHandlingMode = (rawDbHandlingUpdate === "optimized" || rawDbHandlingUpdate === "classic" || rawDbHandlingUpdate === "unchanged") ? rawDbHandlingUpdate : "unchanged";
+      const sourceDialectUpdate = params.source === "s7-300" ? "STL300" : "STL400" as const;
+      const targetCpuLabelUpdate = params.target === "s7-1200" ? "S7-1200" : "S7-1500" as const;
+      const translationContextBlockUpdate = buildTranslationContextBlock(sourceDialectUpdate, targetCpuLabelUpdate, dbHandlingModeUpdate);
 
       const filledPrompt = promptTemplate
         .replace(/{INSERT_TARGET_CPU}/g, targetCpu)
@@ -2145,7 +2166,8 @@ export async function registerRoutes(
         .replace("{INSERT_USER_SYMBOL_JSON}", symbolTableJson || "{}")
         .replace("{INSERT_USER_DB_STRUCTURES}", dbDefinitionsText || "")
         .replace("{INSERT_RAW_STL_CODE_OR_EMPTY}", originalStl || "")
-        .replace(/{OUTPUT_INSTRUCTIONS_BLOCK}/g, outputInstructions);
+        .replace(/{OUTPUT_INSTRUCTIONS_BLOCK}/g, outputInstructions)
+        .replace("{TRANSLATION_CONTEXT_BLOCK}", translationContextBlockUpdate);
 
       const { text: textContent } = await callLLMWithBackoff({
         model: "gpt-5.2",
@@ -2188,7 +2210,7 @@ export async function registerRoutes(
 
       const hasDbStructures = !!dbDefinitionsText && dbDefinitionsText !== "" && dbDefinitionsText !== "[]";
       const updateContextMode = hasDbStructures ? "STRUCTURED" : (symbolTableJson && symbolTableJson !== "{}" ? "SYMBOLS" : "PRIMITIVE");
-      const contextMetaJson = buildContextMetaJson({ contextMode: updateContextMode as "PRIMITIVE" | "SYMBOLS" | "STRUCTURED", source: params.source!, target: params.target!, commentPrefs });
+      const contextMetaJson = buildContextMetaJson({ contextMode: updateContextMode as "PRIMITIVE" | "SYMBOLS" | "STRUCTURED", source: params.source!, target: params.target!, commentPrefs, dbHandlingMode: dbHandlingModeUpdate });
 
       const verifyResult = await verifyRepairSemanticLoop({
         originalStl: originalStl || "",
@@ -2204,6 +2226,7 @@ export async function registerRoutes(
         userEditRequest: changeRequest,
         preEditScl: currentScl,
         contextMetaJson,
+        translationContextBlock: translationContextBlockUpdate,
         outputInstructionsBlock: outputInstructions,
         userSymbolJson: symbolTableJson || "[]",
         userDbStructures: dbDefinitionsText || "",

@@ -51,6 +51,7 @@ export async function verifyRepairDeterministicLoop(args: {
   maxAttempts?: number;
   symbolTypes?: Record<string, string>;
   userEditRequest?: string;
+  translationContextBlock?: string;
 }): Promise<VerifyRepairResult> {
   const maxAttempts = args.maxAttempts ?? 3;
   let scl = args.initialScl;
@@ -97,6 +98,7 @@ export async function verifyRepairDeterministicLoop(args: {
       DETERMINISTIC_REPORT_JSON: JSON.stringify(report),
       COMMENT_POLICY_JSON: args.commentPolicyJson,
       EDIT_INTENT_BLOCK: editIntentBlock,
+      TRANSLATION_CONTEXT_BLOCK: args.translationContextBlock || "",
     });
 
     scl = repaired;

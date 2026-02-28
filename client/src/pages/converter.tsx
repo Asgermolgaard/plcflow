@@ -507,6 +507,7 @@ export default function Converter() {
           target: sclTarget,
           commentPrefs,
           previousSummaryJson: functionalitySummary ? JSON.stringify(functionalitySummary) : undefined,
+          dbHandling: dbHandlingMode,
         }),
       });
       const data = await response.json();

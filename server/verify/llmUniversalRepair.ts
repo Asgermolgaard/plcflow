@@ -4,6 +4,7 @@ import { callLLMWithBackoff } from "../utils/openaiClient";
 
 export async function llmRepairUniversal(args: {
   contextMetaJson: string;
+  translationContextBlock: string;
   outputInstructionsBlock: string;
   userSymbolJson: string;
   userDbStructures: string;
@@ -20,6 +21,7 @@ export async function llmRepairUniversal(args: {
 
   const systemPrompt = renderPrompt(UNIVERSAL_REPAIR_PROMPT, {
     INSERT_CONTEXT_META_JSON: args.contextMetaJson,
+    INSERT_TRANSLATION_CONTEXT_BLOCK: args.translationContextBlock,
     OUTPUT_INSTRUCTIONS_BLOCK: args.outputInstructionsBlock,
     INSERT_USER_SYMBOL_JSON: args.userSymbolJson,
     INSERT_USER_DB_STRUCTURES: args.userDbStructures,
