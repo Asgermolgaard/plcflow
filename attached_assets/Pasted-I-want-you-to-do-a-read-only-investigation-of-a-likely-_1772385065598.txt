@@ -1,0 +1,193 @@
+I want you to do a **read-only investigation** of a likely **edit/update desynchronization bug** in my PLCflow pipeline.
+
+**Do not modify files. Do not patch code. Do not rewrite prompts. Do not commit changes.**
+This is an **analysis-only task**. I only want a report back in chat.
+
+## Problem observed
+
+After I submitted an edit/update request, the **SCL code did not change at all**, but the **Functionality Summary updated as if the requested edit had succeeded**.
+
+So the system currently appears able to do this:
+
+* keep the old SCL unchanged
+* but generate a new summary that describes the intended edit anyway
+
+That is the bug I want investigated.
+
+---
+
+## Concrete example
+
+### Actual SCL remained unchanged
+
+```scl
+"RunOutput" := ("StartCmd" AND (NOT "stopCmd"));
+"Process_DB"."Result" := "Process_DB"."Setpoint" + "AddValue";
+```
+
+### But the summary changed as if the edit succeeded
+
+The summary now claims things like:
+
+* `RunOutput` requires `Permit`
+* `Process_DB.Result` is conditionally written only when `Permit` is TRUE, else 0
+
+The summary even contains anchors for lines like:
+
+```text
+"RunOutput" := ("StartCmd" AND (NOT "stopCmd") AND "Permit");
+```
+
+and:
+
+```text
+"Process_DB"."Result" := (IF "Permit" THEN "Process_DB"."Setpoint" + "AddValue" ELSE 0);
+```
+
+but those lines do **not** exist in the actual SCL.
+
+---
+
+# Main question
+
+How can the summary end up describing code that is **not present in the final SCL**?
+
+I want you to investigate that exact question.
+
+---
+
+# What to inspect
+
+Please inspect at minimum:
+
+1. the `/api/scl/update` route
+2. the edit/update prompt
+3. edit response parsing
+4. the verify/repair flow after edit
+5. the incremental summary generation flow
+6. the data passed into incremental summary generation:
+
+   * previous summary JSON
+   * old SCL
+   * new SCL
+   * user edit request
+7. any place where the summary may be influenced by:
+
+   * intended edit
+   * requested change
+   * pre-repair or intermediate SCL
+   * stale SCL
+   * wrong SCL variable
+8. any place where summary anchors are created from text that is not actually in the final SCL
+
+---
+
+# What I want answered
+
+## 1. What exact SCL is used for summary generation after edit?
+
+I want the real answer from the code, not assumptions.
+
+Determine whether the summary is being generated from:
+
+* the final verified post-edit SCL
+* an intermediate SCL
+* the user’s requested/intended change
+* the old SCL
+* or a mixture of these
+
+---
+
+## 2. Is the summary prompt over-trusting the user edit request?
+
+Check whether the incremental summary logic is using the user’s edit request too strongly and effectively “describing the intended change” instead of the actual resulting code.
+
+---
+
+## 3. Is there a variable mismatch / stale data bug?
+
+Investigate whether the route or summary generator may be passing:
+
+* the wrong SCL variable
+* stale SCL
+* pre-repair SCL
+* or summary input that does not match the returned final SCL
+
+---
+
+## 4. How can nonexistent anchors be produced?
+
+The summary contains anchors for lines that do not exist in the actual SCL.
+
+I want you to determine:
+
+* where those anchors came from
+* whether they were hallucinated by the summary prompt
+* or whether the summary prompt was fed different code than the final displayed SCL
+
+---
+
+## 5. What is the most likely root cause?
+
+Classify the bug as most likely:
+
+* edit prompt side
+* update route wiring
+* verify/repair pipeline
+* incremental summary generation
+* stale-data mismatch
+* or a combination
+
+---
+
+# Required output format
+
+## 1. Executive summary
+
+In 5–8 bullets:
+
+* what is most likely happening
+* where it is most likely happening
+* whether this is a prompt issue, data-flow issue, or both
+
+## 2. Exact data-flow diagnosis
+
+Step by step:
+
+* what the edit flow produces
+* what SCL is passed into verification
+* what SCL is passed into summary generation
+* what SCL is returned to the frontend
+* where those may diverge
+
+## 3. Root-cause analysis
+
+Tell me the most likely cause of:
+
+* unchanged SCL
+* changed summary
+* nonexistent anchors in summary
+
+## 4. Strongest evidence
+
+Point to exact files / functions / prompt templates supporting your conclusion.
+
+## 5. Final verdict
+
+Answer directly:
+
+* Why did the summary update when the SCL did not?
+* What exact part of the pipeline is most likely responsible?
+
+## 6. No-code recommendations
+
+Only analysis recommendations.
+Do **not** write patches unless I explicitly ask later.
+
+---
+
+# Critical instruction
+
+This is an **analysis-only task**.
+Return the report in chat only.
+Do not change any files.
