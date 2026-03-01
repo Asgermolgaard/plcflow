@@ -31,15 +31,22 @@ RULES (CRITICAL)
 1) Output MUST be valid JSON only. No prose outside JSON.
 2) Output MUST match the EXACT JSON schema defined below (same keys, same nesting).
 3) Grounding:
-   - Only state behaviors you can justify from translated_scl_code (+ symbol table / DB defs).
+   - Only state behaviors you can justify from EXECUTABLE code in translated_scl_code (+ symbol table / DB defs).
    - Do NOT guess. If something is ambiguous, put it in assumptions.
-4) Use the TARGET CPU:
+   - Do NOT infer behavior from variable names. Judge behavior ONLY from actual assignment/logic patterns (e.g. a variable named "EnableLatch" that is combinationally assigned each scan is NOT a latch).
+   - IGNORE all `// WARN:` and `// ASSUME:` comment lines in the SCL. Do NOT use them as evidence of behavior, do NOT echo them into warnings or assumptions. Base your analysis ONLY on executable code statements, symbol tables, and DB definitions.
+4) Empty sections:
+   - Every array section (sequences, outputs, timers, data_blocks, safety_and_interlocks, assumptions, warnings, tia_checklist) MUST be an empty array [] when there is no real evidence to populate it.
+   - Do NOT fill sections with speculative items. An empty array is always better than an unsupported item.
+   - For "timers": ONLY populate if the SCL contains actual IEC timer FB calls (TON, TOF, TP). Do NOT infer timers from DB word offsets, variable names, or address patterns.
+   - For "key_signals.inputs": ONLY list I-area addresses (physical inputs). M/MW/MD addresses belong in "memory", not "inputs".
+5) Use the TARGET CPU:
    - Do not write "SCL-1200/1500". Always write using the specific target CPU string.
    - If any behavior depends on CPU capability differences (rare at summary level), place that as an assumption or warning.
-5) Anchors:
+6) Anchors:
    - Each item must include an scl_anchor that is a short, copy-pastable excerpt (1-2 lines) from translated_scl_code that supports the item.
    - If you cannot anchor an item, do not include it.
-6) Assumptions and Warnings anchors:
+7) Assumptions and Warnings anchors:
    - Each assumption and warning MUST include an "anchors" array of AnchorSpec objects.
    - AnchorSpec allows precise injection of comments into SCL code.
    - Supported anchor kinds:
@@ -49,10 +56,10 @@ RULES (CRITICAL)
    - Provide at least one anchor per assumption/warning. Prefer "scl_line_contains" as first choice.
    - The anchor value MUST match content that actually exists in translated_scl_code.
    - If you truly cannot anchor an assumption/warning, set anchors to an empty array [].
-7) Keep it concise:
+8) Keep it concise:
    - Prefer short bullet-like phrasing in "description".
    - Avoid duplicate items; merge only when they refer to the exact same logic block.
-8) Deterministic formatting:
+9) Deterministic formatting:
    - Keep ordering stable: top-to-bottom in code order.
    - Use consistent wording patterns across sections.
 
@@ -173,8 +180,13 @@ JSON OUTPUT SCHEMA (MUST MATCH)
 
 NOTES ON "warnings" SECTION:
 - Use warnings for potential issues, behavioral differences between source and target CPU, or risky patterns.
-- Only include if genuinely warranted. An empty array [] is acceptable if there are no warnings.
+- Only include if genuinely warranted. An empty array [] is acceptable and preferred when there are no warnings.
 - Each warning follows the same anchor rules as assumptions.
+- Do NOT echo or restate content from `// WARN:` or `// ASSUME:` comments that may appear in the SCL.
+
+NOTES ON EMPTY SECTIONS:
+- "sequences", "outputs", "timers", "data_blocks", "safety_and_interlocks", "assumptions", "warnings" — all MUST be an empty array [] when the SCL does not contain evidence for that section.
+- "tia_checklist" — MUST be an empty array [] when there are no actionable items. Do NOT add checklist items for features that do not exist in the code (e.g., do not add timer-related checklist items if no timers exist).
 
 NOTES ON "dependencies" SECTION (CROSS-REFERENCE / DEPENDENCY REPORT):
 - This section is a flat cross-reference of every address the block touches.

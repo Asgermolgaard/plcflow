@@ -127,6 +127,21 @@ interface Injection {
   commentText: string;
 }
 
+function extractCommentCore(text: string): string {
+  let t = text.trimStart();
+  if (t.startsWith("// WARN:")) t = t.slice(8);
+  else if (t.startsWith("// ASSUME:")) t = t.slice(10);
+  else return t;
+  t = t.trimStart();
+  if (t.startsWith("(summary)")) t = t.slice(9);
+  return t.trimStart().toLowerCase();
+}
+
+function isWarnAssumeLine(line: string): boolean {
+  const t = line.trimStart();
+  return t.startsWith("// WARN:") || t.startsWith("// ASSUME:");
+}
+
 export function injectWarnAssumeComments(
   finalSclCode: string,
   issues: Issue[],
@@ -135,6 +150,14 @@ export function injectWarnAssumeComments(
   if ((!issues || issues.length === 0) && !summary) return finalSclCode;
 
   const lines = finalSclCode.split(/\r?\n/);
+
+  const existingCores = new Set<string>();
+  for (const line of lines) {
+    if (isWarnAssumeLine(line)) {
+      existingCores.add(extractCommentCore(line));
+    }
+  }
+
   const injections: Injection[] = [];
 
   for (const issue of issues || []) {
@@ -143,6 +166,9 @@ export function injectWarnAssumeComments(
 
     const prefix = issue.kind === "WARN" ? "// WARN: " : "// ASSUME: ";
     const commentText = truncateComment(prefix + issue.message);
+
+    if (existingCores.has(extractCommentCore(commentText))) continue;
+
     injections.push({ targetLine: lineIdx, commentText });
   }
 
@@ -154,6 +180,9 @@ export function injectWarnAssumeComments(
       if (lineIdx < 0) continue;
 
       const commentText = truncateComment(`// ASSUME: (summary) ${a.assumption}`);
+
+      if (existingCores.has(extractCommentCore(commentText))) continue;
+
       injections.push({ targetLine: lineIdx, commentText });
     }
 
@@ -164,6 +193,9 @@ export function injectWarnAssumeComments(
       if (lineIdx < 0) continue;
 
       const commentText = truncateComment(`// WARN: (summary) ${w.warning}`);
+
+      if (existingCores.has(extractCommentCore(commentText))) continue;
+
       injections.push({ targetLine: lineIdx, commentText });
     }
   }
@@ -174,7 +206,6 @@ export function injectWarnAssumeComments(
 
   const insertedByLine = new Map<number, Set<string>>();
   const result: string[] = [];
-  let offset = 0;
 
   for (let i = 0; i < lines.length; i++) {
     const injectionsForLine = injections.filter(inj => inj.targetLine === i);
@@ -188,10 +219,13 @@ export function injectWarnAssumeComments(
       const existingAbove = result.length > 0 ? result[result.length - 1] : "";
       if (existingAbove.trimStart() === inj.commentText.trimStart()) continue;
 
+      const injCore = extractCommentCore(inj.commentText);
+      const aboveCore = extractCommentCore(existingAbove);
+      if (injCore === aboveCore && isWarnAssumeLine(existingAbove)) continue;
+
       const indent = getIndentation(lines[i]);
       result.push(indent + inj.commentText.trimStart());
       set.add(inj.commentText);
-      offset++;
     }
 
     result.push(lines[i]);

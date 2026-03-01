@@ -1,0 +1,143 @@
+I want you to **fix a likely bug** in my PLCflow **functionality summary + WARN/ASSUME pipeline**.
+
+This is a **code change task**.
+
+## Goal
+
+Fix the bug where the summary / warning pipeline can create:
+
+* false warnings or assumptions
+* duplicate warnings or assumptions in the SCL
+* self-reinforcing warning/assumption loops
+
+especially when warning/assumption comments already exist in the SCL.
+
+---
+
+## What the bug appears to be
+
+From investigation, the likely issue is:
+
+* the functionality summary may be using SCL that already contains `// WARN:` and `// ASSUME:` comments
+* the summary may be treating those comments as evidence
+* the summary may then generate warnings/assumptions from those comments
+* those warnings/assumptions may then get injected back into the SCL again
+* deduplication may fail because the text is not exactly identical
+
+This can create:
+
+* duplicate warnings
+* self-confirming warnings
+* summary items based on prior comments rather than actual executable code
+
+There also appears to be a related issue where the summary may be biased toward **filling sections even when there is no real evidence**, which can amplify the bug.
+
+---
+
+## Important expected behavior
+
+Please preserve this distinction:
+
+### Good behavior
+
+It is acceptable if:
+
+* existing `// WARN:` comments are reflected in the summary `warnings` section
+* existing `// ASSUME:` comments are reflected in the summary `assumptions` section
+
+That can be a useful feature.
+
+### Bad behavior
+
+It is **not** acceptable if:
+
+* those same items are then injected back into the SCL again as duplicate comments
+* comments are treated as fresh semantic evidence about executable behavior
+* the system creates new warnings just because warning comments already existed
+* summary sections are filled with unsupported items when there is no real evidence
+
+---
+
+## What needs to be fixed
+
+Please inspect and fix the real root cause in the codebase, even if the exact issue is not exactly where I suspect.
+
+The implementation should ensure that:
+
+1. **Summary generation is not allowed to create a feedback loop from prior comments**
+
+   * especially `// WARN:` / `// ASSUME:` comments already present in SCL
+
+2. **Duplicate reinjection into SCL does not happen**
+
+   * even when summary content overlaps with already-present warning/assumption comments
+
+3. **Warnings and assumptions should be grounded appropriately**
+
+   * not created just because a comment already existed
+   * not duplicated just because the same idea appears in both summary and SCL comments
+
+4. **Summary sections should not be forced to contain filler items**
+
+   * empty sections should remain empty when there is no real evidence
+
+---
+
+## Scope
+
+Please inspect and update the relevant parts of the pipeline, likely including some of these areas if needed:
+
+* summary generation
+* summary prompt inputs
+* summary prompt grounding behavior
+* summary validation
+* warning/assumption injection
+* deduplication logic
+* any path where commented SCL vs clean SCL is chosen
+* any place where summary content is treated as trusted for reinjection
+
+You do **not** need to follow any one specific fix strategy if you find a better one in the code.
+
+---
+
+## Constraints
+
+* Keep the fix **minimal, explicit, and reviewable**
+* Do **not** redesign unrelated parts of the system
+* Do **not** change translation behavior unless required for the summary/injection fix
+* Preserve the useful behavior where the summary can reflect existing warning/assumption comments
+* But prevent duplicate or self-reinforcing SCL reinjection
+
+---
+
+## Deliverable
+
+After implementing, report back in chat with:
+
+### 1. Files changed
+
+List every modified file.
+
+### 2. What you changed
+
+Briefly explain the actual fix.
+
+### 3. Root cause
+
+Explain what the real bug turned out to be.
+
+### 4. Behavior after fix
+
+Confirm whether the system now prevents:
+
+* comment-as-fresh-evidence loops
+* duplicate warning/assumption reinjection
+* unsupported filler warnings/assumptions
+
+### 5. Anything intentionally left unchanged
+
+Mention anything you deliberately did not touch.
+
+## Final instruction
+
+Please fix the actual bug in the most appropriate place(s) based on the codebase, not just based on the hypothesis above.

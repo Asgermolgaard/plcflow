@@ -29,6 +29,16 @@ function stripMarkdownFences(text: string): string {
   return t.trim();
 }
 
+function stripWarnAssumeComments(scl: string): string {
+  return scl
+    .split(/\r?\n/)
+    .filter(line => {
+      const t = line.trimStart();
+      return !t.startsWith("// WARN:") && !t.startsWith("// ASSUME:");
+    })
+    .join("\r\n");
+}
+
 function lightValidateSummary(obj: unknown): boolean {
   if (!obj || typeof obj !== "object" || Array.isArray(obj)) return false;
   const o = obj as Record<string, unknown>;
@@ -51,11 +61,13 @@ export async function generateFunctionalitySummary(args: {
   try {
     const promptTemplate = readFileSync(resolvePromptPath("functionality_summary.prompt"), "utf-8");
 
+    const cleanScl = stripWarnAssumeComments(args.sclCode);
+
     const prompt = promptTemplate
       .replace("{INSERT_TARGET_CPU}", args.targetCpu)
       .replace("{INSERT_USER_SYMBOL_JSON}", args.symbolTableJson || "{}")
       .replace("{INSERT_USER_DB_STRUCTURES}", args.dbDefinitionsText || "")
-      .replace("{INSERT_TRANSLATED_SCL_CODE}", args.sclCode)
+      .replace("{INSERT_TRANSLATED_SCL_CODE}", cleanScl)
       .replace("{INSERT_ORIGINAL_STL_CODE_OR_EMPTY}", args.originalStl || "")
       .replace("{INSERT_ISSUES_JSON_OR_EMPTY}", args.issuesJson || "[]");
 
@@ -91,13 +103,16 @@ export async function generateIncrementalSummary(args: {
   try {
     const promptTemplate = readFileSync(resolvePromptPath("incremental_update_summary.prompt"), "utf-8");
 
+    const cleanNewScl = stripWarnAssumeComments(args.newSclCode);
+    const cleanOldScl = stripWarnAssumeComments(args.oldSclCode);
+
     const prompt = promptTemplate
       .replace(/{INSERT_TARGET_CPU}/g, args.targetCpu)
       .replace("{INSERT_PREVIOUS_SUMMARY_JSON}", args.previousSummaryJson)
       .replace("{INSERT_USER_SYMBOL_JSON}", args.symbolTableJson || "{}")
       .replace("{INSERT_USER_DB_STRUCTURES}", args.dbDefinitionsText || "")
-      .replace("{INSERT_TRANSLATED_SCL_CODE_NEW}", args.newSclCode)
-      .replace("{INSERT_TRANSLATED_SCL_CODE_OLD}", args.oldSclCode)
+      .replace("{INSERT_TRANSLATED_SCL_CODE_NEW}", cleanNewScl)
+      .replace("{INSERT_TRANSLATED_SCL_CODE_OLD}", cleanOldScl)
       .replace("{INSERT_USER_EDIT_NOTE_OR_EMPTY}", args.userEditNote || "");
 
     const { text: rawText } = await callLLMWithBackoff({

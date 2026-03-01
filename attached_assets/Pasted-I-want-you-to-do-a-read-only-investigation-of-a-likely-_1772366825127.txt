@@ -1,0 +1,161 @@
+I want you to do a **read-only investigation** of a likely **summary/comment feedback-loop bug** in my PLCflow summary pipeline.
+
+**Do not modify files. Do not patch code. Do not rewrite prompts. Do not commit changes.**
+This is an **analysis-only task**. I only want a report back in chat.
+
+## Main issue to investigate
+
+I found evidence that the functionality summary may be treating existing `// WARN:` and `// ASSUME:` comments in the SCL as evidence, then generating summary warnings/assumptions from those comments, and then those may get injected back into the SCL again.
+
+That creates a possible loop:
+
+1. warning/assumption comment exists in SCL
+2. summary reads it
+3. summary outputs warning/assumption
+4. injector adds it back into SCL
+5. same content can become duplicated or self-confirming
+
+## Important nuance
+
+This distinction matters:
+
+* **Good:** if an existing `// WARN:` or `// ASSUME:` comment in SCL is reflected in the summary
+* **Bad:** if that reflected item is then injected back into the SCL again as a duplicate comment
+
+I want you to determine whether the current system separates those two correctly.
+
+## Related hypothesis
+
+I also suspect this overlaps with another issue:
+
+> the summary system may be biased toward **always filling every section**, even when the translated SCL does not justify it.
+
+So please check whether both of these may be happening together:
+
+1. summary sections are discouraged from being empty
+2. existing comments in SCL are being reused as evidence
+
+---
+
+# What to inspect
+
+Please inspect at minimum:
+
+* `functionality_summary.prompt`
+* `functionalitySummary.ts`
+* `lightValidateSummary()` or any summary validation logic
+* `injectWarnAssume.ts`
+* any code that decides whether summary generation uses:
+
+  * raw SCL
+  * SCL with WARN/ASSUME comments
+  * previous summary content
+
+---
+
+# Questions I want answered
+
+## 1. What SCL goes into summary generation?
+
+Does the summary prompt receive:
+
+* clean SCL only
+* or SCL that already contains WARN/ASSUME comments
+
+Point to the exact file/code path.
+
+## 2. Can the summary treat comments as evidence?
+
+Does the summary prompt explicitly prevent the model from using:
+
+* `// WARN:`
+* `// ASSUME:`
+* other comments
+  as if they were fresh semantic evidence?
+
+If not, say so clearly.
+
+## 3. Is duplicate reinjection possible?
+
+Can the system currently do this:
+
+* reflect an existing warning/assumption into the summary
+* then inject that same content back into the SCL again
+
+If yes, explain where that happens.
+
+## 4. Are summary sections biased toward being non-empty?
+
+Check whether the summary prompt / schema / validation encourages the model to always fill sections like:
+
+* `timers`
+* `warnings`
+* `assumptions`
+* `tia_checklist`
+
+even when there is no real evidence.
+
+I want a direct verdict on whether:
+
+* empty sections are clearly allowed
+* or non-empty sections are implicitly encouraged
+
+## 5. Do these two issues likely overlap?
+
+Tell me whether the likely root cause is:
+
+* comment-as-evidence only
+* non-empty-section pressure only
+* or both together
+
+---
+
+# Required output format
+
+## 1. Executive summary
+
+In 5–8 bullets:
+
+* whether comments can re-enter summary generation as evidence
+* whether duplicate reinjection into SCL is possible
+* whether the summary appears biased toward non-empty sections
+* whether these two issues are likely overlapping
+
+## 2. Exact data-flow diagnosis
+
+Step by step:
+
+* what SCL goes into summary generation
+* whether it contains comments
+* whether summary output can come back as injected comments
+
+## 3. Prompt / validation diagnosis
+
+Tell me whether:
+
+* comments are prevented from acting as evidence
+* empty sections are clearly allowed
+* or the prompt/validation encourages filler content
+
+## 4. Final verdict
+
+Answer directly:
+
+* Is reflection of existing comments into summary possible?
+* Is duplicate reinjection into SCL possible?
+* Is non-empty-section pressure likely part of the same bug?
+
+## 5. Strongest evidence
+
+Point to exact files/functions/prompts supporting your conclusion.
+
+## 6. No-code recommendations
+
+Only analysis recommendations.
+Do **not** write patches unless I explicitly ask later.
+
+# Critical instruction
+
+This is an **analysis-only task**.
+Return the report in chat only.
+Do not change any files.

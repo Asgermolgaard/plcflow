@@ -1,0 +1,262 @@
+I want you to do an **analysis-only investigation** of a likely bug in my PLCflow **functionality summary + WARN/ASSUME injection pipeline**.
+
+**Do not modify files. Do not patch code. Do not rewrite prompts. Do not commit changes.**
+This is a **read-only audit**. I only want a report back in chat.
+
+## Problem observed
+
+I tested a simple STL300 → SCL1500 case with:
+
+* DB mode: **Optimized**
+* DB10 named **Process_DB**
+* DB structure:
+
+  * `Setpoint : INT`
+  * `Result : INT`
+  * `Enable1 : BOOL`
+  * `Enable2 : BOOL`
+
+The translated SCL itself looks correct, but the **functionality summary / warnings are wrong**.
+
+### Correct translated SCL logic
+
+```scl
+RunOutput := (StartCmd AND (NOT StopCmd));
+"Process_DB".Result := "Process_DB".Setpoint + AddValue;
+EnableLatch := (("Process_DB".Enable1) AND (Permit));
+StatusOutput := ((EnableLatch) OR ("Process_DB".Enable2));
+```
+
+## Wrong behavior observed
+
+The summary / warning injection produced false timer-related conclusions such as:
+
+* `Timer referenced via DB word offset in original code requires manual verification in DB layout/instances.`
+* `Timer in DB referenced via DBW offset needs manual verification`
+* checklist item telling me to validate a timer in DB10
+
+But this test case has **no timer at all**.
+
+It also incorrectly classified:
+
+* `AddValue (MW10)` as an **input**
+  when it should be **memory**, not input.
+
+It also described:
+
+* `EnableLatch`
+  as if it were a true latch, when the code is actually just a combinational assignment each scan.
+
+---
+
+# What I want you to investigate
+
+Please inspect the parts of my system responsible for:
+
+1. **Functionality summary generation**
+
+   * `functionality_summary.prompt`
+   * summary schema expectations
+   * summary validation logic
+
+2. **Incremental summary update**
+
+   * `incremental_update_summary.prompt`
+
+3. **WARN / ASSUME injection**
+
+   * `injectWarnAssume.ts`
+
+4. **Analyzer issues**
+
+   * where issues[] are produced in the analysis stage
+   * how issue anchors are created
+   * whether false positives may originate there
+
+5. **Any logic that maps addresses/types into summary sections**
+
+   * inputs / outputs / memory / DB / timers / counters
+   * any heuristics for DBW / DBX / DB member interpretation
+
+---
+
+# Suspected bug areas to audit
+
+## A. False timer inference from DBW / DB offsets
+
+Investigate whether any part of the system is incorrectly inferring:
+
+* `DBW`
+* `DBD`
+* DB word offsets
+* symbolic DB members originating from DBW offsets
+
+as if they were timer-related.
+
+I want you to determine:
+
+* whether this false timer warning originates in the **analyzer**
+* the **summary prompt**
+* the **summary post-processing**
+* or the **WARN/ASSUME injection step**
+
+## B. Wrong signal classification
+
+Investigate why:
+
+* `MW10` / `AddValue`
+  was classified as an **input** instead of **memory**.
+
+I want you to identify:
+
+* whether the analyzer output was already wrong
+* whether the summary prompt merged memory into inputs
+* whether there is a formatting/schema mismatch that caused this
+
+## C. “Latch” wording drift
+
+Investigate why the summary described:
+
+* `EnableLatch`
+  like a real latch
+
+when the code is:
+
+```scl
+EnableLatch := (("Process_DB".Enable1) AND (Permit));
+```
+
+I want you to determine whether:
+
+* the summary prompt is over-interpreting variable names
+* the wording is hardcoded / templated
+* or it is inferring behavior from the symbol name rather than the actual logic
+
+## D. Anchor / comment injection mismatch
+
+Investigate whether:
+
+* incorrect summary warnings are being anchored and injected into otherwise-correct SCL
+* summary-generated warnings are being trusted too much
+* analyzer issues and summary warnings are being merged without enough filtering
+
+---
+
+# Specific questions I want answered
+
+## 1. Where is the false timer warning most likely coming from?
+
+Point to the most likely file(s), prompt(s), or code path(s).
+
+## 2. Is the root problem more likely:
+
+* analyzer issue generation
+* summary prompt hallucination
+* summary schema drift
+* warning injection logic
+* anchor matching logic
+* or a combination?
+
+## 3. Is there any evidence that the summary system is over-generalizing from:
+
+* `DBW`
+* member names
+* variable names
+* or wording patterns like “EnableLatch”?
+
+## 4. Does the summary system currently have enough constraints to prevent:
+
+* fake timers
+* wrong section classification
+* semantic over-description
+* review warnings that are not backed by actual evidence?
+
+## 5. Does the warning injection system currently treat summary warnings as trusted facts when they may just be LLM guesses?
+
+## 6. Which parts are likely:
+
+* **Covered well**
+* **Partially covered**
+* **Likely broken**
+* **High hallucination risk**
+
+---
+
+# What to inspect in the report
+
+Please inspect at minimum:
+
+* `functionality_summary.prompt`
+* `incremental_update_summary.prompt`
+* `injectWarnAssume.ts`
+* summary validation logic
+* any analyzer prompt / parser involved in `issues[]`
+* any code that builds the summary input payload
+* any code that maps symbol table entries into summary categories
+* any code that turns DB source + SCL into “timers”, “dependencies”, or “tia_checklist”
+
+---
+
+# Required report structure
+
+## 1. Executive summary
+
+In 5–10 bullets:
+
+* what is probably broken
+* where it is probably broken
+* whether the translation itself appears fine while the summary layer is wrong
+
+## 2. Symptom-by-symptom diagnosis
+
+For each symptom:
+
+* false timer warning
+* MW10 misclassified as input
+* “EnableLatch” described like a latch
+
+tell me:
+
+* likely cause
+* likely source file/prompt
+* confidence level
+* whether it is prompt-side, code-side, or both
+
+## 3. Evidence map
+
+List the exact files / functions / prompts you think are involved.
+
+## 4. Trust model
+
+Tell me which parts of the summary pipeline are:
+
+* deterministic
+* LLM-generated
+* lightly validated
+* effectively unverified
+
+## 5. Risk assessment
+
+Tell me how risky this is for users:
+
+* cosmetic only
+* misleading review guidance
+* can cause false engineering concern
+* can undermine trust in correct translations
+
+## 6. Top 10 findings
+
+The 10 most important findings from the audit.
+
+## 7. No-code recommendations
+
+Only analysis recommendations.
+Do **not** write patches unless I explicitly ask later.
+
+---
+
+# Critical instruction
+
+This is an **analysis-only task**.
+Return the report in chat only.
+Do not change any files.
