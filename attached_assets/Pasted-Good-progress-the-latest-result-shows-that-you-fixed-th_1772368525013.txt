@@ -1,0 +1,68 @@
+Good progress — the latest result shows that you fixed the two major bugs:
+
+1. **False warnings/assumptions are no longer being invented**
+
+   * Example: the fake timer warning/assumption problem appears fixed.
+
+2. **Duplicate reinjection into SCL appears fixed**
+
+   * The old feedback-loop / duplicate-comment problem is no longer the main issue.
+
+## Remaining issue to fix
+
+Now the remaining problem is narrower:
+
+* if the system finds an existing `// WARN:` or `// ASSUME:` comment in the SCL,
+* it should be allowed to reflect that in the **summary JSON**
+
+  * `warnings[]`
+  * `assumptions[]`
+* **but it should NOT re-inject that same item back into the SCL again**
+
+So the desired behavior is:
+
+### Correct behavior
+
+* Existing SCL warning/assumption comments may appear in the summary.
+* The summary can reflect them.
+
+### Incorrect behavior
+
+* That reflected summary item must not cause the same warning/assumption to be written back into the SCL again.
+* In other words: **summary reflection is okay, reinjection of already-existing SCL comments is not.**
+
+## What I want you to do
+
+Please implement a fix for this remaining issue.
+
+Keep the fix minimal and reviewable.
+
+Do not undo the progress already made:
+
+* keep the false-warning fix
+* keep the duplicate-feedback-loop fix
+
+## What to inspect/fix
+
+Please inspect and update the appropriate place(s) so that:
+
+1. existing `// WARN:` / `// ASSUME:` comments in SCL can still be recognized and represented in the summary
+2. but those same items are not re-injected into the SCL as new summary comments
+3. the summary and SCL stay consistent without duplicate comment output
+
+You do **not** have to follow a specific implementation strategy if the code suggests a better one.
+
+## Deliverable
+
+After implementing, report back with:
+
+1. **Files changed**
+2. **What you changed**
+3. **Why the old behavior happened**
+4. **How the new behavior works**
+5. **Confirmation** that:
+
+   * false warnings/assumptions remain fixed
+   * duplicate reinjection remains fixed
+   * existing SCL warnings/assumptions can still appear in summary
+   * but are no longer re-added into SCL
