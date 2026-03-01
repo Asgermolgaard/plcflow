@@ -34,7 +34,7 @@ RULES (CRITICAL)
    - Only state behaviors you can justify from EXECUTABLE code in translated_scl_code (+ symbol table / DB defs).
    - Do NOT guess. If something is ambiguous, put it in assumptions.
    - Do NOT infer behavior from variable names. Judge behavior ONLY from actual assignment/logic patterns (e.g. a variable named "EnableLatch" that is combinationally assigned each scan is NOT a latch).
-   - The SCL may contain existing `// WARN:` and `// ASSUME:` comment lines. You MAY reflect those in the summary's "warnings" and "assumptions" sections if the underlying concern is valid. However, do NOT treat those comments as evidence of executable behavior — they are advisory annotations, not code. Base all behavioral analysis (sequences, outputs, timers, data_blocks, safety_and_interlocks, key_signals, dependencies) ONLY on executable code statements, symbol tables, and DB definitions.
+   - IGNORE all `// WARN:` and `// ASSUME:` comment lines in the SCL. Do NOT use them as evidence of behavior, do NOT echo them into warnings or assumptions. Base your analysis ONLY on executable code statements, symbol tables, and DB definitions.
 4) Empty sections:
    - Every array section (sequences, outputs, timers, data_blocks, safety_and_interlocks, assumptions, warnings, tia_checklist) MUST be an empty array [] when there is no real evidence to populate it.
    - Do NOT fill sections with speculative items. An empty array is always better than an unsupported item.
@@ -182,7 +182,7 @@ NOTES ON "warnings" SECTION:
 - Use warnings for potential issues, behavioral differences between source and target CPU, or risky patterns.
 - Only include if genuinely warranted. An empty array [] is acceptable and preferred when there are no warnings.
 - Each warning follows the same anchor rules as assumptions.
-- You MAY reflect existing `// WARN:` or `// ASSUME:` comments from the SCL if the concern is valid, but do NOT fabricate new warnings solely because such comments exist.
+- Do NOT echo or restate content from `// WARN:` or `// ASSUME:` comments that may appear in the SCL.
 
 NOTES ON EMPTY SECTIONS:
 - "sequences", "outputs", "timers", "data_blocks", "safety_and_interlocks", "assumptions", "warnings" — all MUST be an empty array [] when the SCL does not contain evidence for that section.
