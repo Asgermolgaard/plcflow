@@ -28,15 +28,12 @@ export function buildOutputInstructionsBlock(prefs: CommentPrefs, _ctx: PromptCo
   const allowedPrefixes: string[] = [];
   if (prefs.sectionHeaders) allowedPrefixes.push("// ---");
   if (prefs.logicExplanations) allowedPrefixes.push("// WHY:");
-  if (prefs.warningsAssumptions) {
-    allowedPrefixes.push("// WARN:");
-    allowedPrefixes.push("// ASSUME:");
-  }
+  
   if (prefs.originalStlLines) allowedPrefixes.push("// STL:");
 
   const prefixList = allowedPrefixes.map((p) => `    - \`${p}\``).join("\n");
 
-  const enabledCount = [prefs.sectionHeaders, prefs.logicExplanations, prefs.warningsAssumptions, prefs.originalStlLines].filter(Boolean).length;
+  const enabledCount = [prefs.sectionHeaders, prefs.logicExplanations, prefs.originalStlLines].filter(Boolean).length;
 
   const lines = [
     "**OUTPUT INSTRUCTIONS (COMMENTING MODE):**",
@@ -80,29 +77,6 @@ export function buildOutputInstructionsBlock(prefs: CommentPrefs, _ctx: PromptCo
   }
 
   sectionNum++;
-
-  if (prefs.warningsAssumptions) {
-    lines.push(
-      "",
-      `${sectionNum}.  **WARN/ASSUME PLACEMENT:**`,
-      "",
-      "    **When `issues[]` is non-empty (analyzer-driven):**",
-      "    * Place every item from `issues[]` as a `// WARN:` or `// ASSUME:` comment — do NOT skip, reword, merge, or split them.",
-      "    * Place each immediately ABOVE the exact SCL line/block it refers to.",
-      "    * In addition, you MAY add your own `// WARN:` / `// ASSUME:` comments if you spot something reasonable based on the STL→SCL translation, symbol table, and DB context.",
-      "",
-      "    **When `issues[]` is empty (model-driven fallback):**",
-      "    * You MAY add `// WARN:` / `// ASSUME:` comments based on what you observe in the STL→SCL translation, symbol table, and DB context — if it is reasonable to do so.",
-      "",
-      "    **General rules (always apply):**",
-      "    * Use `// WARN:` only for unsafe/unknown/invalidating conditions (cannot be proven correct).",
-      "    * Use `// ASSUME:` for reasonable engineering defaults (translation is valid but depends on an assumption).",
-      "    * Place each `// WARN:` / `// ASSUME:` immediately ABOVE the SCL line/block it refers to.",
-      "    * No top-of-file warning headers. No inline trailing comments.",
-      "    * Max 120 chars per `// WARN:` / `// ASSUME:` comment."
-    );
-    sectionNum++;
-  }
 
   lines.push(
     "",

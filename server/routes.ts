@@ -1683,7 +1683,6 @@ export async function registerRoutes(
 
       const sclCodeWithWarnAssume = injectWarnAssumeComments(
         verifyResult.scl_final,
-        [],
         functionalitySummary as any,
       );
 
@@ -1761,17 +1760,13 @@ export async function registerRoutes(
       // Build and inject output instructions block
       const outputInstructions = buildOutputInstructionsBlock(commentPrefs, ctx);
       const symbolTableStr = typeof symbolTable === 'string' ? symbolTable : JSON.stringify(symbolTable, null, 2);
-      
-      // Build issues JSON for WARN/ASSUME placement (only if ! toggle is enabled)
-      const issuesJson = commentPrefs.warningsAssumptions && issues.length > 0
-        ? JSON.stringify(issues, null, 2)
-        : "[]";
+      const issuesJson = issues.length > 0 ? JSON.stringify(issues, null, 2) : "[]";
       
       systemPrompt = systemPrompt
         .replace("{INSERT_USER_FILLED_JSON_OR_CSV_HERE}", symbolTableStr)
         .replace("{INSERT_RAW_STL_CODE_HERE}", stlCode)
         .replace("{OUTPUT_INSTRUCTIONS_BLOCK}", outputInstructions)
-        .replace("{ISSUES_JSON}", issuesJson);
+        .replace("{ISSUES_JSON}", "[]");
 
       const { text: textContent } = await callLLMWithBackoff({
         model: "gpt-5.2",
@@ -1847,7 +1842,6 @@ export async function registerRoutes(
 
       const sclCodeWithWarnAssume = injectWarnAssumeComments(
         verifyResult.scl_final,
-        issues,
         functionalitySummary as any,
       );
 
@@ -1935,11 +1929,7 @@ export async function registerRoutes(
 
       // Build and inject output instructions block
       const outputInstructions = buildOutputInstructionsBlock(commentPrefs, ctx);
-      
-      // Build issues JSON for WARN/ASSUME placement (only if ! toggle is enabled)
-      const issuesJson = commentPrefs.warningsAssumptions && issues.length > 0
-        ? JSON.stringify(issues, null, 2)
-        : "[]";
+      const issuesJson = issues.length > 0 ? JSON.stringify(issues, null, 2) : "[]";
       
       // Run Prompt 3 for main SCL translation
       let systemPrompt3 = prompt3
@@ -1947,7 +1937,7 @@ export async function registerRoutes(
         .replace("{INSERT_USER_DB_STRUCTURES}", dbStructuresStr)
         .replace("{INSERT_RAW_STL_CODE}", stlCode)
         .replace("{OUTPUT_INSTRUCTIONS_BLOCK}", outputInstructions)
-        .replace("{ISSUES_JSON}", issuesJson);
+        .replace("{ISSUES_JSON}", "[]");
 
       const { text: mainText } = await callLLMWithBackoff({
         model: "gpt-5.2",
@@ -2077,7 +2067,6 @@ export async function registerRoutes(
 
       const sclCodeWithWarnAssume = injectWarnAssumeComments(
         verifyResult.scl_final,
-        issues,
         functionalitySummary as any,
       );
 
@@ -2269,7 +2258,6 @@ export async function registerRoutes(
 
       const sclCodeWithWarnAssume = injectWarnAssumeComments(
         verifyResult.scl_final,
-        [],
         updatedSummary as any,
       );
 

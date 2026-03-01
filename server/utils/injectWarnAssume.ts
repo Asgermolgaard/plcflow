@@ -1,14 +1,3 @@
-interface IssueAnchor {
-  type: "timer" | "counter" | "db_address" | "stl_label" | "stl_line_contains" | "memory" | "input" | "output" | "pattern";
-  value: string;
-}
-
-interface Issue {
-  kind: "WARN" | "ASSUME";
-  message: string;
-  anchor: IssueAnchor;
-}
-
 interface AnchorSpec {
   kind: "scl_line_contains" | "regex" | "tag_ref" | "span";
   value: string;
@@ -20,6 +9,7 @@ interface SummaryAssumption {
   id: string;
   assumption: string;
   reason?: string;
+  comment_text?: string;
   scl_anchor?: string;
   anchors?: AnchorSpec[];
 }
@@ -28,6 +18,7 @@ interface SummaryWarning {
   id: string;
   warning: string;
   reason?: string;
+  comment_text?: string;
   scl_anchor?: string;
   anchors?: AnchorSpec[];
 }
@@ -48,34 +39,6 @@ function truncateComment(comment: string): string {
 function getIndentation(line: string): string {
   const match = line.match(/^(\s*)/);
   return match ? match[1] : "";
-}
-
-function findLineByIssueAnchor(lines: string[], anchor: IssueAnchor): number {
-  const val = anchor.value;
-  if (!val) return -1;
-
-  switch (anchor.type) {
-    case "stl_line_contains":
-    case "pattern":
-      for (let i = 0; i < lines.length; i++) {
-        if (lines[i].includes(val)) return i;
-      }
-      break;
-
-    case "timer":
-    case "counter":
-    case "memory":
-    case "input":
-    case "output":
-    case "db_address":
-    case "stl_label":
-      for (let i = 0; i < lines.length; i++) {
-        if (lines[i].includes(val)) return i;
-      }
-      break;
-  }
-
-  return -1;
 }
 
 function findLineByAnchorSpec(lines: string[], anchors: AnchorSpec[]): number {
@@ -144,10 +107,9 @@ function isWarnAssumeLine(line: string): boolean {
 
 export function injectWarnAssumeComments(
   finalSclCode: string,
-  issues: Issue[],
   summary: FunctionalitySummaryInput | null | undefined,
 ): string {
-  if ((!issues || issues.length === 0) && !summary) return finalSclCode;
+  if (!summary) return finalSclCode;
 
   const lines = finalSclCode.split(/\r?\n/);
 
@@ -160,44 +122,32 @@ export function injectWarnAssumeComments(
 
   const injections: Injection[] = [];
 
-  for (const issue of issues || []) {
-    const lineIdx = findLineByIssueAnchor(lines, issue.anchor);
+  const summaryAssumptions = Array.isArray(summary.assumptions) ? summary.assumptions : [];
+  for (const a of summaryAssumptions) {
+    if (!a.anchors || a.anchors.length === 0) continue;
+    const lineIdx = findLineByAnchorSpec(lines, a.anchors);
     if (lineIdx < 0) continue;
 
-    const prefix = issue.kind === "WARN" ? "// WARN: " : "// ASSUME: ";
-    const commentText = truncateComment(prefix + issue.message);
+    const body = a.comment_text || a.assumption;
+    const commentText = truncateComment(`// ASSUME: ${body}`);
 
     if (existingCores.has(extractCommentCore(commentText))) continue;
 
     injections.push({ targetLine: lineIdx, commentText });
   }
 
-  if (summary) {
-    const summaryAssumptions = Array.isArray(summary.assumptions) ? summary.assumptions : [];
-    for (const a of summaryAssumptions) {
-      if (!a.anchors || a.anchors.length === 0) continue;
-      const lineIdx = findLineByAnchorSpec(lines, a.anchors);
-      if (lineIdx < 0) continue;
+  const summaryWarnings = Array.isArray(summary.warnings) ? summary.warnings : [];
+  for (const w of summaryWarnings) {
+    if (!w.anchors || w.anchors.length === 0) continue;
+    const lineIdx = findLineByAnchorSpec(lines, w.anchors);
+    if (lineIdx < 0) continue;
 
-      const commentText = truncateComment(`// ASSUME: (summary) ${a.assumption}`);
+    const body = w.comment_text || w.warning;
+    const commentText = truncateComment(`// WARN: ${body}`);
 
-      if (existingCores.has(extractCommentCore(commentText))) continue;
+    if (existingCores.has(extractCommentCore(commentText))) continue;
 
-      injections.push({ targetLine: lineIdx, commentText });
-    }
-
-    const summaryWarnings = Array.isArray(summary.warnings) ? summary.warnings : [];
-    for (const w of summaryWarnings) {
-      if (!w.anchors || w.anchors.length === 0) continue;
-      const lineIdx = findLineByAnchorSpec(lines, w.anchors);
-      if (lineIdx < 0) continue;
-
-      const commentText = truncateComment(`// WARN: (summary) ${w.warning}`);
-
-      if (existingCores.has(extractCommentCore(commentText))) continue;
-
-      injections.push({ targetLine: lineIdx, commentText });
-    }
+    injections.push({ targetLine: lineIdx, commentText });
   }
 
   if (injections.length === 0) return finalSclCode;

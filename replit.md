@@ -39,7 +39,7 @@ Preferred communication style: Simple, everyday language.
     2. **Universal LLM Semantic Verify+Repair**: Deep, LLM-powered semantic verification and minimal-patch repair, with configurable attempts.
 - **Translation Context Block**: Generates a structured text block with migration context, source/target profiles, and DB handling rules, injected into all prompts.
 - **Functionality Summary Feature**: Generates a JSON-based summary post-translation, including an overview, sequences, outputs, timers, data blocks, safety/interlocks, assumptions, warnings, and dependencies. Supports incremental SCL updates and summary generation based on natural language change requests.
-- **Two-Source WARN/ASSUME Injection**: Injects warnings and assumptions from both analyzer issues and the functionality summary into the SCL output, based on user preferences.
+- **Summary-Only WARN/ASSUME System**: The functionality summary is the single source of truth for warnings and assumptions. SCL `// WARN:` / `// ASSUME:` comments are rendered deterministically from summary `warnings[]` and `assumptions[]` only (using optional `comment_text` for short form). Translation prompts never produce WARN/ASSUME comments. Injection into SCL happens only when the warnings/assumptions toggle is ON. Analyzer issues feed the summary as evidence but are not independently injected.
 
 ### Stripe Integration
 - **Pricing**: Dynamic fetching of live prices from Stripe by ID, with webhook for session management.

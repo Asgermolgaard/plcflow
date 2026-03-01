@@ -129,6 +129,7 @@ JSON OUTPUT SCHEMA (MUST MATCH)
       "id": "A-1",
       "assumption": "",
       "reason": "",
+      "comment_text": "",
       "scl_anchor": "",
       "anchors": [
         { "kind": "scl_line_contains", "value": "" }
@@ -140,6 +141,7 @@ JSON OUTPUT SCHEMA (MUST MATCH)
       "id": "W-1",
       "warning": "",
       "reason": "",
+      "comment_text": "",
       "scl_anchor": "",
       "anchors": [
         { "kind": "scl_line_contains", "value": "" }
@@ -177,6 +179,12 @@ JSON OUTPUT SCHEMA (MUST MATCH)
     "tia_checklist": []
   }
 }
+
+NOTES ON "comment_text" FIELD (APPLIES TO BOTH warnings AND assumptions):
+- "comment_text" is OPTIONAL. Omit it or set to "" if the full warning/assumption text is already ≤80 characters.
+- When provided, it should be a short (≤80 char) one-line version suitable for use as an SCL comment.
+- It must convey the same meaning as the full warning/assumption but in condensed form.
+- Do NOT include the "// WARN:" or "// ASSUME:" prefix in comment_text — that is added automatically.
 
 NOTES ON "warnings" SECTION:
 - Use warnings for potential issues, behavioral differences between source and target CPU, or risky patterns.

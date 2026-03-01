@@ -19,7 +19,7 @@ export function buildOutputInstructionsBlock(prefs: CommentPrefs, ctx: PromptCon
   const allowedPrefixes: string[] = [];
   if (prefs.sectionHeaders) allowedPrefixes.push("// ---");
   if (prefs.logicExplanations) allowedPrefixes.push("// WHY:");
-  if (prefs.warningsAssumptions) allowedPrefixes.push("// WARN:", "// ASSUME:");
+  
   if (prefs.originalStlLines) allowedPrefixes.push("// STL:");
 
   const prefixList = allowedPrefixes.map((p) => `- ${p}`).join("\n");
@@ -39,17 +39,6 @@ export function buildOutputInstructionsBlock(prefs: CommentPrefs, ctx: PromptCon
     "- // WHY: max 80 chars.",
     "- // STL: single line max 100 chars; truncate with '...'.",
   ];
-
-  if (prefs.warningsAssumptions) {
-    lines.push(
-      "",
-      "WARN/ASSUME PLACEMENT:",
-      "- // WARN: and // ASSUME: comments must come from the provided issues[] array.",
-      "- Do NOT invent new warnings or assumptions.",
-      "- Place each WARN/ASSUME immediately ABOVE the SCL line/block it refers to.",
-      "- No top-of-file warning headers. No inline trailing comments."
-    );
-  }
 
   lines.push("", "CLEANUP:", "- Do not output any other comments.");
 
