@@ -533,16 +533,11 @@ export async function registerRoutes(
     if (allowComments) {
       if (opts.commentPrefs.sectionHeaders) allowedPrefixes.push("// ---");
       if (opts.commentPrefs.logicExplanations) allowedPrefixes.push("// WHY:");
-      if (opts.commentPrefs.warningsAssumptions) {
-        allowedPrefixes.push("// WARN:");
-        allowedPrefixes.push("// ASSUME:");
-      }
       if (opts.commentPrefs.originalStlLines) allowedPrefixes.push("// STL:");
     }
     const enabledCount = [
       opts.commentPrefs.sectionHeaders,
       opts.commentPrefs.logicExplanations,
-      opts.commentPrefs.warningsAssumptions,
       opts.commentPrefs.originalStlLines,
     ].filter(Boolean).length;
 

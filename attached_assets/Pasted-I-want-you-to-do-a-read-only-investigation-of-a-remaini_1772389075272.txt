@@ -1,0 +1,157 @@
+I want you to do a **read-only investigation** of a remaining **placeholder comment bug** in my PLCflow warning/assumption comment pipeline.
+
+**Do not modify files. Do not patch code. Do not rewrite prompts. Do not commit changes.**
+This is an **analysis-only task**. I only want a report back in chat.
+
+## Problem observed
+
+I am still getting fake non-functional placeholder comments in the SCL like:
+
+```scl id="u2btk0"
+// --- Network 0: Policy-required comment prefixes
+// WARN: Policy prefix presence only; no functional impact.
+// ASSUME: Policy prefix presence only; no functional impact.
+```
+
+These are not real engineering warnings or assumptions.
+They appear to exist only to satisfy a comment-policy or prefix-presence rule.
+
+This is wrong.
+
+## What the system should do instead
+
+If the warnings/assumptions comment toggle is ON:
+
+* real warning/assumption comments may appear in the SCL **only if real summary-backed items exist**
+* if there are **zero real warnings** and/or **zero real assumptions**, then there should be **zero WARN/ASSUME comments**
+* the system must **not** emit filler comments, placeholder comments, or “policy-required” comments just to satisfy formatting rules
+
+So the issue I want investigated is:
+
+> Is the system still forcing at least one `// WARN:` and/or `// ASSUME:` comment to appear when the toggle is enabled, even if no real items exist?
+
+---
+
+# What to inspect
+
+Please inspect at minimum:
+
+* `outputInstructions.ts`
+* comment policy / comment prefix logic
+* any code that requires enabled prefixes to appear at least once
+* summary-to-SCL comment rendering logic
+* `injectWarnAssume.ts`
+* any route or utility that builds `sclCodeWithWarnAssume`
+* any logic related to:
+
+  * `requireEachEnabledPrefixAtLeastOnce`
+  * allowed comment prefixes
+  * warningsAssumptions toggle behavior
+
+---
+
+# Main question
+
+Is there still any logic in the system that says, directly or indirectly:
+
+* if WARN is enabled, emit at least one `// WARN:`
+* if ASSUME is enabled, emit at least one `// ASSUME:`
+
+even when there are no real warning/assumption items?
+
+---
+
+# What I want answered
+
+## 1. Where are these placeholder comments coming from?
+
+I want the exact source:
+
+* prompt-side
+* output instructions
+* renderer/injector
+* route logic
+* or a combination
+
+## 2. Is there still a “required prefix presence” rule?
+
+Check whether the system still has any rule that effectively requires:
+
+* each enabled comment prefix to appear at least once
+
+If yes, point to the exact file/function.
+
+## 3. Is the warnings/assumptions toggle being interpreted incorrectly?
+
+Determine whether the current behavior is wrongly treating:
+
+* “warnings/assumptions comments are enabled”
+  as
+* “at least one WARN and ASSUME comment must be printed”
+
+instead of the correct behavior:
+
+* “if real warning/assumption items exist, show them; otherwise show none”
+
+## 4. Is this likely causing output variability?
+
+I have seen different runs produce different results.
+
+Determine whether this placeholder/prefix rule could be responsible for response instability, such as:
+
+* sometimes empty sections
+* sometimes fabricated placeholder WARN/ASSUME lines
+
+## 5. Does the summary currently allow zero warnings/assumptions while the SCL comment layer still forces them?
+
+If yes, explain exactly how that mismatch happens.
+
+---
+
+# Required output format
+
+## 1. Executive summary
+
+In 5–8 bullets:
+
+* whether placeholder WARN/ASSUME comments are still being forced
+* where that behavior likely comes from
+* whether it conflicts with the new summary-as-source-of-truth design
+
+## 2. Exact source of placeholder comments
+
+Tell me precisely what code/prompt logic is causing comments like:
+
+* `// WARN: Policy prefix presence only; no functional impact.`
+* `// ASSUME: Policy prefix presence only; no functional impact.`
+
+## 3. Prefix-rule analysis
+
+Tell me whether any “enabled prefix must appear at least once” rule still exists, and where.
+
+## 4. Summary vs SCL mismatch
+
+Tell me whether the system can currently have:
+
+* `warnings: []`
+* `assumptions: []`
+
+but still emit WARN/ASSUME comments in the SCL.
+
+## 5. Final verdict
+
+Answer directly:
+
+* Is the system still forcing placeholder WARN/ASSUME comments?
+* What exact part is responsible?
+
+## 6. No-code recommendations
+
+Only analysis recommendations.
+Do **not** write patches unless I explicitly ask later.
+
+# Critical instruction
+
+This is an **analysis-only task**.
+Return the report in chat only.
+Do not change any files.
