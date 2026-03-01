@@ -15,12 +15,27 @@ export function buildOutputInstructionsBlock(prefs: CommentPrefs, _ctx: PromptCo
       "    * **ABSOLUTE SILENCE:** You are FORBIDDEN from writing any comments (no `//`, no `(* *)`).",
       "    * **PURE CODE:** Provide ONLY the raw SCL code. Do not wrap it in markdown text.",
       "",
-      "2.  **LOGIC CONSTRAINTS (INTERNAL CHECK):**",
+      "2.  **BLOCK HEADER / OUTPUT FORMAT (CRITICAL):**",
+      "    * If the STL source contains a recognizable block header, translate it into the SCL header.",
+      "    * Preserve the meaning of the header fields (such as block type, block name/number, `TITLE`, and `VERSION`), but normalize the syntax into consistent SCL format.",
+      "    * If the STL header is malformed or partially broken, make a conservative best-effort repair and keep the fields whose meaning is still clear.",
+      "    * Do **NOT** blindly copy the STL header unchanged.",
+      "    * Do **NOT** add extra metadata by default (for example `VAR_EXTERNAL` or `{ S7_Optimized_Access := 'TRUE' }`) unless explicitly required by the source or prompt rules.",
+      "    * The translated block should follow this outer structure:",
+      "      `FUNCTION / FUNCTION_BLOCK / ORGANIZATION_BLOCK`",
+      "      `TITLE =`",
+      "      `VERSION : 0.1`",
+      "      `[optional declarations only if needed]`",
+      "      `BEGIN`",
+      "      `    ...`",
+      "      `END_FUNCTION / END_FUNCTION_BLOCK / END_ORGANIZATION_BLOCK`",
+      "",
+      "3.  **LOGIC CONSTRAINTS (INTERNAL CHECK):**",
       "    * **Timers:** You must internally verify that NO IEC timer FB call is wrapped inside an `IF` statement. Logic must be passed to the `IN` parameter.",
       "    * **Math:** You must mentally flatten all ACCU operations into clean algebraic equations `(...)`.",
       "    * **Casts:** Verify there are no identity casts anywhere in the output.",
       "",
-      "3.  **FINAL OUTPUT:**",
+      "4.  **FINAL OUTPUT:**",
       "    * Provide ONLY the raw SCL code based on these rules. Nothing else.",
     ].join("\n");
   }
@@ -76,6 +91,25 @@ export function buildOutputInstructionsBlock(prefs: CommentPrefs, _ctx: PromptCo
     );
   }
 
+  sectionNum++;
+
+  lines.push(
+    "",
+    `${sectionNum}.  **BLOCK HEADER / OUTPUT FORMAT (CRITICAL):**`,
+    "    * If the STL source contains a recognizable block header, translate it into the SCL header.",
+    "    * Preserve the meaning of the header fields (such as block type, block name/number, `TITLE`, and `VERSION`), but normalize the syntax into consistent SCL format.",
+    "    * If the STL header is malformed or partially broken, make a conservative best-effort repair and keep the fields whose meaning is still clear.",
+    "    * Do **NOT** blindly copy the STL header unchanged.",
+    "    * Do **NOT** add extra metadata by default (for example `VAR_EXTERNAL` or `{ S7_Optimized_Access := 'TRUE' }`) unless explicitly required by the source or prompt rules.",
+    "    * The translated block should follow this outer structure:",
+    "      `FUNCTION / FUNCTION_BLOCK / ORGANIZATION_BLOCK`",
+    "      `TITLE =`",
+    "      `VERSION : 0.1`",
+    "      `[optional declarations only if needed]`",
+    "      `BEGIN`",
+    "      `    ...`",
+    "      `END_FUNCTION / END_FUNCTION_BLOCK / END_ORGANIZATION_BLOCK`",
+  );
   sectionNum++;
 
   lines.push(
