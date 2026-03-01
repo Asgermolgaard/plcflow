@@ -2191,50 +2191,8 @@ export async function registerRoutes(
 
       const updatedScl = sanitizeSclOutput(parsed.updated_scl, commentPrefs, ctx);
 
-      const allowComments = areCommentsAllowed(commentPrefs);
-      const commentPolicy = { mode: allowComments ? "comments_allowed" : "no_comments" };
-      const { inputAddresses, inputNames } = symbolTableJson
-        ? extractInputInfo(typeof symbolTableJson === "string" ? JSON.parse(symbolTableJson) : symbolTableJson)
-        : { inputAddresses: [] as string[], inputNames: [] as string[] };
-
-      const hasDbStructures = !!dbDefinitionsText && dbDefinitionsText !== "" && dbDefinitionsText !== "[]";
-      const updateContextMode = hasDbStructures ? "STRUCTURED" : (symbolTableJson && symbolTableJson !== "{}" ? "SYMBOLS" : "PRIMITIVE");
-      const contextMetaJson = buildContextMetaJson({ contextMode: updateContextMode as "PRIMITIVE" | "SYMBOLS" | "STRUCTURED", source: params.source!, target: params.target!, commentPrefs, dbHandlingMode: dbHandlingModeUpdate });
-
-      const verifyResult = await verifyRepairSemanticLoop({
-        originalStl: originalStl || "",
-        dataStructureJson: symbolTableJson || "{}",
-        dbSourcesJson: dbDefinitionsText || "[]",
-        initialScl: updatedScl,
-        commentPolicyJson: JSON.stringify(commentPolicy),
-        allowComments,
-        inputNames,
-        inputAddresses,
-        maxAttempts: 3,
-        symbolTypes,
-        userEditRequest: changeRequest,
-        preEditScl: currentScl,
-        contextMetaJson,
-        translationContextBlock: translationContextBlockUpdate,
-        outputInstructionsBlock: outputInstructions,
-        userSymbolJson: symbolTableJson || "[]",
-        userDbStructures: dbDefinitionsText || "",
-        commentPrefsForSanitizer: commentPrefs,
-        promptContextForSanitizer: ctx,
-      });
-
-      if (!verifyResult.ok) {
-        if (chargeResult?.ok && chargeResult.ownerType && chargeResult.ownerId) {
-          await refundCredits(chargeResult.ownerType, chargeResult.ownerId, requestId);
-        }
-        return res.status(422).json({
-          ok: false,
-          error: "SCL verification failed after update",
-          sclCode: verifyResult.scl_current,
-          deterministic_report: verifyResult.deterministic_report,
-          llmVerifier: verifyResult.llmVerifier,
-        });
-      }
+      // BYPASS: Skip verify/repair for edit route (diagnostic — testing if repair reverts edits)
+      const finalScl = updatedScl;
 
       if (chargeResult.userId && chargeResult.isActiveSubscriber && chargeResult.previousBalance !== undefined) {
         await trackOverageIfNeeded(chargeResult.userId, chargeResult.previousBalance, chargeResult.balance || 0);
@@ -2250,29 +2208,29 @@ export async function registerRoutes(
           previousSummaryJson: prevSummaryStr,
           symbolTableJson: symbolTableJson || "{}",
           dbDefinitionsText: dbDefinitionsText || "",
-          newSclCode: verifyResult.scl_final,
+          newSclCode: finalScl,
           oldSclCode: currentScl,
           userEditNote: changeRequest,
         }).catch(() => null);
       }
 
       const sclCodeWithWarnAssume = injectWarnAssumeComments(
-        verifyResult.scl_final,
+        finalScl,
         updatedSummary as any,
       );
 
       return res.json({
         ok: true,
-        sclCode: verifyResult.scl_final,
+        sclCode: finalScl,
         sclCodeWithWarnAssume,
         changeLog: parsed.change_log || [],
         balance: chargeResult.balance,
         cost: TRANSLATION_COST_CREDITS,
-        attempts_used: verifyResult.attempts_used,
-        deterministic_report: verifyResult.deterministic_report_final,
+        attempts_used: 0,
+        deterministic_report: null,
         functionalitySummary: updatedSummary,
-        llmVerifier: verifyResult.llmVerifier,
-        editRevertedByRepair: verifyResult.editRevertedByRepair || false,
+        llmVerifier: null,
+        editRevertedByRepair: false,
       });
     } catch (error: unknown) {
       console.error("SCL update error:", error);
