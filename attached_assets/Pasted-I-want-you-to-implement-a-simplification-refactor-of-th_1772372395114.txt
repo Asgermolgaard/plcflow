@@ -1,0 +1,203 @@
+I want you to **implement a simplification/refactor** of the warnings/assumptions system in PLCflow.
+
+This is a **code change task**.
+
+## Goal
+
+Make the **functionality summary** the **single source of truth** for warnings and assumptions.
+
+I want to stop having multiple systems independently generating warning/assumption comments for the SCL.
+
+Instead:
+
+* the **summary JSON** should own `warnings[]` and `assumptions[]`
+* each warning/assumption item may include a short optional **`comment_text`**
+* SCL comments should be rendered **deterministically from the summary items only**
+* comment injection should happen **only when the user has warnings/assumptions comments turned on**
+
+---
+
+# Desired behavior
+
+## 1. Summary remains authoritative
+
+Keep the existing summary structure for:
+
+* `warnings[]`
+* `assumptions[]`
+
+These remain the canonical source.
+
+Each item already has:
+
+* `id`
+* `warning` or `assumption`
+* `reason`
+* `scl_anchor`
+* `anchors`
+
+I want to add:
+
+* optional `comment_text`
+
+This should be a short one-line version suitable for SCL comments.
+
+### Example
+
+A warning item may look like:
+
+```json id="gdhrsk"
+{
+  "id": "W-1",
+  "warning": "Verify Process_DB.Setpoint/Result types and overflow behavior for INT + INT/WORD mapping vs STL +I.",
+  "reason": "The translated arithmetic may depend on exact operand typing and +I semantics.",
+  "comment_text": "Verify Process_DB operand types/overflow.",
+  "scl_anchor": "\"Process_DB\".\"Result\" := \"Process_DB\".\"Setpoint\" + \"AddValue\";",
+  "anchors": [
+    { "kind": "scl_line_contains", "value": "\"Process_DB\".\"Result\" :=" }
+  ]
+}
+```
+
+And assumptions similarly.
+
+---
+
+## 2. SCL comments should be rendered from summary only
+
+If warnings/assumptions comments are enabled in the UI, then:
+
+* generate `sclCodeWithWarnAssume` from:
+
+  * clean `sclCode`
+  * summary `warnings[]`
+  * summary `assumptions[]`
+
+using:
+
+* `anchors`
+* `comment_text` if present
+* otherwise a deterministic shortened fallback from the full warning/assumption text
+
+If warnings/assumptions comments are disabled:
+
+* do **not** inject these comments into SCL
+* but still keep them in the summary JSON
+
+---
+
+## 3. Remove multiple competing producers
+
+I want the warnings/assumptions shown in SCL to come from **one system only**.
+
+That means:
+
+* do **not** independently generate/inject WARN/ASSUME comments from multiple different stages
+* do **not** let translation-time comments, analyzer comments, and summary comments all compete as separate visible sources
+
+You do **not** have to remove useful internal data sources if they still help summary generation internally.
+
+But the visible SCL warning/assumption comments should come from the **summary output only**.
+
+---
+
+## 4. Prevent duplicate feedback loops
+
+This refactor should also prevent the earlier bug pattern where:
+
+* a warning comment already in SCL gets re-read as evidence
+* summary regenerates it
+* injector adds it again
+
+The summary should remain authoritative, and SCL comments should be a rendered view of it, not a second evidence source.
+
+---
+
+# Important constraints
+
+## A. Keep it minimal and reviewable
+
+Do not redesign unrelated parts of the system.
+
+## B. Preserve summary richness
+
+The summary should still contain the full:
+
+* `warning` / `assumption`
+* `reason`
+* `anchors`
+
+The SCL comment should stay short.
+
+## C. Toggle behavior
+
+The trigger for SCL comment injection must be:
+
+* **warnings/assumptions comments toggle ON** → inject summary comment_text into SCL
+* **warnings/assumptions comments toggle OFF** → do not inject into SCL
+
+But the summary itself should still keep warnings/assumptions regardless.
+
+## D. Do not overcomplicate the schema
+
+Use the existing warnings/assumptions arrays as the source of truth.
+
+Add only what is needed, preferably:
+
+* optional `comment_text`
+
+Do **not** create a second parallel “injected comments” section unless absolutely necessary.
+
+---
+
+# What to inspect / likely places to change
+
+Please inspect and update the appropriate places, likely including some of these:
+
+* summary prompt(s)
+* summary schema expectations
+* functionality summary generation
+* WARN/ASSUME injection logic
+* any code that currently injects warning/assumption comments into SCL from non-summary sources
+* any code that selects between `sclCode` and `sclCodeWithWarnAssume`
+
+You do **not** need to follow one exact implementation if the codebase suggests a cleaner minimal solution.
+
+---
+
+# Deliverable
+
+After implementing, report back with:
+
+## 1. Files changed
+
+List all modified files.
+
+## 2. What you changed
+
+Briefly explain:
+
+* where `comment_text` was added
+* how SCL comment rendering now works
+* how the toggle controls injection
+
+## 3. Root cause
+
+Explain what the old duplication/complexity problem was.
+
+## 4. Behavior after fix
+
+Confirm that:
+
+* summary warnings/assumptions remain available
+* SCL comments come from summary only
+* comments are injected only when warnings/assumptions comments are turned on
+* the system no longer has multiple competing visible warning producers
+
+## 5. Anything intentionally left unchanged
+
+Mention anything you deliberately did not touch.
+
+## Final instruction
+
+Please implement this in the most appropriate minimal way based on the codebase, while keeping the summary as the single source of truth for warnings/assumptions.
