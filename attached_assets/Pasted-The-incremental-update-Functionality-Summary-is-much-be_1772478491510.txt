@@ -1,0 +1,73 @@
+The incremental/update Functionality Summary is **much better now**, but there are still **two specific issues** left.
+
+## What is fixed
+
+These parts now appear to be working correctly after edits/updates:
+
+* the **main behavioral summary** updates correctly
+
+  * `overview`
+  * `sequences`
+  * `outputs`
+
+* the **DB usage is mostly corrected**
+
+  * stale DB members are no longer broadly preserved
+  * `dbs_touched` is now much closer to the real edited SCL
+  * in the latest case, `Enable1` was correctly removed from most DB-related sections
+
+* the **summary stays aligned with the edited SCL much better than before**
+
+  * the major stale-summary problem is mostly improved
+
+## What is still wrong
+
+### 1. `dependencies.reads.Q` is still wrong
+
+In the latest edited SCL, `RunOutput` is clearly **read** here:
+
+```scl id="6qj7so"
+EnableLatch := RunOutput;
+StatusOutput := (RunOutput AND Process_DB.Enable2);
+```
+
+So `dependencies.reads.Q` should likely include:
+
+* `RunOutput (Q0.0)`
+
+But it is still returned as:
+
+* `Q: []`
+
+That looks wrong.
+
+### 2. `dependencies.tia_checklist` is still stale
+
+The latest edited SCL no longer uses `Process_DB.Enable1`, but the checklist still says things like:
+
+* verify `Enable1/Enable2`
+
+So `tia_checklist` is not being fully regenerated from the edited SCL and still contains stale references.
+
+---
+
+## Goal
+
+Please investigate and fix these remaining incremental/update summary issues so that:
+
+* `dependencies.reads.Q` correctly reflects Q-tags that are actually read in the edited SCL
+* `dependencies.tia_checklist` is regenerated from the current edited SCL and does not keep stale references like `Enable1` when that signal is no longer used
+
+## Scope
+
+Keep the fix focused on the incremental/update summary path.
+
+Do not redesign unrelated parts.
+
+## Report back with
+
+1. files you plan to change
+2. root cause
+3. how you will fix `reads.Q`
+4. how you will fix stale `tia_checklist`
+5. confirmation that this applies to the incremental/update summary path

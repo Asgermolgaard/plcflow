@@ -79,9 +79,13 @@ RULES (CRITICAL)
    - For new or modified warnings/assumptions, "comment_text" is optional — include only when the full text exceeds 80 characters.
    - "comment_text" is a short (≤80 char) condensed version for SCL comments. Do NOT include the "// WARN:" or "// ASSUME:" prefix.
 12) Dependencies section:
-   - The "dependencies" section (reads, writes, dbs_touched, flags, called_blocks, tia_checklist) MUST be fully recalculated from translated_scl_code_NEW if the edit changes any address references, DB access patterns, called blocks, or I/O usage.
-   - If the edit does not affect any addresses or dependencies, preserve the section unchanged.
-   - Follow the same formatting rules as listed in the NOTES ON "dependencies" SECTION below.
+   - The entire "dependencies" section (reads, writes, dbs_touched, flags, called_blocks, tia_checklist) MUST be fully recalculated from translated_scl_code_NEW every time.
+   - Do NOT preserve any part of the previous dependencies section.
+   - A tag/address used on the right side of an assignment or inside a condition/expression is a READ.
+   - A tag/address assigned on the left side of := is a WRITE.
+   - This rule applies to all areas, including I, Q, M, DB, T, and C.
+   - "tia_checklist" items must reference only signals, DBs, members, or blocks that actually exist in translated_scl_code_NEW.
+   - Remove any stale checklist item that refers to a signal/member/block no longer used in translated_scl_code_NEW.
 13) Keep it concise:
    - Prefer short bullet-like phrasing in "description".
    - Avoid duplicate items; merge only when they refer to the exact same logic block.
@@ -94,6 +98,9 @@ RULES (CRITICAL)
 
 JSON OUTPUT SCHEMA (MUST MATCH)
 {
+  "meta": {
+    "target_cpu": ""
+  },
   "overview": {
     "one_liner": "",
     "key_signals": {

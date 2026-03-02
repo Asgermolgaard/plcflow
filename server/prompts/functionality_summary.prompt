@@ -199,18 +199,24 @@ NOTES ON EMPTY SECTIONS:
 NOTES ON "dependencies" SECTION (CROSS-REFERENCE / DEPENDENCY REPORT):
 - This section is a flat cross-reference of every address the block touches.
 - "reads" and "writes": Group addresses by area: I (inputs), Q (outputs), M (memory/flags), DB (data block words/bytes/bits), T (timers), C (counters).
-  Each entry is a string like "I0.0", "QW4", "MW10", "DB5.DBW2", "T1", "C3", etc.
-  Use the translated SCL names if symbol table was provided (e.g. "MotorStart" instead of "I0.0"), but always include the address in parentheses if a symbol name is used (e.g. "MotorStart (I0.0)").
+- A tag/address used on the right side of :=, inside an IF/ELSIF/WHILE condition, inside a boolean/arithmetic expression, or as a function/block input parameter is a READ.
+- A tag/address assigned on the left side of := is a WRITE.
+- This rule applies to all areas, including Q. A Q-tag used in an expression belongs in reads.Q.
+- Each entry is a string like "I0.0", "QW4", "MW10", "DB5.DBW2", "T1", "C3", etc.
+- Use the translated SCL names if symbol table was provided (e.g. "MotorStart" instead of "I0.0"), but always include the address in parentheses if a symbol name is used (e.g. "MotorStart (I0.0)").
 - "dbs_touched": List every DB accessed. "offsets_or_members" lists the offsets or member names used within that DB.
 - "flags":
   - "uses_jumps": true if the original STL uses JU, JCN, JC, JCB, or similar jump instructions
   - "uses_indirect_addressing": true if the code uses AR1, AR2, pointer-based addressing, or patterns like DBW[AR1,P#0.0]
 - "called_blocks": List any called FC/FB blocks detected (e.g. "FC10", "FB5"). Empty array if none detected.
-- "tia_checklist": Short actionable items for the engineer to verify in TIA Portal. Examples:
+- "tia_checklist": Short actionable items for the engineer to verify in TIA Portal.
+- Every tia_checklist item MUST reference only signals, DBs, members, timers, counters, or blocks that actually exist in translated_scl_code.
+- Do NOT include checklist items for signals/members/blocks that do not appear in translated_scl_code.
+- Examples:
   - "Verify DB5 structure matches expected offsets"
   - "Confirm IEC timer instances are declared in the instance DB"
   - "Check that all I/O addresses exist in hardware configuration"
-  Keep to 3-8 items. Do not repeat information already in warnings/assumptions.
+- Keep to 3-8 items. Do not repeat information already in warnings/assumptions.
 
 OUTPUT
 Return the Functionality Summary JSON only.

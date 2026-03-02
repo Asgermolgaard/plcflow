@@ -1,0 +1,185 @@
+I want you to do a **read-only investigation** of the **incremental/update Functionality Summary pipeline as a whole**.
+
+**Do not modify files. Do not patch code. Do not rewrite prompts. Do not commit changes.**
+This is an **analysis-only task**. I only want a report back in chat.
+
+## Why I’m asking
+
+My current verdict is that the incremental/update Functionality Summary is **more complex than just a prompt issue**.
+
+We have already found some prompt drift, but I now want you to investigate whether the remaining errors may be coming from **other parts of the system**, such as:
+
+* route wiring
+* stale state
+* summary parsing / normalization
+* summary validation
+* merge/preserve behavior
+* frontend rendering expectations
+* shape mismatches between full summary and incremental summary
+* any other post-prompt logic
+
+I do **not** want a prompt-only answer unless you are sure that is the whole cause.
+
+---
+
+## Main question
+
+For the **incremental/update** Functionality Summary flow, where are the remaining errors most likely coming from?
+
+I want you to investigate whether the bugs are coming from:
+
+1. the incremental prompt
+2. the route/data flow
+3. summary normalization
+4. validation
+5. merge/preserve logic
+6. frontend rendering / hidden sections
+7. stale local state / old summary reuse
+8. or a combination of these
+
+---
+
+## What to inspect
+
+Please inspect at minimum:
+
+* `incremental_update_summary.prompt`
+* `functionality_summary.prompt`
+* `server/utils/functionalitySummary.ts`
+* any incremental summary generation function
+* `lightValidateSummary()`
+* `normalizeSummaryShape()` if present
+* the `/api/scl/update` route
+* any code that decides what SCL and what previous summary go into the incremental summary call
+* any code that stores / restores summary data
+* frontend components that render the summary
+* any code that hides sections when arrays are empty or keys are missing
+
+---
+
+## What I want you to investigate
+
+### 1. End-to-end incremental summary pipeline
+
+Trace the incremental summary from:
+
+* edit request
+* to prompt filling
+* to LLM output
+* to parsing
+* to normalization
+* to validation
+* to API response
+* to frontend rendering
+
+I want you to find every point where the data can drift, be reshaped, be preserved, or be lost.
+
+### 2. Prompt vs non-prompt causes
+
+Tell me clearly which problems are most likely caused by:
+
+* prompt weakness
+  and which are more likely caused by:
+* non-prompt pipeline behavior
+
+### 3. Shape / schema consistency
+
+Check whether the incremental summary output is always forced into the exact same usable shape as the full summary output.
+
+I want you to look for cases where:
+
+* the prompt returns one shape
+* normalization changes it
+* validation ignores problems
+* frontend expects a different shape
+
+### 4. Preserve / stale-data behavior
+
+Check whether the incremental system may be preserving stale data too aggressively.
+
+Especially investigate whether sections like:
+
+* dependencies
+* dbs_touched
+* tia_checklist
+* warnings
+* assumptions
+* anchors
+  can remain stale because older summary content is preserved instead of being recomputed.
+
+### 5. Frontend contribution
+
+Check whether some issues that look like backend bugs may actually be frontend display behavior, such as:
+
+* section hidden because field is empty
+* section hidden because field is in the wrong location
+* section not rendered because component expects different nesting
+* local state or cached summary overriding fresh server output
+
+### 6. Root-cause ranking
+
+I want a ranked answer:
+
+* most likely cause
+* second most likely
+* third most likely
+
+Not just “it could be many things.”
+
+---
+
+## Required output format
+
+## 1. Executive summary
+
+In 6–10 bullets:
+
+* what parts of the incremental summary system are likely responsible
+* whether this is mostly a prompt problem, a pipeline problem, or both
+* whether the current design has multiple failure points
+
+## 2. End-to-end pipeline map
+
+Step by step:
+
+* what data enters
+* what the prompt sees
+* what the LLM returns
+* what parsing/normalization does
+* what validation does
+* what the frontend receives
+* what the UI renders
+
+## 3. Prompt vs non-prompt diagnosis
+
+Separate findings into:
+
+* prompt-side
+* backend pipeline-side
+* frontend-side
+
+## 4. Strongest evidence
+
+Point to exact files/functions/components supporting your conclusions.
+
+## 5. Root-cause ranking
+
+Give me the top 3 most likely causes of the remaining incremental summary errors.
+
+## 6. Final verdict
+
+Answer directly:
+
+* Are the remaining errors likely coming from more than just the prompt?
+* Which exact part of the system should be investigated/fixed first?
+
+## 7. No-code recommendations
+
+Only analysis recommendations.
+Do **not** write patches unless I explicitly ask later.
+
+# Critical instruction
+
+This is an **analysis-only task**.
+Return the report in chat only.
+Do not change any files.
