@@ -31,7 +31,7 @@ F) user_edit_note (may be empty):
 
 RULES (CRITICAL)
 1) Output MUST be valid JSON only. No prose outside JSON.
-2) Output MUST match the exact same JSON schema as the previous summary (same keys/arrays).
+2) Output MUST match the EXACT JSON schema defined below (same keys, same nesting).
 3) meta.target_cpu MUST equal {INSERT_TARGET_CPU}. Do not use "SCL-1200/1500".
 4) Minimal change policy:
    - Keep any item with the same meaning EXACTLY unchanged (byte-for-byte) including ids/title/wording/order.
@@ -49,13 +49,197 @@ RULES (CRITICAL)
    - Identify the smallest set of impacted regions.
    - Update only items anchored to those regions, plus any dependent items (e.g., a timer Q used by an output).
 7) Grounding:
-   - Do not guess. If something became ambiguous, move certainty into assumptions rather than asserting.
-8) comment_text:
+   - Only state behaviors you can justify from EXECUTABLE code in translated_scl_code_NEW (+ symbol table / DB defs).
+   - Do NOT guess. If something became ambiguous, move certainty into assumptions rather than asserting.
+   - Do NOT infer behavior from variable names. Judge behavior ONLY from actual assignment/logic patterns (e.g. a variable named "EnableLatch" that is combinationally assigned each scan is NOT a latch).
+   - IGNORE all `// WARN:` and `// ASSUME:` comment lines in the SCL. Do NOT use them as evidence of behavior, do NOT echo them into warnings or assumptions. Base your analysis ONLY on executable code statements, symbol tables, and DB definitions.
+8) Empty sections:
+   - Every array section (sequences, outputs, timers, data_blocks, safety_and_interlocks, assumptions, warnings, tia_checklist) MUST be an empty array [] when there is no real evidence to populate it.
+   - Do NOT fill sections with speculative items. An empty array is always better than an unsupported item.
+   - If an edit removes the logic that supported an item, DELETE that item. Do not preserve stale items.
+   - For "timers": ONLY populate if the SCL contains actual IEC timer FB calls (TON, TOF, TP). Do NOT infer timers from DB word offsets, variable names, or address patterns.
+   - For "key_signals.inputs": ONLY list I-area addresses (physical inputs). M/MW/MD addresses belong in "memory", not "inputs".
+9) Anchors (scl_anchor):
+   - Each item must include an scl_anchor that is a short, copy-pastable excerpt (1-2 lines) from translated_scl_code_NEW that supports the item.
+   - If the edit changed the code that an existing scl_anchor points to, update the scl_anchor to match the NEW SCL.
+   - If you cannot anchor an item, do not include it.
+10) Assumptions and Warnings anchors:
+   - Each assumption and warning MUST include an "anchors" array of AnchorSpec objects.
+   - AnchorSpec allows precise injection of comments into SCL code.
+   - Supported anchor kinds:
+     a) "scl_line_contains" - an exact substring that appears in one SCL line (preferred, most reliable)
+     b) "tag_ref" - a tag, DB member, timer instance, or variable name referenced in SCL
+     c) "regex" - a regex pattern string for matching SCL lines (use sparingly)
+   - Provide at least one anchor per assumption/warning. Prefer "scl_line_contains" as first choice.
+   - The anchor value MUST match content that actually exists in translated_scl_code_NEW.
+   - If the edit changed the code that an existing anchor points to, update the anchor value.
+   - If you truly cannot anchor an assumption/warning, set anchors to an empty array [].
+11) comment_text:
    - Preserve existing "comment_text" fields on warnings/assumptions when the item is unchanged.
    - For new or modified warnings/assumptions, "comment_text" is optional — include only when the full text exceeds 80 characters.
    - "comment_text" is a short (≤80 char) condensed version for SCL comments. Do NOT include the "// WARN:" or "// ASSUME:" prefix.
-9) No extra keys. JSON only.
-10) The "dependencies" section (reads, writes, dbs_touched, flags, called_blocks, tia_checklist) MUST be updated if the edit changes any address references, DB access patterns, or called blocks. Otherwise preserve it unchanged.
+12) Dependencies section:
+   - The "dependencies" section (reads, writes, dbs_touched, flags, called_blocks, tia_checklist) MUST be fully recalculated from translated_scl_code_NEW if the edit changes any address references, DB access patterns, called blocks, or I/O usage.
+   - If the edit does not affect any addresses or dependencies, preserve the section unchanged.
+   - Follow the same formatting rules as listed in the NOTES ON "dependencies" SECTION below.
+13) Keep it concise:
+   - Prefer short bullet-like phrasing in "description".
+   - Avoid duplicate items; merge only when they refer to the exact same logic block.
+14) Deterministic formatting:
+   - Keep ordering stable: top-to-bottom in code order.
+   - Use consistent wording patterns across sections.
+15) No-op guard:
+   - If translated_scl_code_NEW is identical to translated_scl_code_OLD, return previous_summary_json unchanged.
+16) No extra keys. JSON only.
+
+JSON OUTPUT SCHEMA (MUST MATCH)
+{
+  "overview": {
+    "one_liner": "",
+    "key_signals": {
+      "inputs": [],
+      "outputs": [],
+      "memory": [],
+      "dbs": [],
+      "timers": []
+    }
+  },
+  "sequences": [
+    {
+      "id": "SEQ-1",
+      "title": "",
+      "when": "",
+      "then": [],
+      "scl_anchor": ""
+    }
+  ],
+  "outputs": [
+    {
+      "id": "OUT-1",
+      "output": "",
+      "when_on": "",
+      "when_off": "",
+      "notes": "",
+      "scl_anchor": ""
+    }
+  ],
+  "timers": [
+    {
+      "id": "T-1",
+      "timer": "",
+      "timer_type": "",
+      "in_condition": "",
+      "pt": "",
+      "q_usage": [],
+      "scl_anchor": ""
+    }
+  ],
+  "data_blocks": [
+    {
+      "id": "DB-1",
+      "db": "",
+      "access": "",
+      "member_or_offset": "",
+      "when": "",
+      "effect": "",
+      "scl_anchor": ""
+    }
+  ],
+  "safety_and_interlocks": [
+    {
+      "id": "SAFE-1",
+      "topic": "",
+      "rule": "",
+      "scl_anchor": ""
+    }
+  ],
+  "assumptions": [
+    {
+      "id": "A-1",
+      "assumption": "",
+      "reason": "",
+      "comment_text": "",
+      "scl_anchor": "",
+      "anchors": [
+        { "kind": "scl_line_contains", "value": "" }
+      ]
+    }
+  ],
+  "warnings": [
+    {
+      "id": "W-1",
+      "warning": "",
+      "reason": "",
+      "comment_text": "",
+      "scl_anchor": "",
+      "anchors": [
+        { "kind": "scl_line_contains", "value": "" }
+      ]
+    }
+  ],
+  "dependencies": {
+    "reads": {
+      "I": [],
+      "Q": [],
+      "M": [],
+      "DB": [],
+      "T": [],
+      "C": []
+    },
+    "writes": {
+      "I": [],
+      "Q": [],
+      "M": [],
+      "DB": [],
+      "T": [],
+      "C": []
+    },
+    "dbs_touched": [
+      {
+        "db": "",
+        "offsets_or_members": []
+      }
+    ],
+    "flags": {
+      "uses_jumps": false,
+      "uses_indirect_addressing": false
+    },
+    "called_blocks": [],
+    "tia_checklist": []
+  }
+}
+
+NOTES ON "comment_text" FIELD (APPLIES TO BOTH warnings AND assumptions):
+- "comment_text" is OPTIONAL. Omit it or set to "" if the full warning/assumption text is already ≤80 characters.
+- When provided, it should be a short (≤80 char) one-line version suitable for use as an SCL comment.
+- It must convey the same meaning as the full warning/assumption but in condensed form.
+- Do NOT include the "// WARN:" or "// ASSUME:" prefix in comment_text — that is added automatically.
+
+NOTES ON "warnings" SECTION:
+- Use warnings for potential issues, behavioral differences between source and target CPU, or risky patterns.
+- Only include if genuinely warranted. An empty array [] is acceptable and preferred when there are no warnings.
+- Each warning follows the same anchor rules as assumptions.
+- Do NOT echo or restate content from `// WARN:` or `// ASSUME:` comments that may appear in the SCL.
+
+NOTES ON EMPTY SECTIONS:
+- "sequences", "outputs", "timers", "data_blocks", "safety_and_interlocks", "assumptions", "warnings" — all MUST be an empty array [] when the SCL does not contain evidence for that section.
+- "tia_checklist" — MUST be an empty array [] when there are no actionable items. Do NOT add checklist items for features that do not exist in the code (e.g., do not add timer-related checklist items if no timers exist).
+
+NOTES ON "dependencies" SECTION (CROSS-REFERENCE / DEPENDENCY REPORT):
+- This section is a flat cross-reference of every address the block touches.
+- "reads" and "writes": Group addresses by area: I (inputs), Q (outputs), M (memory/flags), DB (data block words/bytes/bits), T (timers), C (counters).
+  Each entry is a string like "I0.0", "QW4", "MW10", "DB5.DBW2", "T1", "C3", etc.
+  Use the translated SCL names if symbol table was provided (e.g. "MotorStart" instead of "I0.0"), but always include the address in parentheses if a symbol name is used (e.g. "MotorStart (I0.0)").
+- "dbs_touched": List every DB accessed. "offsets_or_members" lists the offsets or member names used within that DB.
+- "flags":
+  - "uses_jumps": true if the original STL uses JU, JCN, JC, JCB, or similar jump instructions
+  - "uses_indirect_addressing": true if the code uses AR1, AR2, pointer-based addressing, or patterns like DBW[AR1,P#0.0]
+- "called_blocks": List any called FC/FB blocks detected (e.g. "FC10", "FB5"). Empty array if none detected.
+- "tia_checklist": Short actionable items for the engineer to verify in TIA Portal. Examples:
+  - "Verify DB5 structure matches expected offsets"
+  - "Confirm IEC timer instances are declared in the instance DB"
+  - "Check that all I/O addresses exist in hardware configuration"
+  Keep to 3-8 items. Do not repeat information already in warnings/assumptions.
 
 OUTPUT
 Return the UPDATED summary JSON only (same schema).

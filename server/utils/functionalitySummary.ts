@@ -42,7 +42,7 @@ function stripWarnAssumeComments(scl: string): string {
 function lightValidateSummary(obj: unknown): boolean {
   if (!obj || typeof obj !== "object" || Array.isArray(obj)) return false;
   const o = obj as Record<string, unknown>;
-  const requiredKeys = ["overview", "sequences", "outputs", "timers", "data_blocks", "safety_and_interlocks", "assumptions"];
+  const requiredKeys = ["overview", "sequences", "outputs", "timers", "data_blocks", "safety_and_interlocks", "assumptions", "warnings", "dependencies"];
   for (const k of requiredKeys) {
     if (!(k in o)) return false;
   }

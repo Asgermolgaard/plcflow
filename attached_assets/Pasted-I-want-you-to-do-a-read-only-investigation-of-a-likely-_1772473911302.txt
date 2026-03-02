@@ -1,0 +1,176 @@
+I want you to do a **read-only investigation** of a likely **schema drift bug** between the full Functionality Summary generator and the incremental/update summary generator.
+
+**Do not modify files. Do not patch code. Do not rewrite prompts. Do not commit changes.**
+This is an **analysis-only task**. I only want a report back in chat.
+
+## Main hypothesis
+
+I suspect the **initial/full functionality summary** and the **incremental/update summary** no longer use the same effective schema.
+
+It looks like some sections update correctly after an edit, but others are stale, incomplete, or not recalculated correctly.
+
+I suspect this is because:
+
+* the full summary system was expanded later
+* but the incremental/update summary path may still reflect an older schema or older update logic
+
+---
+
+## What to inspect
+
+Please inspect at minimum:
+
+* `functionality_summary.prompt`
+* `incremental_update_summary.prompt`
+* `functionalitySummary.ts`
+* any incremental summary generation function
+* any summary validation logic
+* any merge/update logic used for incremental summary updates
+* any route code that calls incremental summary generation
+
+---
+
+## What I want checked
+
+### 1. Compare full summary schema vs incremental summary schema
+
+I want you to compare what the full summary prompt supports vs what the incremental summary prompt supports.
+
+Check especially whether the incremental/update path fully supports these sections:
+
+* `overview`
+* `sequences`
+* `outputs`
+* `timers`
+* `data_blocks`
+* `safety_and_interlocks`
+* `assumptions`
+* `warnings`
+* `dependencies`
+
+  * `reads`
+  * `writes`
+  * `dbs_touched`
+  * `flags`
+  * `called_blocks`
+  * `tia_checklist`
+
+Also check whether the incremental path supports newer fields like:
+
+* `comment_text`
+* any new `meta` fields
+* any newer anchor-related fields
+
+---
+
+### 2. Check whether incremental summary is recalculating all sections
+
+I want to know whether the incremental update flow truly recalculates all relevant sections after an edit, or whether it mainly updates only older/high-level sections and leaves newer sections stale.
+
+For example, I’ve seen cases where:
+
+* `overview`, `sequences`, and `outputs` update correctly
+* but `dependencies.reads/writes/dbs_touched/tia_checklist` do not fully update
+
+Please determine whether this is likely due to:
+
+* missing schema coverage in the incremental prompt
+* weak prompt instructions
+* stale merge behavior
+* validation that ignores newer sections
+* or some combination
+
+---
+
+### 3. Check for prompt drift
+
+I want you to compare the two prompt files directly and tell me whether the incremental prompt is lagging behind the full summary prompt.
+
+Look for:
+
+* sections present in full summary prompt but missing in incremental prompt
+* weaker grounding rules in incremental prompt
+* missing instructions for dependencies / warnings / assumptions
+* missing instructions for `comment_text`
+* missing anchor grounding rules
+* missing “update this section when code changes” logic
+
+---
+
+### 4. Check for stale merge / preserve behavior
+
+If the incremental summary system preserves parts of the previous summary, determine whether that preserve behavior may be leaving stale fields behind.
+
+I want you to investigate whether sections like:
+
+* `reads`
+* `writes`
+* `dbs_touched`
+* `tia_checklist`
+* `warnings`
+* `assumptions`
+
+can remain partially stale even when the edited SCL changed.
+
+---
+
+### 5. Main question
+
+I want a direct answer to this:
+
+> Is the incremental/update summary path fully aligned with the current full Functionality Summary schema, or is it still operating like an older version?
+
+---
+
+## Required output format
+
+## 1. Executive summary
+
+In 5–8 bullets:
+
+* whether schema drift likely exists
+* whether incremental summary is behind the full summary
+* which sections are most likely affected
+
+## 2. Full vs incremental schema comparison
+
+Tell me exactly which sections/fields:
+
+* are covered in both
+* are weaker in incremental
+* are missing in incremental
+* may be stale after updates
+
+## 3. Prompt drift diagnosis
+
+Tell me whether `incremental_update_summary.prompt` is behind `functionality_summary.prompt`, and where.
+
+## 4. Incremental update behavior diagnosis
+
+Tell me whether the update flow appears to:
+
+* fully recalculate summary
+* partially recalculate summary
+* preserve stale fields
+
+## 5. Strongest evidence
+
+Point to exact files/functions/prompts supporting your conclusion.
+
+## 6. Final verdict
+
+Answer directly:
+
+* Is there schema drift?
+* Which sections are most likely not being updated correctly in edit/update flow?
+
+## 7. No-code recommendations
+
+Only analysis recommendations.
+Do **not** write patches unless I explicitly ask later.
+
+# Critical instruction
+
+This is an **analysis-only task**.
+Return the report in chat only.
+Do not change any files.
