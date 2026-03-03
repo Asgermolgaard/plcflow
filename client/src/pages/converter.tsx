@@ -1063,14 +1063,13 @@ export default function Converter() {
                 <div className="h-full min-h-[55vh] flex flex-col">
                   {/* Top control row - tabs and action buttons */}
                   <div className="border-b p-4 flex flex-wrap items-center gap-2 flex-shrink-0">
-                    {/* Tab switcher - only show when there are data blocks */}
                     {translatedDBs.length > 0 && (
-                      <div className="flex items-center gap-1 bg-muted rounded-md p-1">
+                      <div className="flex items-center gap-0.5 bg-muted rounded-md p-0.5">
                         <Button
                           variant={outputTab === "scl" ? "secondary" : "ghost"}
                           size="sm"
                           onClick={() => setOutputTab("scl")}
-                          className="h-7 px-3 text-xs"
+                          className="h-6 px-2 text-[11px]"
                           data-testid="tab-scl"
                         >
                           SCL
@@ -1079,10 +1078,10 @@ export default function Converter() {
                           variant={outputTab === "datablocks" ? "secondary" : "ghost"}
                           size="sm"
                           onClick={() => setOutputTab("datablocks")}
-                          className="h-7 px-3 text-xs"
+                          className="h-6 px-2 text-[11px]"
                           data-testid="tab-datablocks"
                         >
-                          Data Blocks ({translatedDBs.length})
+                          DBs ({translatedDBs.length})
                         </Button>
                       </div>
                     )}
@@ -1131,11 +1130,11 @@ export default function Converter() {
                       variant="outline"
                       size="sm"
                       onClick={downloadAll}
-                      className="gap-1.5"
+                      className="gap-1"
                       data-testid="button-download-all"
                     >
                       <Download className="w-3.5 h-3.5" />
-                      Download All
+                      All
                     </Button>
                   </div>
 
