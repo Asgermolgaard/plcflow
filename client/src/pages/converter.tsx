@@ -14,6 +14,7 @@ import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from "@/
 import { FunctionalitySummaryView, type FunctionalitySummary } from "@/components/functionality-summary-view";
 
 declare const XLSX: any;
+import JSZip from "jszip";
 import { queryClient } from "@/lib/queryClient";
 import { useAuth } from "@/lib/authContext";
 import { ProfileAvatarMenu } from "@/components/profile-avatar-menu";
@@ -723,6 +724,68 @@ export default function Converter() {
     });
   }, [editedInputs, editedOutputs, editedMemory, editedTimers, editedCounters, toast]);
 
+  const downloadAll = useCallback(async () => {
+    const zip = new JSZip();
+
+    const sclText = displayScl.replace(/\n/g, "\r\n");
+    zip.file("Main_Code.scl", sclText);
+
+    if (translatedDBs.length > 0) {
+      const dbFolder = zip.folder("DataBlocks");
+      const sanitize = (name: string) => name.replace(/[\/\\:*?"<>|]/g, "_");
+      if (dbFolder) {
+        translatedDBs.forEach((db) => {
+          dbFolder.file(`${sanitize(db.dbName)}.scl`, db.translatedCode.replace(/\n/g, "\r\n"));
+        });
+
+        const allDbCode = translatedDBs
+          .map((db) => `// === ${db.dbName} ===\r\n${db.translatedCode.replace(/\n/g, "\r\n")}`)
+          .join("\r\n\r\n");
+        dbFolder.file("All_Data_Blocks.scl", allDbCode);
+      }
+    }
+
+    const allTagItems = [
+      ...editedInputs,
+      ...editedOutputs,
+      ...editedMemory,
+      ...editedTimers,
+      ...editedCounters,
+    ].filter((item) => item.symbol_name && item.symbol_name.trim() !== "");
+
+    if (allTagItems.length > 0 && typeof XLSX !== "undefined") {
+      const data = allTagItems.map((item) => ({
+        Name: item.symbol_name,
+        Path: "Default tag table",
+        "Data Type": item.suggested_type || "Bool",
+        "Logical Address": "%" + item.address.replace(/\s+/g, ""),
+        Comment: "Imported from PLCflow Wizard",
+      }));
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.json_to_sheet(data);
+      XLSX.utils.book_append_sheet(wb, ws, "Tags");
+      const xlsxData = XLSX.write(wb, { bookType: "xlsx", type: "array" });
+      zip.file("TIA_Tags_Export.xlsx", xlsxData);
+    }
+
+    const blob = await zip.generateAsync({ type: "blob" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "PLCflow_Export.zip";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+
+    const hasXlsx = allTagItems.length > 0 && typeof XLSX !== "undefined";
+    const fileCount = 1 + (translatedDBs.length > 0 ? translatedDBs.length + 1 : 0) + (hasXlsx ? 1 : 0);
+    toast({
+      title: "Download Complete",
+      description: `Exported ${fileCount} files in PLCflow_Export.zip`,
+    });
+  }, [displayScl, translatedDBs, editedInputs, editedOutputs, editedMemory, editedTimers, editedCounters, toast]);
+
   // Immutable state update helpers
   const updateInput = useCallback((index: number, field: keyof DataStructureItem, value: string) => {
     setEditedInputs(prev => prev.map((item, i) => i === index ? { ...item, [field]: value } : item));
@@ -1063,6 +1126,16 @@ export default function Converter() {
                     >
                       <Copy className="w-3.5 h-3.5" />
                       Copy
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={downloadAll}
+                      className="gap-1.5"
+                      data-testid="button-download-all"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      Download All
                     </Button>
                   </div>
 
