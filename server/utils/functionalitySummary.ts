@@ -39,7 +39,6 @@ function stripWarnAssumeComments(scl: string): string {
     .join("\r\n");
 }
 
-const DEFAULT_ADDRESS_GROUP = { I: [], Q: [], M: [], DB: [], T: [], C: [] };
 const DEFAULT_FLAGS = { uses_jumps: false, uses_indirect_addressing: false };
 const DEP_SUB_KEYS = ["dbs_touched", "flags", "called_blocks", "tia_checklist"] as const;
 
@@ -56,15 +55,8 @@ function normalizeSummaryShape(obj: Record<string, unknown>): Record<string, unk
     delete obj[key];
   }
 
-  if (!deps.reads || typeof deps.reads !== "object") deps.reads = { ...DEFAULT_ADDRESS_GROUP };
-  if (!deps.writes || typeof deps.writes !== "object") deps.writes = { ...DEFAULT_ADDRESS_GROUP };
-
-  const reads = deps.reads as Record<string, unknown>;
-  const writes = deps.writes as Record<string, unknown>;
-  for (const area of ["I", "Q", "M", "DB", "T", "C"]) {
-    if (!Array.isArray(reads[area])) reads[area] = [];
-    if (!Array.isArray(writes[area])) writes[area] = [];
-  }
+  delete deps.reads;
+  delete deps.writes;
 
   if (!Array.isArray(deps.dbs_touched)) deps.dbs_touched = [];
   if (!deps.flags || typeof deps.flags !== "object") deps.flags = { ...DEFAULT_FLAGS };

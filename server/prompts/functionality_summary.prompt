@@ -149,22 +149,6 @@ JSON OUTPUT SCHEMA (MUST MATCH)
     }
   ],
   "dependencies": {
-    "reads": {
-      "I": [],
-      "Q": [],
-      "M": [],
-      "DB": [],
-      "T": [],
-      "C": []
-    },
-    "writes": {
-      "I": [],
-      "Q": [],
-      "M": [],
-      "DB": [],
-      "T": [],
-      "C": []
-    },
     "dbs_touched": [
       {
         "db": "",
@@ -197,13 +181,7 @@ NOTES ON EMPTY SECTIONS:
 - "tia_checklist" — MUST be an empty array [] when there are no actionable items. Do NOT add checklist items for features that do not exist in the code (e.g., do not add timer-related checklist items if no timers exist).
 
 NOTES ON "dependencies" SECTION (CROSS-REFERENCE / DEPENDENCY REPORT):
-- This section is a flat cross-reference of every address the block touches.
-- "reads" and "writes": Group addresses by area: I (inputs), Q (outputs), M (memory/flags), DB (data block words/bytes/bits), T (timers), C (counters).
-- A tag/address used on the right side of :=, inside an IF/ELSIF/WHILE condition, inside a boolean/arithmetic expression, or as a function/block input parameter is a READ.
-- A tag/address assigned on the left side of := is a WRITE.
-- This rule applies to all areas, including Q. A Q-tag used in an expression belongs in reads.Q.
-- Each entry is a string like "I0.0", "QW4", "MW10", "DB5.DBW2", "T1", "C3", etc.
-- Use the translated SCL names if symbol table was provided (e.g. "MotorStart" instead of "I0.0"), but always include the address in parentheses if a symbol name is used (e.g. "MotorStart (I0.0)").
+- This section captures DB usage, structural flags, called blocks, and a TIA Portal checklist.
 - "dbs_touched": List every DB accessed. "offsets_or_members" lists the offsets or member names used within that DB.
 - "flags":
   - "uses_jumps": true if the original STL uses JU, JCN, JC, JCB, or similar jump instructions

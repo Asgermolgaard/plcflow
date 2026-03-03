@@ -83,15 +83,6 @@ interface WarningItem {
   anchors?: AnchorSpec[];
 }
 
-interface AddressGroup {
-  I: string[];
-  Q: string[];
-  M: string[];
-  DB: string[];
-  T: string[];
-  C: string[];
-}
-
 interface DbTouched {
   db: string;
   offsets_or_members: string[];
@@ -103,8 +94,6 @@ interface DependencyFlags {
 }
 
 export interface Dependencies {
-  reads: AddressGroup;
-  writes: AddressGroup;
   dbs_touched: DbTouched[];
   flags: DependencyFlags;
   called_blocks: string[];
