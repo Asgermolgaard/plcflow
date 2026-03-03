@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ChevronDown, ChevronRight, Zap, ArrowRight, Timer, Database, Shield, AlertTriangle, Cpu, Copy, Check, GitBranch, CheckSquare, Link2 } from "lucide-react";
+import { ChevronDown, ChevronRight, Zap, ArrowRight, Timer, Database, Shield, AlertTriangle, Cpu, Copy, Check, GitBranch, CheckSquare } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 
@@ -376,63 +376,13 @@ export function FunctionalitySummaryView({ summary }: { summary: FunctionalitySu
   );
 }
 
-function AddressAreaRow({ area, items }: { area: string; items: string[] }) {
-  if (!items || items.length === 0) return null;
-  return (
-    <div className="flex items-start gap-1.5 flex-wrap">
-      <span className="text-[10px] text-muted-foreground font-medium font-mono uppercase tracking-wide mt-0.5 w-6 flex-shrink-0">{area}</span>
-      <div className="flex flex-wrap gap-1">
-        {items.map((item, i) => (
-          <Badge key={i} variant="outline" className="text-[10px] font-mono py-0">{item}</Badge>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 function DependenciesSection({ deps }: { deps: Dependencies }) {
-  const readCount = Object.values(deps.reads).reduce((s, a) => s + (a?.length || 0), 0);
-  const writeCount = Object.values(deps.writes).reduce((s, a) => s + (a?.length || 0), 0);
-  const totalItems = readCount + writeCount + (deps.dbs_touched?.length || 0) + (deps.called_blocks?.length || 0) + (deps.tia_checklist?.length || 0);
+  const totalItems = (deps.dbs_touched?.length || 0) + (deps.called_blocks?.length || 0) + (deps.tia_checklist?.length || 0);
 
   if (totalItems === 0) return null;
 
   return (
     <>
-      {readCount > 0 && (
-        <CollapsibleSection
-          title="Reads"
-          icon={<Link2 className="w-3.5 h-3.5 text-cyan-500" />}
-          count={readCount}
-        >
-          <div className="space-y-1">
-            <AddressAreaRow area="I" items={deps.reads.I} />
-            <AddressAreaRow area="Q" items={deps.reads.Q} />
-            <AddressAreaRow area="M" items={deps.reads.M} />
-            <AddressAreaRow area="DB" items={deps.reads.DB} />
-            <AddressAreaRow area="T" items={deps.reads.T} />
-            <AddressAreaRow area="C" items={deps.reads.C} />
-          </div>
-        </CollapsibleSection>
-      )}
-
-      {writeCount > 0 && (
-        <CollapsibleSection
-          title="Writes"
-          icon={<ArrowRight className="w-3.5 h-3.5 text-orange-500" />}
-          count={writeCount}
-        >
-          <div className="space-y-1">
-            <AddressAreaRow area="I" items={deps.writes.I} />
-            <AddressAreaRow area="Q" items={deps.writes.Q} />
-            <AddressAreaRow area="M" items={deps.writes.M} />
-            <AddressAreaRow area="DB" items={deps.writes.DB} />
-            <AddressAreaRow area="T" items={deps.writes.T} />
-            <AddressAreaRow area="C" items={deps.writes.C} />
-          </div>
-        </CollapsibleSection>
-      )}
-
       {(deps.dbs_touched?.length || 0) > 0 && (
         <CollapsibleSection
           title="DBs Touched"
