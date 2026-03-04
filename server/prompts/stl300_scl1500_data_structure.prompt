@@ -5,7 +5,7 @@ CONTEXT:
 
 IMPORTANT:
 - Source context is ONLY for understanding syntax nuances and translation-risk issues.
-- The JSON schema and extraction behavior must remain the same no matter the source 
+- The JSON schema and extraction behavior must remain the same no matter the source
 - Do NOT change output structure based on source
 
 INPUT CODE:
@@ -15,7 +15,11 @@ HARD RULES:
 1) Output MUST be valid JSON only. No extra text. No markdown.
 2) Do NOT invent names. Do NOT guess meanings. Do NOT "correct" names.
 3) Do NOT suggest names for Data Blocks. In "dbs", always set "suggested_name" to "".
-4) Deduplicate: each unique fixed address / symbol / DB / indirect access appears once.
+4) Deduplicate:
+   - Fixed addresses/symbols/DBs: each unique item appears once.
+   - Indirect accesses: deduplicate by the tuple:
+     (operand, direction, pointer_register, base_pointer, selector, dynamic_offset_source).
+     If dynamic_offset_source differs (e.g. LeftSide vs RightSide), output multiple entries.
 5) Keep the output schema EXACTLY as specified under JSON OUTPUT FORMAT. Do not add keys. Do not omit keys.
 6) CRITICAL:
    - The "memory" list is ONLY for fixed M/MB/MW/MD addresses. NEVER put any DB* or DI* offsets into "memory".
@@ -84,7 +88,7 @@ D) Indirect / pointer-based accesses:
        +AR1
        = DIX [ AR1 , P#0.7 ]
    - An indirect access is NOT a fixed absolute address. It belongs ONLY in "indirect_accesses".
-   - If the same indirect operand appears multiple times, deduplicate it.
+   - Indirect accesses MUST be reported separately even if the operand text repeats, when the runtime offset driver differs.
    - Determine "direction" from usage context:
        • "write" when the indirect operand is the destination of =, S, R, T, or similar store/set/reset usage
        • "read" when the indirect operand is used by A, AN, O, ON, X, L, comparisons, or similar source/condition usage
@@ -98,6 +102,15 @@ D) Indirect / pointer-based accesses:
    - Do NOT guess a concrete I/Q/M/DB address for an indirect access.
    - Do NOT put indirect-access source expressions into "symbols" unless they are inside double quotes in the code.
    - If the code shows pointer arithmetic but no actual indirect operand is used, do NOT emit an indirect_accesses item just for LAR1/LAR2 alone.
+
+DYNAMIC OFFSET SOURCE EXTRACTION (IMPORTANT):
+- If an indirect operand uses AR1/AR2, try to capture the runtime offset driver:
+  1) Find the nearest preceding `LAR1 P#...` or `LAR2 P#...` for the same AR register.
+  2) Within the next 1–8 lines after that LAR*, if there is an `L <token>` where <token> starts with "#" (e.g. `#HMI.Pointer...`),
+     set dynamic_offset_source to that exact token.
+  3) If multiple `L #...` appear in that window, use the closest one before the indirect operand.
+  4) If AR1/AR2 is reloaded again (another LAR1/LAR2), do not carry the previous dynamic_offset_source across that boundary.
+  5) Keep dynamic_offset_source as "" if you cannot determine it reliably. Do NOT guess.
 
 NORMALIZATION:
 - Bit addresses as: "I 2.0", "Q 2.1", "M 20.7"
