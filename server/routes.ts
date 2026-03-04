@@ -1522,11 +1522,18 @@ export async function registerRoutes(
 
       let systemPrompt: string;
       try {
-        systemPrompt = loadWizardPrompt(params.source!, params.target!, "data_structure");
+        const promptPath = resolvePromptPath("stl300_scl1500_data_structure.prompt");
+        systemPrompt = readFileSync(promptPath, "utf-8");
       } catch (error) {
         console.error("Failed to load data structure prompt:", error);
         return res.status(500).json({ error: "Failed to load analysis prompt" });
       }
+
+      const dialectInjection = params.source === "s7-400"
+        ? 'SOURCE DIALECT: STL400 (S7-400). Same as STL300, but expect more instance-DB usage (DI, OPN DI, DIx/DIW/DID/DIX forms) and more peripheral/process-image operands (PE/PA/PI*/PQ*). Do NOT treat DI*/DB* offsets as DB numbers; capture pointer/bracketed operands via AR1/AR2 only in indirect_accesses and emit a WARN issue if peripheral forms appear that do not fit the fixed I/Q/M schema.'
+        : 'SOURCE DIALECT: STL300 (S7-300). Expect mostly standard I/Q/M/T/C forms (sometimes German E/A). Treat DI*/DB* tokens without an explicit DB number as OFFSETS (not DB identifiers). Detect AR1/AR2 bracketed operands like `X [ AR1 , P#.. ]` as indirect_accesses, never as fixed I/Q/M addresses.';
+
+      systemPrompt = systemPrompt.replace("{SOURCE_DIALECT}", dialectInjection);
 
       const { text: textContent } = await callLLMWithBackoff({
         model: "gpt-5-mini",
