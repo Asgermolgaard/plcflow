@@ -50,6 +50,17 @@ interface SymbolItem {
   db_source: string;
 }
 
+interface IndirectAccess {
+  operand: string;
+  direction: "read" | "write" | "read_write" | string;
+  pointer_register: string;
+  base_pointer: string;
+  area_token: string;
+  selector: string;
+  dynamic_offset_source: string;
+  taggable_as_fixed_address: false;
+}
+
 interface IssueAnchor {
   type: "timer" | "counter" | "db_address" | "stl_label" | "stl_line_contains" | "memory" | "input" | "output" | "pattern";
   value: string;
@@ -70,6 +81,7 @@ interface DataStructure {
   dbs: DbItem[];
   symbols: SymbolItem[];
   issues?: Issue[];
+  indirect_accesses?: IndirectAccess[];
 }
 
 type StlSourceType = "s7-300" | "s7-400";
@@ -294,6 +306,7 @@ export default function Converter() {
     },
     onSuccess: (data) => {
       const ds = data.dataStructure as DataStructure;
+      ds.indirect_accesses = ds.indirect_accesses ?? [];
       setDataStructure(ds);
       // Deep clone for editing with explicit defaults
       setEditedInputs(ds.inputs.map(i => ({ ...i, symbol_name: i.symbol_name || "" })));
@@ -1446,6 +1459,60 @@ export default function Converter() {
                                 <SelectItem value="DB">DB (Data Block)</SelectItem>
                               </SelectContent>
                             </Select>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+
+            {(dataStructure?.indirect_accesses ?? []).length > 0 && (
+              <div className="mb-4">
+                <h4 className="text-sm font-medium mb-1">Indirect / Pointer Accesses</h4>
+                <p className="text-xs text-muted-foreground mb-3">
+                  These are indirect pointer-based accesses detected in the STL (e.g. AR1/AR2 bracketed operands like DIX&nbsp;[&nbsp;AR1,&nbsp;P#0.7&nbsp;]).
+                  They do not represent a single fixed address like I0.0 or MW10, so they cannot be tagged as normal symbol-table entries.
+                  PLCflow will preserve these semantics using PEEK/POKE-style translation.
+                </p>
+                <div className="border rounded-md overflow-hidden">
+                  <table className="w-full text-sm">
+                    <thead className="bg-muted">
+                      <tr>
+                        <th className="px-3 py-2 text-left font-medium">Operand</th>
+                        <th className="px-3 py-2 text-left font-medium">Direction</th>
+                        <th className="px-3 py-2 text-left font-medium">Register</th>
+                        <th className="px-3 py-2 text-left font-medium">Base Pointer</th>
+                        <th className="px-3 py-2 text-left font-medium">Selector</th>
+                        <th className="px-3 py-2 text-left font-medium">Offset Source</th>
+                        <th className="px-3 py-2 text-left font-medium">Area</th>
+                        <th className="px-3 py-2 text-left font-medium">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {(dataStructure?.indirect_accesses ?? []).map((ia, idx) => (
+                        <tr key={`ia-${idx}`} className="border-t">
+                          <td className="px-3 py-2 font-mono text-xs" data-testid={`text-ia-operand-${idx}`}>{ia.operand}</td>
+                          <td className="px-3 py-2">
+                            <span className={`inline-block text-[10px] font-medium px-1.5 py-0.5 rounded ${
+                              ia.direction === "read" ? "bg-blue-500/15 text-blue-400" :
+                              ia.direction === "write" ? "bg-orange-500/15 text-orange-400" :
+                              "bg-purple-500/15 text-purple-400"
+                            }`} data-testid={`badge-ia-direction-${idx}`}>
+                              {ia.direction}
+                            </span>
+                          </td>
+                          <td className="px-3 py-2 font-mono text-xs">{ia.pointer_register}</td>
+                          <td className="px-3 py-2 font-mono text-xs">{ia.base_pointer}</td>
+                          <td className="px-3 py-2 font-mono text-xs">{ia.selector}</td>
+                          <td className="px-3 py-2 font-mono text-xs text-muted-foreground">{ia.dynamic_offset_source || "—"}</td>
+                          <td className="px-3 py-2 font-mono text-xs">{ia.area_token}</td>
+                          <td className="px-3 py-2">
+                            <div className="flex gap-1">
+                              <span className="inline-block text-[10px] font-medium px-1.5 py-0.5 rounded bg-muted text-muted-foreground">Indirect</span>
+                              <span className="inline-block text-[10px] font-medium px-1.5 py-0.5 rounded bg-muted text-muted-foreground">Not taggable</span>
+                            </div>
                           </td>
                         </tr>
                       ))}
