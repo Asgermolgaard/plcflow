@@ -1,0 +1,88 @@
+You are working on the PLCflow web app (React 18 + TypeScript + Tailwind + shadcn/ui frontend, Node.js + Express + TypeScript backend).
+
+GOAL
+The STL analyzer now returns a new field `indirect_accesses` (pointer/AR1/AR2-based operands like `DIX [ AR1 , P#0.7 ]`). The UI currently does not render this new field, so users think the analyzer “missed addresses.” Implement full end-to-end support so indirect accesses are displayed in the Symbol Table / Analyze modal (as a separate review section), without treating them as fixed taggable I/Q/M addresses.
+
+CONTEXT / WHAT WAS IMPLEMENTED
+1) The analyzer prompt was updated to return STRICT JSON that includes:
+   - inputs, outputs, memory, dbs, timers, counters, symbols, issues (existing)
+   - NEW: `indirect_accesses` array (review-only, dynamic addressing)
+2) Each `indirect_accesses` item has this exact shape:
+   {
+     operand: string,                 // e.g. "DIX [ AR1 , P#0.7 ]"
+     direction: "read"|"write"|"read_write",
+     pointer_register: "AR1"|"AR2"|string,
+     base_pointer: string,            // e.g. "P#DIX0.0" or ""
+     area_token: string,              // e.g. "DIX" or "UNKNOWN"
+     selector: string,                // e.g. "P#0.7" or ""
+     dynamic_offset_source: string,   // best visible driver token e.g. "#HMI.Pointer.Function_1.LeftSide" or ""
+     taggable_as_fixed_address: false // ALWAYS false for indirect items
+   }
+3) Important: Indirect accesses must NOT be mixed into the normal symbol table list of fixed addresses.
+   They are NOT fixed I/Q/M/DB addresses and cannot be auto-tagged as MW60/I0.0 etc.
+
+TASKS
+A) Backend Type + Validation Updates
+1) Update the TypeScript type/interface for the analyzer response (dataStructure) to include:
+   - `indirect_accesses: IndirectAccess[]`
+   with a default of [] if missing (defensive).
+2) Update any JSON validation/light validators for /api/stl/analyze to accept and require the new key.
+   - Ensure the response always includes `indirect_accesses` (even if empty).
+3) Ensure the server does NOT break if older cached analyzer outputs exist (optional but preferred):
+   - When parsing analyzer JSON, if indirect_accesses is missing, set it to [].
+
+B) Frontend Type Updates
+1) Update frontend types used for the analyzer output to include `indirect_accesses`.
+2) Ensure the converter state/localStorage hydration doesn’t crash:
+   - If state has no indirect_accesses, default it to [] on load.
+   - This avoids runtime errors after deploy.
+
+C) UI Rendering (Symbol Table / Analyze Modal)
+1) In the modal where the symbol table / detected addresses are shown:
+   - Continue rendering fixed lists (inputs, outputs, memory, timers, counters, dbs, symbols) as before.
+   - NEW: Add a clearly labeled section under the symbol table called:
+     “Indirect / Pointer Access (Review)”
+2) Render `indirect_accesses` as a table or list (shadcn/ui table is fine) with columns:
+   - Operand (monospace): operand
+   - Direction: direction
+   - Register: pointer_register
+   - Base pointer: base_pointer
+   - Selector: selector
+   - Offset source: dynamic_offset_source
+   - Area token: area_token
+   - Badge/label: “Not taggable / Dynamic”
+3) Add a short explainer text in that section:
+   - “These accesses are indirect (AR1/AR2 pointer-based). They do not have a single fixed I/Q/M address, so they can’t be auto-tagged. PLCflow will translate these using PEEK/POKE to preserve semantics.”
+4) Do NOT allow editing them as tags like I0.0/Q0.0/MW10 rows.
+   - They are review-only. (Optional: add a “Mark reviewed” checkbox UI later, but not required now.)
+
+D) Acceptance Criteria / Test Cases
+1) If STL contains:
+   LAR1 P#DIX0.0
+   ...
+   = DIX [ AR1 , P#0.7 ]
+   then the Analyze modal MUST show at least one item under “Indirect / Pointer Access (Review)”
+   with operand “DIX [ AR1 , P#0.7 ]” and taggable_as_fixed_address false.
+2) If STL contains only fixed operands like:
+   A I 0.0
+   = Q 4.0
+   then indirect_accesses should render as an empty section (or section hidden).
+3) No crashes on existing projects saved in localStorage before this change.
+
+FILES TO TOUCH (search for these)
+- Backend:
+  - endpoint handler: /api/stl/analyze
+  - analyzer response types/interfaces
+  - any validator / parsing logic for analyzer JSON
+- Frontend:
+  - types used for analyzer output / converter state
+  - Analyze/SymbolTable modal component that renders detected addresses
+  - localStorage hydration for converter state
+
+IMPLEMENTATION NOTES
+- Keep schema strict: do not rename keys.
+- Always include indirect_accesses in response and in state, even if [].
+- Never attempt to convert indirect_accesses into normal addresses.
+
+DELIVERABLE
+After changes, I should be able to paste the STL example with `DIX [ AR1 , P#0.7 ]` and see those indirect accesses listed in the modal, so the user understands why they can’t add a normal tag for it.

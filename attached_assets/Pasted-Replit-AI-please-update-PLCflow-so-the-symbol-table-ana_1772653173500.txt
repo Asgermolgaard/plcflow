@@ -1,0 +1,40 @@
+Replit AI — please update PLCflow so the symbol-table/analyze step uses ONE shared prompt instead of 4 separate per-translation prompts.
+
+NOTE: The core analyzer prompt has already been upgraded to support this change (it includes the correct placeholder + rules for indirect_accesses etc.), so you do NOT need to modify the prompt content itself — only wiring/loading/injection logic.
+
+WHAT CHANGED
+Previously the analyzer used different prompt files per conversion path (stl300/400 → scl1200/1500).
+Now we will use ONE core analyzer prompt file for ALL cases:
+
+Core analyzer prompt (single source of truth):
+- stl300_scl1500_data_structure.prompt
+
+We no longer maintain:
+- stl300_scl1200_data_structure.prompt
+- stl400_scl1200_data_structure.prompt
+- stl400_scl1500_data_structure.prompt
+(If they still exist, they should be deleted or ignored.)
+
+SOURCE DIALECT INJECTION (choose exactly one)
+If user selects S7-300:
+Inject this exact block (verbatim) into the core prompt placeholder:
+"SOURCE DIALECT: STL300 (S7-300). Expect mostly standard I/Q/M/T/C forms (sometimes German E/A). Treat DI*/DB* tokens without an explicit DB number as OFFSETS (not DB identifiers). Detect AR1/AR2 bracketed operands like `X [ AR1 , P#.. ]` as indirect_accesses, never as fixed I/Q/M addresses."
+
+If user selects S7-400:
+Inject this exact block (verbatim) into the core prompt placeholder:
+"SOURCE DIALECT: STL400 (S7-400). Same as STL300, but expect more instance-DB usage (DI, OPN DI, DIx/DIW/DID/DIX forms) and more peripheral/process-image operands (PE/PA/PI*/PQ*). Do NOT treat DI*/DB* offsets as DB numbers; capture pointer/bracketed operands via AR1/AR2 only in indirect_accesses and emit a WARN issue if peripheral forms appear that do not fit the fixed I/Q/M schema."
+
+IMPLEMENTATION TASKS
+1) Backend: update the analyze endpoint (POST /api/stl/analyze) so it always loads the prompt text from:
+   - stl300_scl1500_data_structure.prompt
+   regardless of target CPU.
+2) Add a function that maps the user’s `source` selection to the injection string:
+   - source == "s7-300" → STL300 injection block
+   - source == "s7-400" → STL400 injection block
+3) Replace the {SOURCE_DIALECT} placeholder (or whichever placeholder is used in the core prompt) with the chosen injection string before calling the LLM.
+4) Ensure analyze still returns the same JSON schema (including indirect_accesses) and the frontend remains compatible.
+5) Remove/stop referencing the other data_structure prompt filenames for analyze.
+
+ACCEPTANCE CHECK
+- Selecting S7-300 uses the STL300 injection, selecting S7-400 uses the STL400 injection.
+- The analyze step works for all four conversions (300/400 → 1200/1500) without any prompt-file switching.
